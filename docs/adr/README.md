@@ -20,4 +20,4 @@
 | [0001](0001-static-no-build.md) | 纯静态页面，无构建、无依赖 | 已接受 |
 | [0002](0002-layered-packet-model.md) | 报文用分层数据建模 | 已接受（随 spec 001 确认） |
 | [0003](0003-manual-step-player.md) | 分步播放默认手动，状态可回放 | 已接受（随 spec 001 确认） |
-| [0004](0004-split-scripts-no-build.md) | 拆成多个脚本文件，仍然不用构建工具 | 提议 |
+| [0004](0004-split-scripts-no-build.md) | 拆成多个脚本文件，仍然不用构建工具 | 已接受（随 spec 002 确认） |
