@@ -1,4 +1,5 @@
-// 冒烟测试：遍历所有设备、视图、演示的每一步，检查控制台报错、横向滚动、英文模式漏翻。
+// 冒烟测试：遍历所有设备、视图、演示的每一步，检查控制台报错、横向滚动、英文模式漏翻；
+// 新引擎的课程还检查顺序播放与跳步、上一步的一致性。
 // 用法：node tests/smoke.js [--quick] [--file path/to/page.html]
 //   --quick  只跑默认风格
 //   --file   测试指定页面（默认仓库根目录的 index.html）
@@ -18,6 +19,15 @@ const CJK = /[一-龥]/;
 const CJK_OK = '#out,.en,#langbtn,.brand,header,.note';
 
 async function stepAll(p, wait) {
+  // 新引擎（课程数据）和旧播放器都遍历：每个流程的每一步
+  if (await p.evaluate(() => Engine.on())) {
+    const nf = await p.evaluate(() => Engine.flows().length);
+    for (let f = 0; f < nf; f++) {
+      const n = await p.evaluate(f => { Engine.start(f); return Engine.flows()[f].steps.length; }, f);
+      for (let s = 0; s < n; s++) { await p.evaluate(s => Engine.jump(s), s); await p.waitForTimeout(wait); }
+    }
+    return;
+  }
   const nf = await p.evaluate(() => currentFlows().length);
   for (let f = 0; f < nf; f++) {
     const n = await p.evaluate(f => currentFlows()[f].steps.length, f);
@@ -26,6 +36,34 @@ async function stepAll(p, wait) {
       await p.waitForTimeout(wait);
     }
   }
+}
+
+// 新引擎的一致性检查（spec 001 第 7 节、spec 002 第 7 节）：
+// 顺序播放（点下一步、等动画播完）和随机跳步、上一步的画面必须一致；动画中点下一步只播完本步。
+async function checkLesson(p) {
+  const bad = [];
+  const nf = await p.evaluate(() => Engine.flows().length);
+  for (let f = 0; f < nf; f++) {
+    await p.evaluate(f => Engine.start(f), f);
+    const n = await p.evaluate(() => Engine.flows()[Engine.flow()].steps.length);
+    const seq = [await p.evaluate(() => Engine.sig())];
+    for (let i = 1; i < n; i++) {
+      await p.evaluate(() => Engine.next());
+      await p.waitForFunction(() => !Engine.busy(), null, { timeout: 15000 });
+      seq.push(await p.evaluate(() => Engine.sig()));
+    }
+    for (let k = 0; k < 30; k++) {
+      const j = Math.floor(Math.random() * n);
+      if (await p.evaluate(j => { Engine.jump(j); return Engine.sig(); }, j) !== seq[j]) { bad.push(`flow ${f + 1} jump ${j + 1} differs`); break; }
+    }
+    if (n > 2) {
+      if (await p.evaluate(() => { Engine.jump(2); Engine.prev(); return Engine.sig(); }) !== seq[1]) bad.push(`flow ${f + 1} prev differs`);
+      const mid = await p.evaluate(async () => { Engine.jump(0); Engine.next(); await new Promise(r => setTimeout(r, 150)); const busy = Engine.busy(); Engine.next(); return [busy, Engine.cur(), Engine.busy()]; });
+      if (mid[0] && !(mid[1] === 1 && !mid[2])) bad.push(`flow ${f + 1} next during animation: ${JSON.stringify(mid)}`);
+      else if (await p.evaluate(() => Engine.sig()) !== seq[1]) bad.push(`flow ${f + 1} finished step differs`);
+    }
+  }
+  return bad;
 }
 
 function cjkLeft(p) {
@@ -60,6 +98,7 @@ function cjkLeft(p) {
     const devs = await p.evaluate(() => Object.keys(DEVS));
     const cjk = new Set();
     let hscroll = false;
+    const engineBad = [];
     for (const d of devs) {
       await p.evaluate(d => setDev(d), d);
       await p.waitForTimeout(200);
@@ -81,15 +120,17 @@ function cjkLeft(p) {
           await p.waitForTimeout(200);
           await stepAll(p, 20);
           if (lang === 'en' && s === allSkins[0]) (await cjkLeft(p)).forEach(x => cjk.add(`${d}/${id}: ${x}`));
+          if (s === allSkins[0] && await p.evaluate(() => Engine.on())) (await checkLesson(p)).forEach(x => engineBad.push(`${lang} ${vp.width} ${d}/${id}: ${x}`));
         }
       }
       hscroll = hscroll || await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     }
-    const ok = !errs.length && !hscroll && !cjk.size;
+    const ok = !errs.length && !hscroll && !cjk.size && !engineBad.length;
     fail = fail || !ok;
-    console.log(`${ok ? 'ok  ' : 'FAIL'} ${lang} ${vp.width}px  skins=${skins.length} errors=${errs.length} hscroll=${hscroll} untranslated=${cjk.size}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${lang} ${vp.width}px  skins=${skins.length} errors=${errs.length} hscroll=${hscroll} untranslated=${cjk.size} engine=${engineBad.length}`);
     errs.slice(0, 5).forEach(e => console.log('     error: ' + e));
     [...cjk].slice(0, 10).forEach(x => console.log('     zh: ' + x));
+    engineBad.slice(0, 10).forEach(x => console.log('     engine: ' + x));
     await p.close();
   }
   await b.close();

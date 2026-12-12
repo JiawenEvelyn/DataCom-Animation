@@ -60,8 +60,8 @@
 
 ## 6. 技术约定
 
-- 纯静态页面，无构建、无依赖：`index.html` + `css/style.css` + `js/app.js`，直接用浏览器打开（[ADR 0001](docs/adr/0001-static-no-build.md)）。代码结构见 [docs/architecture.md](docs/architecture.md)。
-- 在线预览以 claude.ai Artifact 发布（单文件版本：把 css 和 js 内联到 html 中，去掉 doctype/html/head/body 外壳）。外部脚本只能来自允许的 CDN，字体只能用 Google Fonts。当前地址：<https://claude.ai/artifact/9eCab3Y6jbtesBV7WcuiYU>。
+- 纯静态页面，无构建、无依赖，直接用浏览器打开（[ADR 0001](docs/adr/0001-static-no-build.md)）。脚本按顺序加载 `js/layers.js` → `js/engine.js` → `js/app.js` → `js/lessons/*.js`（[ADR 0004](docs/adr/0004-split-scripts-no-build.md)）。代码结构见 [docs/architecture.md](docs/architecture.md)。
+- 在线预览以 claude.ai Artifact 发布，单文件用 `node tools/build-single.js` 生成（输出 `dist/`，不提交）。外部脚本只能来自允许的 CDN，字体只能用 Google Fonts。当前地址：<https://claude.ai/artifact/9eCab3Y6jbtesBV7WcuiYU>。
 - **测试**：提交 PR 前运行 `node tests/smoke.js`（全量）或 `--quick`，必须 PASS；需要人眼确认的画面再用 Playwright 截图检查。见 [docs/test-plan.md](docs/test-plan.md)。
 - Git：仓库 JiawenEvelyn/DataCom-Animation，在功能分支上提交，通过 PR 合并到 main，不直接推 main。
 
@@ -75,7 +75,7 @@
 
 - ✅ v0.1～v0.4：路由器结构拆解、命令行两阶段生效、中英文、多设备与基本功能演示（建立流程前完成）。
 - ✅ M0 开发流程与文档（0.5.0）：产品规划书、docs/、tests/smoke.js、本文件更新。
-- 🔄 **M1 学习引擎**：手动分步播放器、报文透视、表项面板、新布局、课程数据驱动、现有演示迁移。
+- 🔄 **M1 学习引擎**：手动分步播放器、报文透视、表项面板、新布局、课程数据驱动、现有演示迁移（引擎与路由表样板课已完成，机框单板、交换机防火墙演示待迁移）。
 - ⬜ M2 网络基础 + 运营商网络与设备 → M3 链路与基础组网 + IGP → M4 BGP → M5 MPLS、L3VPN 与隧道 → M6 SRv6、SRv6 Policy、PCEP → M7 BGP EVPN。
 - ⬜ M8–M11 专题：QoS、可靠性、管理与自动化、网络安全。
 
@@ -83,6 +83,7 @@
 
 - 内容大纲文档：[docs/specs/000-device-structure-outline.md](docs/specs/000-device-structure-outline.md)（设备结构模块内容大纲），其中槽位编号、接口编号起始值仍待核对，界面需标注。
 - 命令行已实现两阶段生效（`[~HUAWEI]`/`[*HUAWEI]`、commit、display/clear configuration candidate）。quit/return 时有未提交配置的真机行为查不到公开说明，演示版只做提示、保留候选配置。
-- 多设备约定：设备档案在 `DEVS`（槽位、型号、机框 KB 键），切换栏 `devBar()`，当前设备存 localStorage `dc-dev`。原理演示放在 `topo` 视图，每台设备可以有多个演示，登记在 `DEMOS[设备]`（id、中英文名、KB 键、draw、flows），视图写作 `{k:'topo',d:id}`，演示切换条是 `demoBar()`。平面拓扑坐标用二维点；随步骤出现的元素用 `later(el,流程,步骤[,截止步骤])`（`data-show`），平时显示、某个流程前几步隐藏的用表格行的 `hide:'流程:步骤,...'`（`data-hide`）。新增 KB 条目必须同时补 `KB_EN`，来源链接登记到 `SRC`/`SRC_EN`。（M1 会改成数据驱动，届时更新这里。）
+- 多设备约定：设备档案在 `DEVS`（槽位、型号、机框 KB 键），切换栏 `devBar()`，当前设备存 localStorage `dc-dev`。原理演示放在 `topo` 视图，每台设备可以有多个演示，登记在 `DEMOS[设备]`（id、中英文名、KB 键、draw、flows），视图写作 `{k:'topo',d:id}`，演示切换条是 `demoBar()`。平面拓扑坐标用二维点；随步骤出现的元素用 `later(el,流程,步骤[,截止步骤])`（`data-show`），平时显示、某个流程前几步隐藏的用表格行的 `hide:'流程:步骤,...'`（`data-hide`）。新增 KB 条目必须同时补 `KB_EN`，来源链接登记到 `SRC`/`SRC_EN`。这些是旧版播放器的约定，只给还没迁移的演示用。
+- **新演示一律写成课程数据（M1 起）**：在 `js/lessons/` 新建文件往 `LESSONS` 登记，`DEMOS[设备]` 里写 `{id, zh, en, kb, lesson}` 交给 `Engine` 播放，不写绘图函数。数据格式见 [docs/architecture.md](docs/architecture.md) 3.5 节和 spec 002；报文层在 `js/layers.js` 的 `LAYERS`。手机竖排坐标写在节点的 `vx`/`vy`。
 - 两款非路由器设备的参考来源：S12700E 产品页与单板类型文档、USG12000 产品页与配置指南（安全区域、会话表）。槽位布局是示意，界面已标注。
 - 基本功能演示的参考来源：华为百科（info.support.huawei.com/info-finder）的 VLAN、IP 路由、NAT、IPsec 词条。support.huawei.com 的很多配置指南页面当前抓取失败，不绕过，只用能正常打开的公开页面。
