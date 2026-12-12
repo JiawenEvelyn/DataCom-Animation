@@ -1,0 +1,102 @@
+/* M1 原型专用样式。颜色全部来自 css/style.css 的变量，8 种风格自动适配。 */
+:root{--l-eth:var(--accent);--l-ip:var(--ctrl);--l-tcp:var(--ok);--l-data:var(--muted)}
+.top{justify-content:space-between}
+.ptools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ptools select,#langbtn{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:999px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.ptools .pos{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+
+.app2{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100svh - 58px);min-height:560px}
+.left{display:flex;flex-direction:column;min-width:0;min-height:0}
+.left .stage{flex:1;min-height:240px;height:auto}
+.left #svg{cursor:default;touch-action:auto}
+
+/* 舞台元素 */
+.nd .d-box{transition:stroke .2s}
+.nd.hl .d-box{stroke:var(--hl);stroke-width:3}
+.nd.dim{opacity:.55}
+.lnk{fill:none;stroke:var(--muted);stroke-width:2.5}
+.lnk.on{stroke:var(--accent);stroke-width:4}
+.pkt-seg{stroke:var(--surface);stroke-width:1.5}
+.pkt-lab{font-family:var(--f-mono);font-size:13px;font-weight:700;fill:var(--surface);pointer-events:none}
+.pkt-box{cursor:pointer}
+.pkt-flash{fill:none;stroke:var(--hl);stroke-width:3}
+.pkt-cap{font-family:var(--f-ui);font-size:12px;fill:var(--muted)}
+
+/* 步骤条 */
+.stepbar{border-top:1px solid var(--line);background:var(--surface);padding:10px 16px 12px;position:relative}
+.ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctrls button{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:8px;padding:5px 12px;cursor:pointer;font-size:13px;min-width:38px}
+.ctrls button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+.ctrls button:disabled{opacity:.4;cursor:default}
+.stepn{font-family:var(--f-mono);font-size:13px;min-width:56px;text-align:center}
+.auto{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.steptext{margin:8px 0 0;font-size:15px;line-height:1.6;min-height:3.2em}
+.steplist{position:absolute;left:16px;right:16px;bottom:calc(100% - 4px);z-index:6;max-height:50svh;overflow:auto;margin:0;padding:8px 8px 8px 34px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px var(--shadow)}
+.steplist li{padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+.steplist li:hover{background:var(--surface-2)}
+.steplist li.cur{background:var(--accent-soft);color:var(--fg);font-weight:600}
+
+/* 报文透视 */
+.insp-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.insp-h b{font-size:15px}
+.insp-h small{color:var(--muted);font-size:12px}
+.ly{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:8px;margin-bottom:8px;background:var(--surface);overflow:hidden}
+.ly-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:6px 10px;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.ly-h b{font-size:13.5px}
+.ly-h span{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.badge{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;padding:0 7px;border-radius:999px;border:1px solid var(--hl);color:var(--hl);white-space:nowrap}
+.ly dl{margin:0;padding:4px 0}
+.fd{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;padding:3px 10px;font-size:12.5px}
+.fd dt{color:var(--muted)}
+.fd dd{margin:0;font-family:var(--f-mono);overflow-wrap:anywhere}
+.fd dd small{font-family:var(--f-ui);color:var(--muted);margin-left:6px;font-size:11px}
+.fd.chg{background:color-mix(in srgb,var(--hl) 16%,transparent);box-shadow:inset 3px 0 0 var(--hl)}
+.fd.chg dd s{color:var(--muted)}
+.fd.chg dd b{color:var(--fg)}
+.ly.ghost{border-style:dashed;border-left-style:solid;opacity:.65}
+.ly.ghost .ly-h{background:none;text-decoration:line-through}
+.ly.add .ly-h{box-shadow:inset 0 -2px 0 var(--hl)}
+.legend{font-size:12px;color:var(--muted);margin:12px 0 0;line-height:1.5}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;background:color-mix(in srgb,var(--hl) 40%,transparent);border-left:3px solid var(--hl);margin-right:4px;vertical-align:-1px}
+
+/* 浮窗模式 */
+.float{position:absolute;right:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;z-index:4;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px var(--shadow)}
+.float .ly-h span{display:none}
+.float .fd{grid-template-columns:6.5em minmax(0,1fr);padding:2px 8px;font-size:12px}
+
+/* 表项 */
+.tb{margin-bottom:16px}
+.tb h3{margin:0 0 6px!important}
+.tbw{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.tb table{border-collapse:collapse;width:100%;font-family:var(--f-mono);font-size:12px}
+.tb th,.tb td{padding:4px 8px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+.tb th{color:var(--muted);font-weight:500;background:var(--surface-2)}
+.tb tr:last-child td{border-bottom:none}
+.tb tr.match td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tb tr.pick td{background:color-mix(in srgb,var(--hl) 22%,transparent);font-weight:700}
+.tb td.mk{font-family:var(--f-ui);color:var(--hl);font-weight:700;padding-right:0}
+.tb tr.pick td.mk{color:var(--fg)}
+.empty{color:var(--muted)}
+.pts{margin-top:10px}
+
+@media (max-width:860px){
+  .app2{grid-template-columns:1fr;height:auto}
+  .left .stage{height:min(46svh,320px);flex:none;min-height:200px}
+  .float{position:static;width:auto;max-height:none;margin:8px;box-shadow:none}
+  .left .stage:has(.float:not([hidden])){height:auto}
+  .left .stage:has(.float:not([hidden])) #svg{height:min(36svh,260px)}
+}
+@media (max-width:600px){
+  .left .stage{height:auto}
+  .left #svg{height:auto;aspect-ratio:400/575}
+  .left .stage:has(.float:not([hidden])) #svg{height:auto}
+}
+@media (max-width:560px){
+  .brand span{display:none}
+  .steptext{font-size:14px}
+  .ctrls button{padding:5px 10px}
+}
+@media (prefers-reduced-motion: reduce){.nd .d-box{transition:none}}
+#svg .d-t{font-size:17px;font-weight:600}
+#svg .d-m{font-size:14px}
+#svg .d-s{font-size:13px}

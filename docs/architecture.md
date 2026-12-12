@@ -18,6 +18,7 @@
 | `index.html` | 页面骨架：顶栏（品牌、设备切换、风格、语言、进度）、舞台 `#stage`（SVG）、面包屑 `#crumbs`、演示切换 `#demos`、流程按钮 `#flows`、字幕 `#caption`、右侧面板（讲解 / 命令行） |
 | `css/style.css` | CSS 变量（颜色、材质）、布局、各部件样式；末尾每种风格一个 `:root[data-skin="…"]` 区块 |
 | `js/app.js` | 全部逻辑，约 1100 行，按区块组织（见下） |
+| `prototypes/` | 评审用的可点击原型，独立页面，复用 `css/style.css` 的风格变量，不被主站引用。`m1-player/` 是 M1 播放器与报文透视原型（spec 001 第 10 节） |
 
 ### 2.2 `js/app.js` 区块
 
