@@ -12,7 +12,17 @@
   grid-template-areas:"topo topo" "info pkt" "bar bar"}
 .topo{grid-area:topo;min-height:0;min-width:0}
 .topo #svg{width:100%;height:100%;cursor:default;touch-action:auto}
-#card-info{grid-area:info} #card-pkt{grid-area:pkt} .stepbar{grid-area:bar}
+#card-info{grid-area:info} #card-pkt{grid-area:pkt} .stepbar{grid-area:bar} #card-cli{grid-area:cli}
+.stage.s3.with-cli{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"topo topo topo" "info pkt cli" "bar bar bar"}
+.card.cli{display:flex;flex-direction:column;gap:8px}
+.card.cli .card-h{margin-bottom:0}
+.card.cli .term{min-height:180px;max-height:none}
+.card.cli .term pre{font-size:12px}
+.card.cli .note{margin:0}
+.clidev{display:flex;gap:4px}
+.clidev button,.ctrls #clibtn{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:8px;padding:3px 12px;cursor:pointer;font-size:12.5px}
+.clidev button[aria-pressed="true"],.ctrls #clibtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.chips button.sug{border-color:var(--hl);background:color-mix(in srgb,var(--hl) 22%,var(--surface));font-weight:700}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:0;min-width:0;overflow:auto;box-shadow:0 6px 20px var(--shadow)}
 .card.ping{animation:ping .9s ease}
 @keyframes ping{30%{box-shadow:0 0 0 4px var(--hl)}}
@@ -91,7 +101,9 @@
 
 @media (max-width:860px){
   .stage.s3{height:auto;min-height:0;overflow:visible;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
-    grid-template-areas:"topo" "bar" "pkt" "info"}
+    grid-template-areas:"topo" "bar" "pkt" "info" "cli"}
+  .stage.s3.with-cli{grid-template-columns:minmax(0,1fr);grid-template-areas:"topo" "bar" "pkt" "info" "cli"}
+  .card.cli .term{min-height:240px;max-height:60svh}
   .topo #svg{height:min(42svh,300px)}
   .card{overflow:visible}
   .stepbar{position:sticky;bottom:8px;z-index:5}

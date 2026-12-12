@@ -28,6 +28,7 @@
       <button id="next" type="button" class="primary">›</button>
       <button id="replay" type="button">↻</button>
       <button id="listbtn" type="button" aria-haspopup="true" aria-expanded="false">☰</button>
+      <button id="clibtn" type="button" aria-pressed="false"></button>
       <label class="auto"><input type="checkbox" id="auto"> <span id="autolab"></span></label>
     </div>
     <p class="steptext" id="steptext" aria-live="polite"></p>
@@ -35,6 +36,13 @@
   </div>
   <section class="card" id="card-info"></section>
   <section class="card" id="card-pkt"></section>
+  <section class="card cli" id="card-cli" hidden>
+    <div class="card-h"><b id="cli-t">命令行</b><small id="cli-s">教学模拟</small></div>
+    <div class="clidev" id="clidev" role="group"></div>
+    <div class="term"><pre id="out"></pre><div class="in"><span id="prm">&lt;R1&gt;</span><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+    <div class="chips" id="chips"></div>
+    <p class="note" id="cli-n"></p>
+  </section>
 </main>
 <script src="proto.js"></script>
 </body>

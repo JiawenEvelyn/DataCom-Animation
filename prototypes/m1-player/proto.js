@@ -75,7 +75,7 @@ const STEPS=[
   {dev:'r1',hl:['r1'],ops:[{del:'eth'}],
     t:['R1 看到目的 MAC 是自己接口的 MAC，收下报文，剥掉以太网头，露出 IP 头。','R1 sees that the destination MAC is its own interface\'s MAC, accepts the frame, and strips the Ethernet header to reach the IP header.'],
     pts:[['以太网头只在一段链路（一跳）上有效，每过一台路由器都会被剥掉、再重新封装。','An Ethernet header is only valid on one link (one hop). Every router strips it and writes a new one.']]},
-  {dev:'r1',hl:['r1'],tb:{rt:{match:[2,3,4],pick:3}},ops:[],
+  {dev:'r1',hl:['r1'],tb:{rt:{match:[2,3,4],pick:3}},cli:'display ip routing-table 172.16.1.5',ops:[],
     t:['R1 拿目的 IP 172.16.1.5 查路由表。172.16.0.0/16、172.16.1.0/24 和默认路由 0.0.0.0/0 都能匹配，按最长匹配选掩码最长的 172.16.1.0/24：下一跳 10.2.2.2，出接口 GE1/0/1。',
        'R1 looks up destination IP 172.16.1.5. 172.16.0.0/16, 172.16.1.0/24 and the default route 0.0.0.0/0 all match; longest match picks 172.16.1.0/24: next hop 10.2.2.2, out GE1/0/1.'],
     pts:[['最长匹配：一个地址同时落在几个网段里时，掩码越长、越精确的路由越优先。','Longest match: when an address falls in several prefixes, the longest, most specific mask wins.'],
@@ -85,12 +85,12 @@ const STEPS=[
        'Before forwarding, R1 decrements TTL (64 → 63). Because the IP header changed, its checksum is recomputed. Source and destination IPs stay the same.'],
     pts:[['TTL 减到 0 的报文会被丢弃，这样路由环路里的报文不会永远转下去（RFC 791）。','A packet whose TTL reaches 0 is dropped, so packets caught in a routing loop don\'t circle forever (RFC 791).'],
          ['IPv4 首部校验和只覆盖 IP 头，不覆盖数据。图中的校验和数值是示意。','The IPv4 header checksum covers only the header, not the data. The checksum values shown are examples.']]},
-  {dev:'r1',hl:['r1'],tb:{arp:{pick:1}},ops:[{add:['eth',ETH('r2a','r1b')]}],
+  {dev:'r1',hl:['r1'],tb:{arp:{pick:1}},cli:'display arp',ops:[{add:['eth',ETH('r2a','r1b')]}],
     t:['R1 在 ARP 表里查到下一跳 10.2.2.2 的 MAC，封装新的以太网头：源 MAC 换成出接口 GE1/0/1 的 MAC，目的 MAC 换成 R2 的 MAC。',
        'R1 finds next hop 10.2.2.2\'s MAC in its ARP table and writes a new Ethernet header: source MAC = its outgoing GE1/0/1, destination MAC = R2.']},
   {dev:'r1',hl:['r2'],ops:[{move:['r1','r2']}],
     t:['报文从 R1 的 GE1/0/1 发出，到达 R2。','The frame leaves R1 on GE1/0/1 and arrives at R2.']},
-  {dev:'r2',hl:['r2'],tb:{rt:{match:[2],pick:2},arp:{pick:1}},ops:[{del:'eth'},{set:['ipv4.ttl','62']},{set:['ipv4.chk',V('0x3e1e','示意','example')]},{add:['eth',ETH('srv','r2b')]}],
+  {dev:'r2',hl:['r2'],tb:{rt:{match:[2],pick:2},arp:{pick:1}},cli:'display ip routing-table 172.16.1.5',ops:[{del:'eth'},{set:['ipv4.ttl','62']},{set:['ipv4.chk',V('0x3e1e','示意','example')]},{add:['eth',ETH('srv','r2b')]}],
     t:['R2 重复同样的过程：剥掉以太网头，查表命中直连路由 172.16.1.0/24（服务器就在这个网段），TTL 63 → 62，再封装新的以太网头发给服务器。',
        'R2 does the same: strips the Ethernet header, hits the direct route 172.16.1.0/24 (the server is on that subnet), decrements TTL 63 → 62, and writes a new Ethernet header toward the server.'],
     pts:[['命中直连路由时，目的地址就在本网段，所以 R2 用 ARP 找的是服务器 172.16.1.5 自己的 MAC。','With a direct route the destination is on the local subnet, so R2 looks up the MAC of the server 172.16.1.5 itself.']]},
@@ -199,9 +199,9 @@ function renderBar(n){$('stepn').textContent=`${n+1} / ${STEPS.length}`;$('stept
   $('next').textContent=last?L('从头再来 ⟲','Start over ⟲'):L('下一步 ›','Next ›');
   [...$('steplist').children].forEach((li,i)=>li.classList.toggle('cur',i===n))}
 /* 静态画出第 n 步的结束状态：上一步、跳步、动画结束都走这里，保证一致 */
-function showStatic(n){stopAnim();cur=n;const {st}=stateAt(n);drawScene();markScene(n);drawPkt(full(st.pkt),ppos(st.at));renderPanels(n);renderBar(n)}
+function showStatic(n){stopAnim();cur=n;cliStep(n);const {st}=stateAt(n);drawScene();markScene(n);drawPkt(full(st.pkt),ppos(st.at));renderPanels(n);renderBar(n)}
 function stopAnim(){if(anim){cancelAnimationFrame(anim.raf);anim=null}clearTimeout(autoTimer)}
-function play(n){stopAnim();cur=n;renderBar(n);renderPanels(n);drawScene();markScene(n);
+function play(n){stopAnim();cur=n;cliStep(n);renderBar(n);renderPanels(n);drawScene();markScene(n);
   if(reduce){showStatic(n);return afterStep()}
   const st=n>0?stateAt(n-1).st:{pkt:[],at:'pc',lastDel:{}};
   const phases=STEPS[n].ops.map(op=>({op,dur:op.move?1400:op.set?700:650}));
@@ -243,12 +243,64 @@ function applyLang(){document.documentElement.lang=L('zh-CN','en');document.titl
   $('langbtn').textContent=L('EN','中文');$('langbtn').title=L('Switch to English','切换到中文');
   $('prev').textContent=L('‹ 上一步','‹ Back');$('replay').title=L('重播这一步','Replay this step');$('replay').setAttribute('aria-label',$('replay').title);
   $('listbtn').title=L('步骤列表','All steps');$('listbtn').setAttribute('aria-label',$('listbtn').title);$('autolab').textContent=L('自动播放','Autoplay');
+  cliLang();
   $('steplist').innerHTML='';STEPS.forEach((s,i)=>{const li=document.createElement('li');li.textContent=L(...s.t).split(/[。.]/)[0];li.onclick=e=>{e.stopPropagation();$('steplist').hidden=true;jump(i)};$('steplist').appendChild(li)})}
 $('langbtn').onclick=()=>{LANG=LANG==='en'?'zh':'en';store.set('dc-lang',LANG);applyLang();showStatic(cur)};
 
+/* ---------- 命令行卡片（教学模拟，只读命令） ---------- */
+const IFS={r1:[['GigabitEthernet1/0/0','10.1.1.1/24'],['GigabitEthernet1/0/1','10.2.2.1/30'],['GigabitEthernet1/0/2','198.51.100.1/30']],
+  r2:[['GigabitEthernet1/0/0','172.16.1.1/24'],['GigabitEthernet1/0/1','10.2.2.2/30']]};
+const GE=s=>s.replace(/^GE/,'GigabitEthernet');
+const pad=(s,n)=>String(s).padEnd(n);
+const kw=(tok,word,min=1)=>!!tok&&tok.length>=min&&word.startsWith(tok.toLowerCase());
+const ip2n=ip=>ip.split('.').reduce((a,b)=>a*256+(+b),0);
+const isIP=s=>/^(\d{1,3})(\.\d{1,3}){3}$/.test(s||'')&&s.split('.').every(x=>+x<=255);
+let cliDev='r1';const outBuf={r1:'',r2:''};
+function cliPrint(t,cls){const o=$('out');const sp=document.createElement('span');if(cls)sp.className=cls;sp.textContent=t+'\n';o.appendChild(sp);o.scrollTop=o.scrollHeight;outBuf[cliDev]=o.innerHTML}
+function rtRows(rows){return rows.map(r=>`${pad(r[0],20)}${pad(r[1],8)}${pad(r[2],5)}${pad(r[3],6)}${pad(r[4],16)}${GE(r[5])}`)}
+const RT_HEAD='Destination/Mask    Proto   Pre  Cost  NextHop         Interface';
+function exec(line){const raw=line.trim();cliPrint(`<${cliDev.toUpperCase()}>${raw}`,'p');if(!raw)return;
+  const t=raw.split(/\s+/),T=TABLES[cliDev];
+  if(raw==='?'||kw(t[0],'help',4)){cliHelp();return}
+  if(kw(t[0],'display',2)){
+    if(kw(t[1],'ip',2)&&kw(t[2],'routing-table',2)){
+      if(t[3]&&!isIP(t[3]))return cliErr();
+      if(t[3]){const a=ip2n(t[3]);let best=null;T.rt.rows.forEach(r=>{const [net,len]=r[0].split('/');const m=len==='0'?0:(0xffffffff<<(32-len))>>>0;if(((a&m)>>>0)===((ip2n(net)&m)>>>0)&&(!best||+len>+best[0].split('/')[1]))best=r});
+        if(!best){cliPrint(L('（没有匹配的路由，报文会被丢弃）','(no matching route; the packet would be dropped)'),'h');return}
+        cliPrint(`Routing Table : Public\nSummary Count : 1\n\n${RT_HEAD}\n\n${rtRows([best])[0]}`);
+        cliPrint(L(`↑ 最长匹配：${t[3]} 命中 ${best[0]}`,`↑ Longest match: ${t[3]} hits ${best[0]}`),'h');return}
+      cliPrint(`Routing Tables: Public\n         Destinations : ${T.rt.rows.length}        Routes : ${T.rt.rows.length}\n\n${RT_HEAD}\n\n${rtRows(T.rt.rows).join('\n')}`);
+      cliPrint(L('（节选）','(excerpt)'),'h');return}
+    if(kw(t[1],'arp',2)&&!t[2]){cliPrint(`IP ADDRESS      MAC ADDRESS     INTERFACE\n------------------------------------------------\n${T.arp.rows.map(r=>`${pad(r[0],16)}${pad(r[1],16)}${GE(r[2])}`).join('\n')}`);cliPrint(L('（节选）','(excerpt)'),'h');return}
+    if(kw(t[1],'ip',2)&&kw(t[2],'interface',3)&&kw(t[3],'brief',2)){cliPrint(`Interface                         IP Address/Mask      Physical   Protocol\n${IFS[cliDev].map(([n,ip])=>`${pad(n,34)}${pad(ip,21)}${pad('up',11)}up`).join('\n')}`);return}}
+  if(kw(t[0],'system-view',3)){cliPrint(L('这个原型只演示查看命令。配置命令（两阶段 commit）在正式版里接入。','This prototype only shows display commands. Configuration (two-stage commit) comes in the real build.'),'h');return}
+  cliErr()}
+function cliErr(){cliPrint("Error: Unrecognized command found at '^' position.",'e')}
+function cliHelp(){[['display ip routing-table','查看路由表','routing table'],['display ip routing-table <IP>','查这个地址会命中哪条路由','which route an address hits'],
+  ['display arp','查看 ARP 表','ARP table'],['display ip interface brief','查看三层接口','layer-3 interfaces']].forEach(([c,zh,en])=>cliPrint(`${pad(c,32)}${L(zh,en)}`,'h'));
+  cliPrint(L('关键字可以缩写，例如 dis ip rou。','Keywords can be shortened, e.g. dis ip rou.'),'h')}
+function setDev(d){cliDev=d;$('out').innerHTML=outBuf[d];$('out').scrollTop=1e9;$('prm').textContent=`<${d.toUpperCase()}>`;
+  [...$('clidev').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d===d)))}
+function cliChips(){const s=STEPS[cur];const list=[...(s.cli?[s.cli]:[]),'display ip routing-table','display arp','display ip interface brief','?'];
+  $('chips').innerHTML='';[...new Set(list)].forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=c;if(s.cli&&i===0){b.className='sug';b.title=L('这一步推荐的命令','Suggested for this step')}b.onclick=()=>{exec(c)};$('chips').appendChild(b)})}
+/* 步骤切换时：命令行跟着当前路由器走，推荐本步的命令 */
+function cliStep(n){const d=STEPS[n].dev;if(IFS[d]&&d!==cliDev)setDev(d);cliChips()}
+function setCli(on){$('card-cli').hidden=!on;$('stage').classList.toggle('with-cli',on);$('clibtn').setAttribute('aria-pressed',String(on));store.set('dc-proto-cli',on?'1':'0')}
+function cliLang(){$('cli-t').textContent=L('命令行','CLI');$('cli-s').textContent=L('教学模拟','Teaching simulation');
+  $('clibtn').textContent=L('⌨ 命令行','⌨ CLI');$('clibtn').title=L('展开或收起命令行卡片','Show or hide the CLI card');
+  $('cmd').placeholder=L('输入命令，? 查看帮助','Type a command, ? for help');$('cmd').setAttribute('aria-label',L('命令输入','Command input'));
+  $('clidev').setAttribute('aria-label',L('设备','Device'));$('clidev').innerHTML=['r1','r2'].map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===cliDev}">${d.toUpperCase()}</button>`).join('');
+  [...$('clidev').children].forEach(b=>b.onclick=()=>setDev(b.dataset.d));
+  $('cli-n').textContent=L('命令风格参考华为配置指南，输出为节选、教学模拟。步骤切到哪台路由器，命令行就跟到哪台；黄色按钮是这一步推荐的命令。','Commands follow the Huawei configuration guide style; output is an excerpt and a teaching simulation. The CLI follows the router of the current step; the highlighted button is the command suggested for this step.');
+  if(cur!=null&&$('chips').children.length)cliChips()}
+$('clibtn').onclick=()=>{setCli($('card-cli').hidden);if(!$('card-cli').hidden){$('card-cli').scrollIntoView({block:'nearest'});$('cmd').focus()}};
+$('cmd').addEventListener('keydown',e=>{if(e.key==='Enter'){exec($('cmd').value);$('cmd').value=''}});
+
+/* ---------- 启动 ---------- */
 const mq=matchMedia('(max-width:600px)');VERT=mq.matches;
 mq.addEventListener('change',()=>{VERT=mq.matches;showStatic(cur)});
+setCli(store.get('dc-proto-cli')==='1');
 applyLang();setSkin(store.get('dc-skin')||'notebook');showStatic(0);
 /* 测试接口 */
-window.P={steps:STEPS.length,cur:()=>cur,jump,next,prev,play,busy:()=>!!anim,setSkin,
+window.P={steps:STEPS.length,cur:()=>cur,jump,next,prev,play,busy:()=>!!anim,setSkin,setCli,cli:c=>{exec(c);return $('out').textContent},
   sig:()=>$('card-pkt').innerHTML+'|'+$('card-info').innerHTML+'|'+$('fx').innerHTML+'|'+[...document.querySelectorAll('.nd.hl')].map(e=>e.id).join(',')};

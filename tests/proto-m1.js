@@ -58,6 +58,17 @@ const CJK_OK = '.en,#langbtn';
     await p.evaluate(() => P.jump(5));
     const back = await p.evaluate(() => { P.prev(); return P.sig(); });
     if (back !== seq[4]) issues.push('prev differs from sequential');
+    // 命令行卡片：展开后跟随当前路由器，最长匹配输出正确，无横向滚动
+    await p.evaluate(() => { P.setCli(true); P.jump(4); });
+    const o1 = await p.evaluate(() => P.cli('dis ip rou 172.16.1.5'));
+    if (!/172\.16\.1\.0\/24\s+OSPF/.test(o1)) issues.push('cli longest match wrong');
+    await p.evaluate(() => P.jump(8));
+    const o2 = await p.evaluate(() => P.cli('display arp'));
+    if (!/<R2>display arp[\s\S]*172\.16\.1\.5\s+0200-0000-0050/.test(o2)) issues.push('cli did not follow R2');
+    if (await p.evaluate(() => P.cli('foo')).then(t => !/Unrecognized/.test(t))) issues.push('cli error message missing');
+    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) issues.push('horizontal scroll with CLI');
+    if (SHOTS && (skin === SKINS[0] || skin === 'neon')) await p.screenshot({ path: path.join(SHOTS, `${skin}-${lang}-${vp.width}-cli.png`) });
+    await p.evaluate(() => P.setCli(false));
     if (errs.length) issues.push('errors: ' + errs.slice(0, 3).join(' | '));
     const tag = `${vp.width} ${lang} ${skin}`;
     console.log((issues.length ? 'FAIL ' : 'ok   ') + tag + (issues.length ? ' — ' + issues.join('; ') : ''));
