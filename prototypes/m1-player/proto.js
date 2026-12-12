@@ -174,7 +174,10 @@ function tblHTML(n){const s=STEPS[n],T=TABLES[s.dev];
     h+=`<div class="tb"><h3>${esc(L(...t.t))}</h3><div class="tbw"><table><thead><tr><th></th>${t.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`;
     t.rows.forEach((r,i)=>{const pick=m.pick===i,match=(m.match||[]).includes(i);
       h+=`<tr class="${pick?'pick':match?'match':''}"><td class="mk">${pick?L('★ 选中','★ chosen'):match?L('匹配','match'):''}</td>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`});
-    h+='</tbody></table></div></div>'});
+    h+='</tbody></table></div>';
+    if(k==='rt'&&m.pick!=null)h+=`<p class="legend">${L('「匹配」：这条路由的网段包含目的地址 172.16.1.5，能用来转发。「★ 选中」：所有匹配的路由里掩码最长的一条，实际按它转发（最长匹配）。','"match": the route\'s prefix contains destination 172.16.1.5, so it could forward the packet. "★ chosen": the matching route with the longest mask, which is actually used (longest match).')}</p>`;
+    if(k==='arp'&&m.pick!=null)h+=`<p class="legend">${L('「★ 选中」：用下一跳 IP 查到的表项，得到要写进以太网头的目的 MAC。','"★ chosen": the entry found with the next-hop IP, giving the destination MAC for the new Ethernet header.')}</p>`;
+    h+='</div>'});
   return h}
 
 /* ---------- 讲解 ---------- */
@@ -255,7 +258,7 @@ const pad=(s,n)=>String(s).padEnd(n);
 const kw=(tok,word,min=1)=>!!tok&&tok.length>=min&&word.startsWith(tok.toLowerCase());
 const ip2n=ip=>ip.split('.').reduce((a,b)=>a*256+(+b),0);
 const isIP=s=>/^(\d{1,3})(\.\d{1,3}){3}$/.test(s||'')&&s.split('.').every(x=>+x<=255);
-let cliDev='r1';const outBuf={r1:'',r2:''};
+let cliDev='r1',autoRan={};const outBuf={r1:'',r2:''};
 function cliPrint(t,cls){const o=$('out');const sp=document.createElement('span');if(cls)sp.className=cls;sp.textContent=t+'\n';o.appendChild(sp);o.scrollTop=o.scrollHeight;outBuf[cliDev]=o.innerHTML}
 function rtRows(rows){return rows.map(r=>`${pad(r[0],20)}${pad(r[1],8)}${pad(r[2],5)}${pad(r[3],6)}${pad(r[4],16)}${GE(r[5])}`)}
 const RT_HEAD='Destination/Mask    Proto   Pre  Cost  NextHop         Interface';
@@ -284,16 +287,22 @@ function setDev(d){cliDev=d;$('out').innerHTML=outBuf[d];$('out').scrollTop=1e9;
 function cliChips(){const s=STEPS[cur];const list=[...(s.cli?[s.cli]:[]),'display ip routing-table','display arp','display ip interface brief','?'];
   $('chips').innerHTML='';[...new Set(list)].forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=c;if(s.cli&&i===0){b.className='sug';b.title=L('这一步推荐的命令','Suggested for this step')}b.onclick=()=>{exec(c)};$('chips').appendChild(b)})}
 /* 步骤切换时：命令行跟着当前路由器走，推荐本步的命令 */
-function cliStep(n){const d=STEPS[n].dev;if(IFS[d]&&d!==cliDev)setDev(d);cliChips()}
+function cliStep(n){const d=STEPS[n].dev;if(IFS[d]&&d!==cliDev)setDev(d);cliChips();cliAuto()}
+/* 命令行打开时，自动执行本步推荐的命令（同一步只执行一次） */
+function cliAuto(){const s=STEPS[cur];if($('card-cli').hidden||!s.cli||autoRan[cur]===cliDev)return;autoRan[cur]=cliDev;exec(s.cli)}
+function cliWelcome(){const cd=cliDev;['r1','r2'].forEach(d=>{cliDev=d;$('out').innerHTML='';outBuf[d]='';
+  cliPrint(L(`模拟 ${d.toUpperCase()} 的命令行（教学模拟，只支持查看命令）。\n点下面的命令按钮，或者输入命令后回车；输入 ? 查看全部命令。\n黄色按钮是这一步推荐的命令，打开命令行时会自动执行一次。`,`Simulated CLI of ${d.toUpperCase()} (teaching simulation, display commands only).\nClick a command button below, or type one and press Enter; type ? for all commands.\nThe highlighted button is this step's suggested command; it runs once when the CLI is open.`),'h')});
+  cliDev=cd;$('out').innerHTML=outBuf[cd]}
 function setCli(on){$('card-cli').hidden=!on;$('stage').classList.toggle('with-cli',on);$('clibtn').setAttribute('aria-pressed',String(on));store.set('dc-proto-cli',on?'1':'0')}
 function cliLang(){$('cli-t').textContent=L('命令行','CLI');$('cli-s').textContent=L('教学模拟','Teaching simulation');
   $('clibtn').textContent=L('⌨ 命令行','⌨ CLI');$('clibtn').title=L('展开或收起命令行卡片','Show or hide the CLI card');
   $('cmd').placeholder=L('输入命令，? 查看帮助','Type a command, ? for help');$('cmd').setAttribute('aria-label',L('命令输入','Command input'));
+  cliWelcome();autoRan={};
   $('clidev').setAttribute('aria-label',L('设备','Device'));$('clidev').innerHTML=['r1','r2'].map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===cliDev}">${d.toUpperCase()}</button>`).join('');
   [...$('clidev').children].forEach(b=>b.onclick=()=>setDev(b.dataset.d));
   $('cli-n').textContent=L('命令风格参考华为配置指南，输出为节选、教学模拟。步骤切到哪台路由器，命令行就跟到哪台；黄色按钮是这一步推荐的命令。','Commands follow the Huawei configuration guide style; output is an excerpt and a teaching simulation. The CLI follows the router of the current step; the highlighted button is the command suggested for this step.');
   if(cur!=null&&$('chips').children.length)cliChips()}
-$('clibtn').onclick=()=>{setCli($('card-cli').hidden);if(!$('card-cli').hidden){$('card-cli').scrollIntoView({block:'nearest'});$('cmd').focus()}};
+$('clibtn').onclick=()=>{setCli($('card-cli').hidden);if(!$('card-cli').hidden){cliAuto();$('card-cli').scrollIntoView({block:'nearest'});$('cmd').focus()}};
 $('cmd').addEventListener('keydown',e=>{if(e.key==='Enter'){exec($('cmd').value);$('cmd').value=''}});
 
 /* ---------- 启动 ---------- */
