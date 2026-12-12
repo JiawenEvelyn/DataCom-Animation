@@ -16,9 +16,9 @@ const CJK_OK = '.en,#langbtn';
 (async () => {
   const browser = await chromium.launch();
   let fail = 0;
-  for (const vp of VIEWPORTS) for (const lang of ['zh', 'en']) for (const skin of SKINS) for (const pos of ['side', 'float']) {
+  for (const vp of VIEWPORTS) for (const lang of ['zh', 'en']) for (const skin of SKINS) {
     const ctx = await browser.newContext({ viewport: vp });
-    await ctx.addInitScript(([l, s, p]) => { localStorage.setItem('dc-lang', l); localStorage.setItem('dc-skin', s); localStorage.setItem('dc-proto-pos', p); }, [lang, skin, pos]);
+    await ctx.addInitScript(([l, s]) => { localStorage.setItem('dc-lang', l); localStorage.setItem('dc-skin', s); }, [lang, skin]);
     const p = await ctx.newPage();
     const errs = [];
     p.on('pageerror', e => errs.push(e.message));
@@ -40,7 +40,7 @@ const CJK_OK = '.en,#langbtn';
         if (left.length) issues.push(`step ${i + 1}: CJK in EN: ${left.slice(0, 3).join(' | ')}`);
       }
       if (SHOTS && skin === SKINS[0] || SHOTS && skin === 'neon') {
-        if ([1, 4, 6, 10].includes(i)) await p.screenshot({ path: path.join(SHOTS, `${skin}-${lang}-${vp.width}-${pos}-s${i + 1}.png`) });
+        if ([1, 4, 6, 10].includes(i)) await p.screenshot({ path: path.join(SHOTS, `${skin}-${lang}-${vp.width}-s${i + 1}.png`) });
       }
     }
     // 随机跳步 50 次，和顺序播放比较
@@ -49,12 +49,17 @@ const CJK_OK = '.en,#langbtn';
       const s = await p.evaluate(j => { P.jump(j); return P.sig(); }, j);
       if (s !== seq[j]) { issues.push(`jump ${j + 1} differs from sequential`); break; }
     }
+    // 动画进行中点下一步：只播完本步，不前进
+    await p.evaluate(() => P.jump(2));
+    const mid = await p.evaluate(async () => { P.next(); await new Promise(r => setTimeout(r, 200)); const busy = P.busy(); P.next(); return [busy, P.cur(), P.busy()]; });
+    if (!(mid[0] && mid[1] === 3 && !mid[2])) issues.push('next during animation should only finish the step: ' + JSON.stringify(mid));
+    else if (await p.evaluate(() => P.sig()) !== seq[3]) issues.push('finished step differs from sequential');
     // 上一步
     await p.evaluate(() => P.jump(5));
     const back = await p.evaluate(() => { P.prev(); return P.sig(); });
     if (back !== seq[4]) issues.push('prev differs from sequential');
     if (errs.length) issues.push('errors: ' + errs.slice(0, 3).join(' | '));
-    const tag = `${vp.width} ${lang} ${skin} ${pos}`;
+    const tag = `${vp.width} ${lang} ${skin}`;
     console.log((issues.length ? 'FAIL ' : 'ok   ') + tag + (issues.length ? ' — ' + issues.join('; ') : ''));
     if (issues.length) fail++;
     await ctx.close();

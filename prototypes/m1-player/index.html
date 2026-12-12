@@ -14,42 +14,27 @@
 <header class="top">
   <div class="brand"><b id="ttl">M1 原型</b><span id="sub">分步播放器 · 报文透视</span></div>
   <div class="ptools">
-    <label class="pos"><span id="poslab">报文面板</span>
-      <select id="possel"><option value="side"></option><option value="float"></option></select></label>
     <select id="skinsel" aria-label="风格"></select>
     <button id="langbtn" type="button"></button>
   </div>
 </header>
 
-<main class="app2">
-  <section class="left">
-    <div class="stage" id="stage">
-      <svg id="svg" viewBox="0 0 1060 300" preserveAspectRatio="xMidYMid meet" aria-label="拓扑"><defs><filter id="sketch" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="3" seed="8"/><feDisplacementMap in="SourceGraphic" scale="5.5"/></filter><filter id="chalky"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.8 1.3" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="c"/><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="5"/><feDisplacementMap in="c" scale="4"/></filter><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="hatch-bg"/><line x1="1" y1="0" x2="1" y2="6" class="hatch-ln"/></pattern></defs><g id="scene"></g><g id="fx"></g></svg>
-      <div class="float" id="float" hidden></div>
+<main class="stage s3" id="stage">
+  <div class="topo"><svg id="svg" viewBox="0 0 1060 300" preserveAspectRatio="xMidYMid meet" aria-label="拓扑"><defs><filter id="sketch" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="3" seed="8"/><feDisplacementMap in="SourceGraphic" scale="5.5"/></filter><filter id="chalky"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.8 1.3" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="c"/><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="5"/><feDisplacementMap in="c" scale="4"/></filter><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="hatch-bg"/><line x1="1" y1="0" x2="1" y2="6" class="hatch-ln"/></pattern></defs><g id="scene"></g><g id="fx"></g></svg></div>
+  <div class="stepbar card" id="stepbar">
+    <div class="ctrls">
+      <button id="prev" type="button">‹</button>
+      <span class="stepn" id="stepn">1 / 11</span>
+      <button id="next" type="button" class="primary">›</button>
+      <button id="replay" type="button">↻</button>
+      <button id="listbtn" type="button" aria-haspopup="true" aria-expanded="false">☰</button>
+      <label class="auto"><input type="checkbox" id="auto"> <span id="autolab"></span></label>
     </div>
-    <div class="stepbar" id="stepbar">
-      <div class="ctrls">
-        <button id="prev" type="button">‹</button>
-        <span class="stepn" id="stepn">1 / 11</span>
-        <button id="next" type="button" class="primary">›</button>
-        <button id="replay" type="button">↻</button>
-        <button id="listbtn" type="button" aria-haspopup="true" aria-expanded="false">☰</button>
-        <label class="auto"><input type="checkbox" id="auto"> <span id="autolab"></span></label>
-      </div>
-      <p class="steptext" id="steptext" aria-live="polite"></p>
-      <ol class="steplist" id="steplist" hidden></ol>
-    </div>
-  </section>
-  <aside class="panel">
-    <div class="tabs" role="tablist">
-      <button id="tab-info" data-p="info" type="button"></button>
-      <button id="tab-pkt" data-p="pkt" type="button" class="on"></button>
-      <button id="tab-tbl" data-p="tbl" type="button"></button>
-    </div>
-    <div class="pane" id="pane-info" hidden></div>
-    <div class="pane" id="pane-pkt"></div>
-    <div class="pane" id="pane-tbl" hidden></div>
-  </aside>
+    <p class="steptext" id="steptext" aria-live="polite"></p>
+    <ol class="steplist" id="steplist" hidden></ol>
+  </div>
+  <section class="card" id="card-info"></section>
+  <section class="card" id="card-pkt"></section>
 </main>
 <script src="proto.js"></script>
 </body>

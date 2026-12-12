@@ -5,11 +5,28 @@
 .ptools select,#langbtn{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:999px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}
 .ptools .pos{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
 
-.app2{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100svh - 58px);min-height:560px}
-.left{display:flex;flex-direction:column;min-width:0;min-height:0}
-.left .stage{flex:1;min-height:240px;height:auto}
-.left #svg{cursor:default;touch-action:auto}
-
+/* 舞台布局（2026-12-12 评审决定）：拓扑、步骤说明、报文卡片、讲解与表项卡片全部放在舞台上 */
+.stage.s3{display:grid;gap:12px;padding:12px max(12px,env(safe-area-inset-right,0px)) 12px max(12px,env(safe-area-inset-left,0px));
+  height:calc(100svh - 58px);min-height:640px;overflow:hidden;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(190px,36%) minmax(0,1fr) auto;
+  grid-template-areas:"topo topo" "info pkt" "bar bar"}
+.topo{grid-area:topo;min-height:0;min-width:0}
+.topo #svg{width:100%;height:100%;cursor:default;touch-action:auto}
+#card-info{grid-area:info} #card-pkt{grid-area:pkt} .stepbar{grid-area:bar}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:0;min-width:0;overflow:auto;box-shadow:0 6px 20px var(--shadow)}
+.card.ping{animation:ping .9s ease}
+@keyframes ping{30%{box-shadow:0 0 0 4px var(--hl)}}
+.card-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.card-h b{font-size:15px;font-family:var(--f-display)}
+.card-h small{color:var(--muted);font-size:12px}
+.card .pts{margin:0 0 12px;padding-left:18px;display:grid;gap:6px;font-size:13.5px}
+.card .pts li::marker{color:var(--accent)}
+.card .dev{font-size:12px;color:var(--muted);margin:0 0 6px}
+.card .tb h3{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 6px}
+.srcs{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.srcs summary{cursor:pointer}
+.srcs ul{margin:6px 0;padding-left:18px}
+.srcs a{color:var(--accent)}
 /* 舞台元素 */
 .nd .d-box{transition:stroke .2s}
 .nd.hl .d-box{stroke:var(--hl);stroke-width:3}
@@ -23,23 +40,20 @@
 .pkt-cap{font-family:var(--f-ui);font-size:12px;fill:var(--muted)}
 
 /* 步骤条 */
-.stepbar{border-top:1px solid var(--line);background:var(--surface);padding:10px 16px 12px;position:relative}
+.stepbar{position:relative;overflow:visible;padding:10px 14px}
 .ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ctrls button{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:8px;padding:5px 12px;cursor:pointer;font-size:13px;min-width:38px}
 .ctrls button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
 .ctrls button:disabled{opacity:.4;cursor:default}
 .stepn{font-family:var(--f-mono);font-size:13px;min-width:56px;text-align:center}
 .auto{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);cursor:pointer}
-.steptext{margin:8px 0 0;font-size:15px;line-height:1.6;min-height:3.2em}
-.steplist{position:absolute;left:16px;right:16px;bottom:calc(100% - 4px);z-index:6;max-height:50svh;overflow:auto;margin:0;padding:8px 8px 8px 34px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px var(--shadow)}
+.steptext{margin:8px 0 0;font-size:15.5px;line-height:1.6;min-height:3.2em}
+.steplist{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:6;max-height:50svh;overflow:auto;margin:0;padding:8px 8px 8px 34px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px var(--shadow)}
 .steplist li{padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13px}
 .steplist li:hover{background:var(--surface-2)}
 .steplist li.cur{background:var(--accent-soft);color:var(--fg);font-weight:600}
 
 /* 报文透视 */
-.insp-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
-.insp-h b{font-size:15px}
-.insp-h small{color:var(--muted);font-size:12px}
 .ly{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:8px;margin-bottom:8px;background:var(--surface);overflow:hidden}
 .ly-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:6px 10px;background:color-mix(in srgb,var(--c) 12%,transparent)}
 .ly-h b{font-size:13.5px}
@@ -59,10 +73,6 @@
 .legend{font-size:12px;color:var(--muted);margin:12px 0 0;line-height:1.5}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;background:color-mix(in srgb,var(--hl) 40%,transparent);border-left:3px solid var(--hl);margin-right:4px;vertical-align:-1px}
 
-/* 浮窗模式 */
-.float{position:absolute;right:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;z-index:4;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px var(--shadow)}
-.float .ly-h span{display:none}
-.float .fd{grid-template-columns:6.5em minmax(0,1fr);padding:2px 8px;font-size:12px}
 
 /* 表项 */
 .tb{margin-bottom:16px}
@@ -80,23 +90,22 @@
 .pts{margin-top:10px}
 
 @media (max-width:860px){
-  .app2{grid-template-columns:1fr;height:auto}
-  .left .stage{height:min(46svh,320px);flex:none;min-height:200px}
-  .float{position:static;width:auto;max-height:none;margin:8px;box-shadow:none}
-  .left .stage:has(.float:not([hidden])){height:auto}
-  .left .stage:has(.float:not([hidden])) #svg{height:min(36svh,260px)}
+  .stage.s3{height:auto;min-height:0;overflow:visible;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
+    grid-template-areas:"topo" "bar" "pkt" "info"}
+  .topo #svg{height:min(42svh,300px)}
+  .card{overflow:visible}
+  .stepbar{position:sticky;bottom:8px;z-index:5}
+  .steplist{max-height:60svh}
 }
 @media (max-width:600px){
-  .left .stage{height:auto}
-  .left #svg{height:auto;aspect-ratio:400/575}
-  .left .stage:has(.float:not([hidden])) #svg{height:auto}
+  .topo #svg{height:auto;aspect-ratio:400/575}
 }
 @media (max-width:560px){
   .brand span{display:none}
-  .steptext{font-size:14px}
+  .steptext{font-size:14px;min-height:0}
   .ctrls button{padding:5px 10px}
 }
-@media (prefers-reduced-motion: reduce){.nd .d-box{transition:none}}
+@media (prefers-reduced-motion: reduce){.nd .d-box{transition:none}.card.ping{animation:none}}
 #svg .d-t{font-size:17px;font-weight:600}
 #svg .d-m{font-size:14px}
 #svg .d-s{font-size:13px}

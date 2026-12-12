@@ -79,7 +79,7 @@ const STEPS=[
     t:['R1 拿目的 IP 172.16.1.5 查路由表。172.16.0.0/16、172.16.1.0/24 和默认路由 0.0.0.0/0 都能匹配，按最长匹配选掩码最长的 172.16.1.0/24：下一跳 10.2.2.2，出接口 GE1/0/1。',
        'R1 looks up destination IP 172.16.1.5. 172.16.0.0/16, 172.16.1.0/24 and the default route 0.0.0.0/0 all match; longest match picks 172.16.1.0/24: next hop 10.2.2.2, out GE1/0/1.'],
     pts:[['最长匹配：一个地址同时落在几个网段里时，掩码越长、越精确的路由越优先。','Longest match: when an address falls in several prefixes, the longest, most specific mask wins.'],
-         ['表项面板里，浅色行是「能匹配」，深色行是「最终选中」。','In the tables tab, light rows match the address and the dark row is the one chosen.']]},
+         ['下面的路由表里，标「匹配」的行都包含这个地址，标「★ 选中」的是最终用来转发的。','In the routing table below, rows marked "match" contain the address; the one marked "★ chosen" is used for forwarding.']]},
   {dev:'r1',hl:['r1'],ops:[{set:['ipv4.ttl','63']},{set:['ipv4.chk',V('0x3d1e','示意','example')]}],
     t:['转发前，R1 把 TTL 减 1（64 → 63）。IP 头变了，首部校验和要重新计算。源 IP 和目的 IP 不变。',
        'Before forwarding, R1 decrements TTL (64 → 63). Because the IP header changed, its checksum is recomputed. Source and destination IPs stay the same.'],
@@ -143,7 +143,7 @@ function markScene(n,moving){const s=STEPS[n];
 /* layers: [{k,s:0..1}]，外层在左；x 为报文块中心 */
 /* layers: [{k,s:0..1}]，外层在左；pt = [报文块中心 x, 顶边 y] */
 function drawPkt(layers,pt,flash){fx.innerHTML='';const SEG=segW(),total=layers.reduce((a,l)=>a+SEG*l.s,0);if(total<1)return;const [x,y]=pt;
-  const g=el('g',{class:'pkt-box',role:'button','aria-label':L('报文','Packet')},fx);g.addEventListener('click',()=>{if(pos==='side')tab('pkt')});
+  const g=el('g',{class:'pkt-box',role:'button','aria-label':L('报文','Packet')},fx);g.addEventListener('click',()=>{const c=$('card-pkt');c.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});c.classList.remove('ping');void c.offsetWidth;c.classList.add('ping')});
   let cx=x-total/2;layers.forEach(l=>{const w=SEG*l.s;if(w<.5)return;
     el('rect',{x:cx,y,width:w,height:SH,rx:3,class:'pkt-seg',style:`fill:var(${LAYERS[l.k].c})`},g);
     if(l.s>.85)el('text',{x:cx+w/2,y:y+SH/2+5,class:'pkt-lab','text-anchor':'middle'},g,LAYERS[l.k].short);
@@ -156,20 +156,20 @@ const full=pkt=>pkt.map(l=>({k:l.k,s:1}));
 /* ---------- 报文透视 ---------- */
 function fieldVal(v){if(typeof v!=='object')return esc(v);return esc(v.v)+(v.o?`<small>${esc(L(...v.o))}</small>`:'')}
 function inspHTML(n){const {st,info}=stateAt(n);
-  let h=`<div class="insp-h"><b>${L(`第 ${n+1} 步的报文`,`Packet at step ${n+1}`)}</b><small>${L(`${st.pkt.length} 层 · 外层在上`,`${st.pkt.length} layer${st.pkt.length>1?'s':''} · outer on top`)}</small></div>`;
+  let h=`<div class="card-h"><b>${L(`第 ${n+1} 步的报文`,`Packet at step ${n+1}`)}</b><small>${L(`${st.pkt.length} 层 · 外层在上`,`${st.pkt.length} layer${st.pkt.length>1?'s':''} · outer on top`)}</small></div>`;
   info.del.forEach(ly=>{const d=LAYERS[ly.k];h+=`<div class="ly ghost" style="--c:var(${d.c})"><div class="ly-h"><b>${L(d.zh,d.en)}</b><em class="badge">${L('本步剥掉','stripped')}</em></div></div>`});
   st.pkt.forEach(ly=>{const d=LAYERS[ly.k];const added=info.add.has(ly.k);
     h+=`<div class="ly${added?' add':''}" style="--c:var(${d.c})"><div class="ly-h"><b>${L(d.zh,d.en)}</b><span>${esc(d.src)}</span>${added?`<em class="badge">${L('本步封装','added')}</em>`:''}</div><dl>`;
     for(const fk in d.f){const path=ly.k+'.'+fk;const chg=path in info.chg;
       h+=`<div class="fd${chg?' chg':''}" data-f="${path}"><dt>${esc(L(...d.f[fk]))}</dt><dd>${chg?`<s>${esc(val(info.chg[path]))}</s> → <b>${fieldVal(ly.f[fk])}</b>`:fieldVal(ly.f[fk])}</dd></div>`}
     h+='</dl></div>'});
-  h+=`<p class="legend"><i></i>${L('高亮的字段在这一步被改写，显示「旧值 → 新值」。点舞台上的报文块也能打开这里。','Highlighted fields changed in this step, shown as old → new. Click the packet on the stage to open this tab.')}</p>`;
+  h+=`<p class="legend"><i></i>${L('高亮的字段在这一步被改写，显示「旧值 → 新值」。点拓扑上的报文块会定位到这张卡片。','Highlighted fields changed in this step, shown as old → new. Click the packet on the stage to find this card.')}</p>`;
   return h}
 
 /* ---------- 表项 ---------- */
 function tblHTML(n){const s=STEPS[n],T=TABLES[s.dev];
-  if(!T)return `<p class="empty">${L('这一步不涉及表项。','No tables are used in this step.')}</p>`;
-  let h=`<p class="note" style="margin:0 0 10px">${L(`当前设备：${L(...NODES[s.dev].t)}`,`Device: ${L(...NODES[s.dev].t)}`)}</p>`;
+  if(!T)return `<p class="empty">${L('这一步不查表。','No table lookup in this step.')}</p>`;
+  let h=`<p class="dev">${L(`当前设备：${L(...NODES[s.dev].t)}`,`Device: ${L(...NODES[s.dev].t)}`)}</p>`;
   ['rt','arp'].forEach(k=>{const t=T[k],m=(s.tb||{})[k]||{};
     h+=`<div class="tb"><h3>${esc(L(...t.t))}</h3><div class="tbw"><table><thead><tr><th></th>${t.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`;
     t.rows.forEach((r,i)=>{const pick=m.pick===i,match=(m.match||[]).includes(i);
@@ -179,18 +179,21 @@ function tblHTML(n){const s=STEPS[n],T=TABLES[s.dev];
 
 /* ---------- 讲解 ---------- */
 function infoHTML(n){const s=STEPS[n];
-  let h=`<div class="eyebrow">${L('步骤','Step')} ${n+1} / ${STEPS.length}</div><h2>${L('IP 寻址与逐跳转发','IP addressing and hop-by-hop forwarding')}</h2><div class="en">${L('IP addressing and hop-by-hop forwarding','IP 寻址与逐跳转发')}</div><p class="sum">${esc(L(...s.t))}</p>`;
-  if(s.pts)h+=`<h3>${L('要点','Key points')}</h3><ul>${s.pts.map(p=>`<li>${esc(L(...p))}</li>`).join('')}</ul>`;
-  h+=`<h3>${L('来源','Sources')}</h3><ul>${SOURCES.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(Array.isArray(t)?L(...t):t)}</a></li>`).join('')}</ul>`;
-  h+=`<p class="disclaimer">${L('这是 M1 学习引擎的评审原型，只有这一个场景。地址、MAC、校验和为示意。个人学习项目，非华为官方内容。','This is a review prototype of the M1 learning engine with a single scenario. Addresses, MACs and checksums are examples. Personal study project, not official Huawei content.')}</p>`;
+  let h=`<div class="card-h"><b>${L('讲解与表项','Notes & tables')}</b><small>${L('IP 寻址与逐跳转发','IP addressing and hop-by-hop forwarding')}</small></div>`;
+  if(s.pts)h+=`<ul class="pts">${s.pts.map(p=>`<li>${esc(L(...p))}</li>`).join('')}</ul>`;
+  h+=tblHTML(n);
+  h+=`<details class="srcs"><summary>${L('来源与声明','Sources and notice')}</summary><ul>${SOURCES.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(Array.isArray(t)?L(...t):t)}</a></li>`).join('')}</ul>
+    <p class="note">${L('这是 M1 学习引擎的评审原型，只有这一个场景。地址、MAC、校验和为示意。个人学习项目，非华为官方内容。','This is a review prototype of the M1 learning engine with a single scenario. Addresses, MACs and checksums are examples. Personal study project, not official Huawei content.')}</p></details>`;
   return h}
 
 /* ---------- 播放器 ---------- */
-let cur=0,anim=null,autoTimer=null,pos=store.get('dc-proto-pos')==='float'?'float':'side';
+let cur=0,anim=null,autoTimer=null;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function renderPanels(n){const ih=inspHTML(n);
-  $('pane-pkt').innerHTML=ih;$('float').innerHTML=pos==='float'?ih:'';
-  $('pane-tbl').innerHTML=tblHTML(n);$('pane-info').innerHTML=infoHTML(n)}
+function renderPanels(n){$('card-pkt').innerHTML=inspHTML(n);const open=$('card-info').querySelector('details[open]');$('card-info').innerHTML=infoHTML(n);if(open)$('card-info').querySelector('details').open=true;
+  focusIn($('card-info'),'tr.pick');focusIn($('card-pkt'),'.fd.chg,.ly.add,.ly.ghost')}
+/* 卡片内容超出时，把本步的重点（选中的表项、改写的字段）滚到卡片中间，不滚动整页 */
+function focusIn(card,sel){if(card.scrollHeight<=card.clientHeight+1)return;const t=card.querySelector(sel);if(!t){card.scrollTop=0;return}
+  const y=t.getBoundingClientRect().top-card.getBoundingClientRect().top+card.scrollTop;card.scrollTop=Math.max(0,y-card.clientHeight/3)}
 function renderBar(n){$('stepn').textContent=`${n+1} / ${STEPS.length}`;$('steptext').textContent=L(...STEPS[n].t);
   $('prev').disabled=n===0;const last=n===STEPS.length-1;
   $('next').textContent=last?L('从头再来 ⟲','Start over ⟲'):L('下一步 ›','Next ›');
@@ -215,13 +218,12 @@ function play(n){stopAnim();cur=n;renderBar(n);renderPanels(n);drawScene();markS
     tok.raf=requestAnimationFrame(frame)};
   tok.raf=requestAnimationFrame(frame)}
 function afterStep(){if($('auto').checked&&cur<STEPS.length-1){const txt=L(...STEPS[cur].t);autoTimer=setTimeout(next,Math.max(3000,txt.length*(LANG==='en'?60:250)))}}
-function next(){if(anim){showStatic(cur)}if(cur>=STEPS.length-1){play(0);return}play(cur+1)}
+/* 动画进行中点下一步：只把这一步播完（直接显示终态），再点才进入下一步（2026-12-12 评审决定） */
+function next(){if(anim){showStatic(cur);return afterStep()}if(cur>=STEPS.length-1){play(0);return}play(cur+1)}
 function prev(){if(cur>0)showStatic(cur-1)}
 function jump(n){showStatic(Math.max(0,Math.min(STEPS.length-1,n)))}
 
 /* ---------- 界面绑定 ---------- */
-function tab(p){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));['info','pkt','tbl'].forEach(k=>$('pane-'+k).hidden=k!==p)}
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.p));
 $('next').onclick=next;$('prev').onclick=prev;$('replay').onclick=()=>play(cur);
 $('listbtn').onclick=e=>{e.stopPropagation();const l=$('steplist');l.hidden=!l.hidden;$('listbtn').setAttribute('aria-expanded',String(!l.hidden))};
 document.addEventListener('click',e=>{if(!$('steplist').contains(e.target)){$('steplist').hidden=true;$('listbtn').setAttribute('aria-expanded','false')}});
@@ -229,8 +231,6 @@ $('auto').checked=store.get('dc-proto-auto')==='1';
 $('auto').onchange=()=>{store.set('dc-proto-auto',$('auto').checked?'1':'0');if($('auto').checked&&!anim)afterStep();else clearTimeout(autoTimer)};
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;
   if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowLeft'){e.preventDefault();prev()}});
-function setPos(p){pos=p;store.set('dc-proto-pos',p);$('possel').value=p;$('float').hidden=p!=='float';renderPanels(cur);if(p==='float'&&$('tab-pkt').classList.contains('on'))tab('info')}
-$('possel').onchange=()=>setPos($('possel').value);
 
 const SKINS=[['notebook','手账笔记','Notebook'],['anatomy','解剖图谱','Anatomy Atlas'],['whiteboard','白板手绘','Whiteboard'],['chalk','黑板粉笔','Chalkboard'],
   ['blueprint','晒图蓝图','Blueprint'],['neon','霓虹机房','Neon Server Room'],['blocks','积木乐园','Toy Blocks'],['eng','工程素描','Engineering Sketch']];
@@ -238,11 +238,9 @@ function setSkin(id){const k=SKINS.find(s=>s[0]===id)||SKINS[0];document.documen
 $('skinsel').onchange=()=>setSkin($('skinsel').value);
 function applyLang(){document.documentElement.lang=L('zh-CN','en');document.title=L('M1 原型 · 分步播放器与报文透视','M1 prototype · Step player & packet inspector');
   $('ttl').textContent=L('M1 原型','M1 prototype');$('sub').textContent=L('分步播放器 · 报文透视','Step player · Packet inspector');
-  $('poslab').textContent=L('报文面板','Packet panel');$('possel').options[0].text=L('右侧标签页','Side tab');$('possel').options[1].text=L('舞台浮窗','On stage');
   $('skinsel').innerHTML=SKINS.map(s=>`<option value="${s[0]}">${L('风格：','Style: ')}${L(s[1],s[2])}</option>`).join('');$('skinsel').value=document.documentElement.dataset.skin||'notebook';
   $('skinsel').setAttribute('aria-label',L('风格','Style'));$('svg').setAttribute('aria-label',L('拓扑','Topology'));
   $('langbtn').textContent=L('EN','中文');$('langbtn').title=L('Switch to English','切换到中文');
-  $('tab-info').textContent=L('讲解','Explain');$('tab-pkt').textContent=L('报文','Packet');$('tab-tbl').textContent=L('表项','Tables');
   $('prev').textContent=L('‹ 上一步','‹ Back');$('replay').title=L('重播这一步','Replay this step');$('replay').setAttribute('aria-label',$('replay').title);
   $('listbtn').title=L('步骤列表','All steps');$('listbtn').setAttribute('aria-label',$('listbtn').title);$('autolab').textContent=L('自动播放','Autoplay');
   $('steplist').innerHTML='';STEPS.forEach((s,i)=>{const li=document.createElement('li');li.textContent=L(...s.t).split(/[。.]/)[0];li.onclick=e=>{e.stopPropagation();$('steplist').hidden=true;jump(i)};$('steplist').appendChild(li)})}
@@ -250,7 +248,7 @@ $('langbtn').onclick=()=>{LANG=LANG==='en'?'zh':'en';store.set('dc-lang',LANG);a
 
 const mq=matchMedia('(max-width:600px)');VERT=mq.matches;
 mq.addEventListener('change',()=>{VERT=mq.matches;showStatic(cur)});
-applyLang();setSkin(store.get('dc-skin')||'notebook');setPos(pos);showStatic(0);
+applyLang();setSkin(store.get('dc-skin')||'notebook');showStatic(0);
 /* 测试接口 */
-window.P={steps:STEPS.length,cur:()=>cur,jump,next,prev,play,busy:()=>!!anim,setPos,setSkin,
-  sig:()=>$('pane-pkt').innerHTML+'|'+$('pane-tbl').innerHTML+'|'+$('fx').innerHTML+'|'+[...document.querySelectorAll('.nd.hl')].map(e=>e.id).join(',')};
+window.P={steps:STEPS.length,cur:()=>cur,jump,next,prev,play,busy:()=>!!anim,setSkin,
+  sig:()=>$('card-pkt').innerHTML+'|'+$('card-info').innerHTML+'|'+$('fx').innerHTML+'|'+[...document.querySelectorAll('.nd.hl')].map(e=>e.id).join(',')};
