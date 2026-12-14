@@ -141,13 +141,16 @@ function showStatic(n){stopAnim();cur=n;const {st}=stateAt(n);const sc=$('scene'
   drawPkt(full(st.pkt),st.at&&ppos(st.at),null,st.at);renderPanels(n);renderBar(n);cliStep();
   if(n===LS.flows[fi].steps.length-1){markSeen(LS.kb);(LS.flows[fi].kb||[]).forEach(markSeen)}}
 function stopAnim(){if(anim){cancelAnimationFrame(anim.raf);anim=null}clearTimeout(autoTimer)}
+/* 让本步的重点闪一下：高亮设备、改动的报文字段、表项标记行。重播和每一步开始时都用，减少动态效果时也保留（只变颜色不移动） */
+function flashStep(){const els=[...document.querySelectorAll('#scene .e-nd.hl .d-box,#pane-pkt .fd.chg,#pane-pkt .ly.add,#pane-info tr.pick,#pane-info tr.add,#pane-info tr.del')];
+  els.forEach(e=>e.animate&&e.animate([{outline:'3px solid var(--hl)',outlineOffset:'2px'},{outline:'3px solid transparent',outlineOffset:'2px'}],{duration:1100,easing:'ease-out'}))}
 function play(n){stopAnim();cur=n;renderBar(n);renderPanels(n);markScene(n);cliStep();
-  if(reduce()){showStatic(n);return afterStep()}
+  if(reduce()){showStatic(n);flashStep();return afterStep()}
   const st=n>0?stateAt(n-1).st:(()=>{const F=LS.flows[fi];const s={pkt:[],at:F.start||null,lastDel:{},tables:baseTables()};(F.init||[]).forEach(op=>applyOp(s,op,null,-1));return s})();
   const anim1=op=>op.add||op.del||op.set||op.move;
   LS.flows[fi].steps[n].ops.filter(op=>!anim1(op)).forEach(op=>applyOp(st,op,null,n));  // 定位、表项等不做动画，先生效
   const phases=LS.flows[fi].steps[n].ops.filter(anim1).map(op=>({op,dur:op.move?1400:op.set?700:650}));
-  if(!phases.length)phases.push({op:{},dur:500});
+  if(!phases.length)phases.push({op:{},dur:1100});
   let pi=0,t0=null;const tok={};anim=tok;
   const frame=ts=>{if(anim!==tok)return;if(t0==null)t0=ts;const ph=phases[pi],p=Math.min(1,(ts-t0)/ph.dur),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
     const op=ph.op;let layers=full(st.pkt),pt=st.at&&ppos(st.at),flash=null,anchor=st.at;
@@ -156,10 +159,13 @@ function play(n){stopAnim();cur=n;renderBar(n);renderPanels(n);markScene(n);cliS
     else if(op.set)flash=Math.floor(p*6)%2===0?op.set[0].split('.')[0]:null;
     else if(op.move){const a=ppos(op.move[0]),b=ppos(op.move[1]);pt=[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e];anchor=null;markScene(n,op.move)}
     drawPkt(layers,pt,flash,anchor);
-    if(p>=1){applyOp(st,op,null,n);pi++;t0=null;if(pi>=phases.length){anim=null;showStatic(n);return afterStep()}}
+    if(p>=1){applyOp(st,op,null,n);pi++;t0=null;if(pi>=phases.length){anim=null;showStatic(n);flashStep();return afterStep()}}
     tok.raf=requestAnimationFrame(frame)};
-  tok.raf=requestAnimationFrame(frame)}
-function afterStep(){if($('sauto').checked&&cur<LS.flows[fi].steps.length-1){const txt=T(LS.flows[fi].steps[cur].t);autoTimer=setTimeout(next,Math.max(3000,txt.length*(LANG==='en'?60:250)))}}
+  tok.raf=requestAnimationFrame(frame);flashStep()}
+let auto=false;
+function setAuto(v){auto=v;ls.set('dc-auto',v?'1':'0');const b=$('sauto');b.setAttribute('aria-pressed',String(v));b.classList.toggle('on',v);b.textContent=v?L('❚❚ 暂停自动','❚❚ Pause'):L('▶ 自动播放','▶ Autoplay');
+  b.title=v?L('停止自动播放','Stop autoplay'):L('每一步播完自动进入下一步','Go to the next step automatically')}
+function afterStep(){if(auto&&cur<LS.flows[fi].steps.length-1){const txt=T(LS.flows[fi].steps[cur].t);autoTimer=setTimeout(next,Math.max(3000,txt.length*(LANG==='en'?60:250)))}}
 /* 动画进行中点下一步：只把这一步播完，再点才进入下一步（2026-12-12 评审决定） */
 function next(){if(!LS)return;if(anim){showStatic(cur);return afterStep()}if(cur>=LS.flows[fi].steps.length-1){play(0);return}play(cur+1)}
 function prev(){if(LS&&cur>0)showStatic(cur-1)}
@@ -210,21 +216,21 @@ function cliInit(){outBuf={};autoRan={};const devs=cliDevs();cliDev=devs[0]||nul
   setCliDev(devs[0])}
 
 /* ---------- 挂载 / 卸载 ---------- */
-function mount(id,flow=0){LS=LESSONS[id];if(!LS)return false;document.getElementById('app').classList.add('lesson');$('stepbar').hidden=false;$('card-pkt').hidden=false;
+function mount(id,flow=0){LS=LESSONS[id];if(!LS)return false;setAuto(ls.get('dc-auto')==='1');document.getElementById('app').classList.add('lesson');$('stepbar').hidden=false;$('card-pkt').hidden=false;
   $('cli-main').hidden=true;$('cli-lesson').hidden=false;cliInit();fi=Math.min(flow,LS.flows.length-1);drawScene($('scene'));Cards.title();return true}
 function start(f){if(!LS)return;fi=f;stopAnim();autoRan={};$('steplist').dataset.k='';showStatic(0);syncFlowButtons()}
 function syncFlowButtons(){[...document.querySelectorAll('#flows button')].forEach((b,i)=>b.classList.toggle('playing',i===fi))}
 function unmount(){stopAnim();if(!LS)return;LS=null;document.getElementById('app').classList.remove('lesson');$('stepbar').hidden=true;$('card-pkt').hidden=true;$('cli-main').hidden=false;$('cli-lesson').hidden=true;$('fx').querySelectorAll('.e-pkt').forEach(e=>e.remove());Cards.title()}
 function redraw(){if(!LS)return;drawScene($('scene'));showStatic(cur)}
-function lang(){if(!LS)return;const keepCur=cur;cliInit();cur=keepCur;$('steplist').dataset.k=''}
+function lang(){setAuto(auto);if(!LS)return;const keepCur=cur;cliInit();cur=keepCur;$('steplist').dataset.k=''}
 
 /* ---------- 步骤条与命令行的事件 ---------- */
 $('snext').onclick=next;$('sprev').onclick=prev;$('sreplay').onclick=()=>LS&&play(cur);
 $('slist').onclick=e=>{e.stopPropagation();const l=$('steplist');l.hidden=!l.hidden;$('slist').setAttribute('aria-expanded',String(!l.hidden))};
 document.addEventListener('click',e=>{const l=$('steplist');if(!l.hidden&&!l.contains(e.target)){l.hidden=true;$('slist').setAttribute('aria-expanded','false')}});
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-$('sauto').checked=ls.get('dc-auto')==='1';
-$('sauto').onchange=()=>{ls.set('dc-auto',$('sauto').checked?'1':'0');if($('sauto').checked&&!anim)afterStep();else clearTimeout(autoTimer)};
+/* 打开自动播放：立刻进入下一步（在最后一步时从头开始）；关闭：停在当前画面 */
+$('sauto').onclick=()=>{setAuto(!auto);if(!LS)return;if(auto){if(!anim){clearTimeout(autoTimer);next()}}else clearTimeout(autoTimer)};
 document.addEventListener('keydown',e=>{if(!LS||e.target.closest('input,select,textarea,button'))return;
   if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowLeft'){e.preventDefault();prev()}});
 $('lcmd').addEventListener('keydown',e=>{if(e.key==='Enter'){exec($('lcmd').value);$('lcmd').value=''}});

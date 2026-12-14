@@ -521,7 +521,8 @@ pre.cfg .c{color:#7f939d}
 .ctrls button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
 .ctrls button:disabled{opacity:.4;cursor:default}
 .stepn{font-family:var(--f-mono);font-size:13px;min-width:56px;text-align:center}
-.auto{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.ctrls button.auto{margin-left:auto;font-weight:600}
+.ctrls button.auto.on{background:var(--accent-soft);border-color:var(--accent);color:var(--fg)}
 .steptext{margin:8px 0 0;font-size:15px;line-height:1.6;min-height:3.2em}
 .steplist{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:8;max-height:50svh;overflow:auto;margin:0;padding:8px 8px 8px 34px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px var(--shadow)}
 .steplist li{padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13px}
