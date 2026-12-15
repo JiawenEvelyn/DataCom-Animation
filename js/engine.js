@@ -120,7 +120,23 @@ function drawLinks(){const o=lkOvl();const segs=[];
       segs.push([a.right,a.top+a.height/2,b.left+2,b.top+b.height/2].map(Math.round))})}
   const sig=segs.join('|');if(sig===lkSig)return;lkSig=sig;o.innerHTML='';
   segs.forEach(([x1,y1,x2,y2])=>{const mx=(x1+x2)/2;mk('path',{d:`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`,class:'lk'},o);mk('circle',{cx:x1,cy:y1,r:3.5,class:'lk-d'},o);mk('circle',{cx:x2,cy:y2,r:3.5,class:'lk-d'},o)})}
-function lkLoop(){cancelAnimationFrame(lkRaf);const t=()=>{drawLinks();if(LS)lkRaf=requestAnimationFrame(t)};t()}
+function lkLoop(){cancelAnimationFrame(lkRaf);const t=()=>{drawLinks();placeBubble();if(LS)lkRaf=requestAnimationFrame(t)};t()}
+/* 步骤说明气泡（spec 002 5.3）：宽屏上放进图里，跟着报文（没有报文时跟着本步设备）走；在上下左右四个位置里选遮挡最少的 */
+function bubble(){let b=$('bubble');if(!b){b=document.createElement('div');b.id='bubble';b.className='bubble';b.setAttribute('aria-hidden','true');b.hidden=true;$('stage').appendChild(b)}return b}
+let bubPos=null;
+function placeBubble(){const b=$('bubble');if(!b)return;if(!LS||innerWidth<=860){b.hidden=true;return}b.hidden=false;
+  const st=$('stage').getBoundingClientRect(),ov=document.querySelector('.ovl').getBoundingClientRect();
+  const sp=LS.flows[fi]&&LS.flows[fi].steps[cur];if(!sp)return;const pk=$('fx').querySelector('.e-pkt'),nd=$('scene').querySelector(`.e-nd[data-id="n:${sp.dev}"]`);const an=(pk||nd);if(!an)return;
+  const a=an.getBoundingClientRect(),W=b.offsetWidth,H=b.offsetHeight,G=16;
+  const box={l:st.left+10,t:Math.max(st.top+10,ov.bottom+8),r:st.right-64,b:st.bottom-10};
+  const obs=[...$('scene').querySelectorAll('.e-nd,.e-look'),...$('fx').querySelectorAll('.e-pkt')].map(e=>e.getBoundingClientRect());
+  const cands=[[a.left+a.width/2-W/2,a.bottom+G],[a.left+a.width/2-W/2,a.top-G-H],[a.right+G,a.top+a.height/2-H/2],[a.left-G-W,a.top+a.height/2-H/2]];
+  let best=null;cands.forEach(([x,y],i)=>{x=Math.max(box.l,Math.min(box.r-W,x));y=Math.max(box.t,Math.min(box.b-H,y));
+    let c=0;obs.forEach(o=>{const w=Math.min(x+W,o.right)-Math.max(x,o.left),h=Math.min(y+H,o.bottom)-Math.max(y,o.top);if(w>0&&h>0)c+=w*h});
+    const ia=Math.min(x+W,a.right)-Math.max(x,a.left),ib=Math.min(y+H,a.bottom)-Math.max(y,a.top);if(ia>0&&ib>0)c+=ia*ib*4;
+    if(bubPos===i)c-=400;  // 稍微偏向上一次的位置，避免来回跳
+    if(!best||c<best.c)best={x,y,c,i}});
+  bubPos=best.i;b.style.transform=`translate(${Math.round(best.x-st.left)}px,${Math.round(best.y-st.top)}px)`;b.dataset.side=['b','t','r','l'][best.i]}
 /* layers: [{k,s:0..1}]，外层在左；pt = [报文块中心 x, 顶边 y] */
 function drawPkt(layers,pt,flash,anchor){const fx=$('fx');fx.querySelectorAll('.e-pkt').forEach(e=>e.remove());if(!pt)return;
   const SEG=segW(),total=layers.reduce((a,l)=>a+SEG*l.s,0);if(total<1)return;const [x,y]=pt;
@@ -182,6 +198,7 @@ function focusIn(box,sel){if(!box||box.scrollHeight<=box.clientHeight+1)return;c
 function renderNotes(){const pi=$('pane-info');const open=pi.querySelector('details.srcs[open]');pi.innerHTML=notesHTML(cur);if(open)pi.querySelector('details.srcs').open=true;focusIn($('card-info').querySelector('.card-b'),'tr.pick,tr.add,tr.del')}
 function renderPanels(n){$('pane-pkt').innerHTML=pktHTML(n);renderNotes();focusIn($('card-pkt').querySelector('.card-b'),'.fd.chg,.ly.add,.ly.ghost')}
 function renderBar(n){const F=LS.flows[fi];$('stepn').textContent=`${n+1} / ${F.steps.length}`;$('steptext').textContent=T(F.steps[n].t);
+  const bb=bubble();bb.innerHTML=`<b>${n+1} / ${F.steps.length}</b>${esc(T(F.steps[n].t))}`;bb.hidden=false;bb.classList.remove('in');void bb.offsetWidth;bb.classList.add('in');
   $('sprev').disabled=n===0;$('snext').textContent=n===F.steps.length-1?L('从头再来 ⟲','Start over ⟲'):L('下一步 ›','Next ›');
   const sl=$('steplist');if(sl.dataset.k!==LS.id+fi+LANG){sl.dataset.k=LS.id+fi+LANG;sl.innerHTML='';F.steps.forEach((s,i)=>{const li=document.createElement('li');li.textContent=T(s.t).split(/[。.：:]/)[0];li.onclick=e=>{e.stopPropagation();sl.hidden=true;jump(i)};sl.appendChild(li)})}
   [...sl.children].forEach((li,i)=>li.classList.toggle('cur',i===n))}
@@ -277,7 +294,7 @@ function mount(id,flow=0){LS=LESSONS[id];if(!LS)return false;setAuto(ls.get('dc-
   $('cli-main').hidden=true;$('cli-lesson').hidden=false;cliInit();fi=Math.min(flow,LS.flows.length-1);drawScene($('scene'));Cards.title();lkLoop();return true}
 function start(f){if(!LS)return;fi=f;stopAnim();autoRan={};$('steplist').dataset.k='';showStatic(0);syncFlowButtons()}
 function syncFlowButtons(){[...document.querySelectorAll('#flows button')].forEach((b,i)=>b.classList.toggle('playing',i===fi))}
-function unmount(){stopAnim();if(!LS)return;LS=null;document.getElementById('app').classList.remove('lesson');$('stepbar').hidden=true;$('card-pkt').hidden=true;$('cli-main').hidden=false;$('cli-lesson').hidden=true;$('fx').querySelectorAll('.e-pkt,.e-fly').forEach(e=>e.remove());cancelAnimationFrame(lkRaf);lkSig='x';drawLinks();Cards.title()}
+function unmount(){stopAnim();if(!LS)return;LS=null;document.getElementById('app').classList.remove('lesson');$('stepbar').hidden=true;$('card-pkt').hidden=true;$('cli-main').hidden=false;$('cli-lesson').hidden=true;$('fx').querySelectorAll('.e-pkt,.e-fly').forEach(e=>e.remove());cancelAnimationFrame(lkRaf);lkSig='x';drawLinks();if($('bubble'))$('bubble').hidden=true;Cards.title()}
 function redraw(){if(!LS)return;drawScene($('scene'));showStatic(cur)}
 function lang(){setAuto(auto);if(!LS)return;const keepCur=cur;cliInit();cur=keepCur;$('steplist').dataset.k=''}
 

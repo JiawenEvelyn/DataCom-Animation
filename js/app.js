@@ -332,7 +332,7 @@ function render(v,{fit=true,animate=true}={}){
 function viewKB(v){if(v.k==='chassis')return[dv().kb];if(v.k==='topo')return[demoOf(v).kb];if(v.k==='board')return[skb(slotOf(v.n))];if(v.k==='sub')return[PICS[v.p].kb];return['iface',v.name]}
 const slotOf=n=>dv().slots.find(s=>s.n===n);
 
-function crumbs(){const c=document.getElementById('crumbs');c.innerHTML='';c.hidden=view.k==='topo';const nm=DEV==='router'?sysname:dv().model;const items=[[L(`机框 ${nm}`,`Chassis ${nm}`),{k:'chassis'}]];
+function crumbs(){const c=document.getElementById('crumbs');c.innerHTML='';c.hidden=view.k==='topo';c.setAttribute('aria-label',L('当前位置','You are here'));const nm=DEV==='router'?sysname:dv().model;const items=[[L(`机框 ${nm}`,`Chassis ${nm}`),{k:'chassis'}]];
   if(view.k!=='chassis'&&view.k!=='topo'){const n=view.n??IF[view.name]?.slot;if(n){items.push([L(`${n} 号槽 · ${slotOf(n).type}`,`Slot ${n} · ${slotOf(n).type}`),{k:'board',n}])}}
   if(view.k==='sub'||(view.k==='port'&&IF[view.name]?.kind==='phy')){const i=IF[view.name];const n=view.n??i.slot,p=view.p??i.pic;items.push([L(`${p} 号子卡`,`Subcard ${p}`),{k:'sub',n,p}])}
   if(view.k==='port')items.push([view.name,view]);
