@@ -536,6 +536,15 @@ pre.cfg .c{color:#7f939d}
 .e-bb{fill:none;stroke:none;pointer-events:none}
 .e-lnk{fill:none;stroke:var(--muted);stroke-width:2.5}
 .e-lnk.on{stroke:var(--accent);stroke-width:4}
+/* 报文轨迹、流动虚线、光晕（spec 002 5.1） */
+.e-trails{pointer-events:none}
+.e-trail{fill:none;stroke:var(--accent);stroke-width:9;stroke-linecap:round;opacity:.6}
+.e-trail.old{opacity:.3}
+.e-flow{fill:none;stroke:var(--surface);stroke-width:2.5;stroke-dasharray:3 11;stroke-linecap:round;animation:eflow .7s linear infinite}
+@keyframes eflow{to{stroke-dashoffset:-14}}
+.e-halo{fill:var(--accent);stroke:none;opacity:.22;animation:fxhalo 1s ease-in-out infinite alternate}
+[data-skin="neon"] .e-trail{opacity:.7;filter:drop-shadow(0 0 6px var(--accent))} [data-skin="neon"] .e-trail.old{opacity:.25}
+@media (prefers-reduced-motion: reduce){.e-flow,.e-halo{animation:none}}
 .e-nd .d-box{transition:stroke .2s}
 .e-nd.hl .d-box{stroke:var(--hl);stroke-width:3}
 #scene .e-nd .d-t{font-size:17px;font-weight:600}

@@ -24,7 +24,7 @@ function applyOp(st,op,info,i){
     if(info){info.add.add(k);const prev=st.lastDel[k];if(prev)for(const fk in ly.f)if(val(prev.f[fk])!==val(ly.f[fk]))info.chg[k+'.'+fk]=prev.f[fk]}}
   else if(op.del){const j=st.pkt.findIndex(l=>l.k===op.del);if(j>=0){const [ly]=st.pkt.splice(j,1);st.lastDel[ly.k]=ly;if(info)info.del.push(ly)}}
   else if(op.set){const [path,v]=op.set;const [k,fk]=path.split('.');const ly=st.pkt.find(l=>l.k===k);if(ly){if(info&&!(path in info.chg))info.chg[path]=ly.f[fk];ly.f[fk]=clone(v)}}
-  else if(op.move){st.at=op.move[1]}
+  else if(op.move){st.at=op.move[1];st.trail.push({a:op.move[0],b:op.move[1],i})}
   else if(op.at){st.at=op.at}
   else if(op.clear){st.pkt=[];st.lastDel={}}
   else if(op.row){const [key,act,arg]=op.row;const t=tbl(st,key);if(!t)return;
@@ -32,7 +32,7 @@ function applyOp(st,op,info,i){
     else if(act==='add'){const id=typeof arg==='object'?arg.id:arg;const r=t.rows.find(r=>r.id===id);
       if(r){delete r.delAt}else if(typeof arg==='object')t.rows.push(clone(arg));if(info)info.rowAdd.add(key+'#'+id)}}
   else if(op.cell){const [key,id,col,v]=op.cell;const r=(tbl(st,key)||{rows:[]}).rows.find(r=>r.id===id);if(r){if(info)info.cell[key+'#'+id+'#'+col]=r.c[col];r.c[col]=v}}}
-function stateAt(n){const F=LS.flows[fi];const st={pkt:[],at:F.start||null,lastDel:{},tables:baseTables()};
+function stateAt(n){const F=LS.flows[fi];const st={pkt:[],at:F.start||null,lastDel:{},trail:[],tables:baseTables()};
   (F.init||[]).forEach(op=>applyOp(st,op,null,-1));
   let info=null;for(let i=0;i<=n;i++){info={chg:{},add:new Set(),del:[],rowAdd:new Set(),rowDel:new Set(),cell:{}};F.steps[i].ops.forEach(op=>applyOp(st,op,info,i))}
   info.del=info.del.filter(d=>!st.pkt.some(l=>l.k===d.k));return {st,info}}
@@ -59,6 +59,7 @@ function drawScene(scene){scene.innerHTML='';vert=$('svg').clientWidth>0&&$('svg
       mk('text',{x:x1-8,y:y1+s*16+(s<0?6:0),class:'d-s','text-anchor':'end'},scene,l.pa);mk('text',{x:x2-8,y:y2-s*6+(s<0?10:0),class:'d-s','text-anchor':'end'},scene,l.pb);
       mk('text',{x:x1+8,y:y1+s*16+(s<0?6:0),class:'d-m'},scene,l.ha);mk('text',{x:x2+8,y:y2-s*6+(s<0?10:0),class:'d-m'},scene,l.hb);
       mk('text',{x:(x1+x2)/2+8,y:(y1+y2)/2+5,class:'d-m'},scene,l.net)}});
+  mk('g',{class:'e-trails'},scene);  // 报文轨迹（spec 002 5.1），画在链路之上、设备之下
   /* 透明的外框：让 fitView 把报文块的位置也算进去 */
   const xs=LS.scene.nodes.map(n=>npos(n.id)[0]),ys=LS.scene.nodes.map(n=>npos(n.id)[1]);
   const x0=Math.min(...xs)-BW/2-8,x1=vert?Math.max(...LS.scene.nodes.map(n=>npos(n.id)[0]+nsize(n.id)[0]/2+(n.vx==null?105+2*segW()+8:8))):Math.max(...xs)+BW/2+8,y0=Math.min(...ys)-BH/2-(vert?8:SH+34),y1=Math.max(...ys)+BH/2+(vert?8:52);
@@ -72,10 +73,20 @@ function drawScene(scene){scene.innerHTML='';vert=$('svg').clientWidth>0&&$('svg
 function markScene(n,moving){const s=LS.flows[fi].steps[n],scene=$('scene');
   scene.querySelectorAll('.e-nd').forEach(g=>g.classList.toggle('hl',(s.hl||[]).includes(g.dataset.id.slice(2))));
   scene.querySelectorAll('.e-lnk').forEach(e=>{const l=LS.scene.links[+e.dataset.l];e.classList.toggle('on',!!moving&&((moving[0]===l.a&&moving[1]===l.b)||(moving[0]===l.b&&moving[1]===l.a)))})}
+/* 报文轨迹：走过的链路留下彩色轨迹，本步的最深并带流动虚线，之前的变淡（spec 002 5.1）。
+   trail 来自状态（第 1～N 步的 move），所以跳步和顺序播放一致；grow = {a,b,e} 是动画中正在走的一段 */
+function linkSeg(a,b){const i=LS.scene.links.findIndex(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));if(i<0)return null;
+  const e=$('scene').querySelector(`.e-lnk[data-l="${i}"]`);if(!e)return null;const g=k=>+e.getAttribute(k);
+  return LS.scene.links[i].a===a?[g('x1'),g('y1'),g('x2'),g('y2')]:[g('x2'),g('y2'),g('x1'),g('y1')]}
+function drawTrails(trail,n,grow){const box=$('scene').querySelector('.e-trails');if(!box)return;box.innerHTML='';
+  const seg=(t,e,cls)=>{const q=linkSeg(t.a,t.b);if(!q)return;const [x1,y1,x2,y2]=q;const p={x1,y1,x2:x1+(x2-x1)*e,y2:y1+(y2-y1)*e};
+    mk('line',{...p,class:'e-trail '+cls},box);if(cls==='cur')mk('line',{...p,class:'e-flow'},box)};
+  trail.forEach(t=>seg(t,1,t.i===n?'cur':'old'));if(grow)seg(grow,grow.e,'cur')}
 /* layers: [{k,s:0..1}]，外层在左；pt = [报文块中心 x, 顶边 y] */
 function drawPkt(layers,pt,flash,anchor){const fx=$('fx');fx.querySelectorAll('.e-pkt').forEach(e=>e.remove());if(!pt)return;
   const SEG=segW(),total=layers.reduce((a,l)=>a+SEG*l.s,0);if(total<1)return;const [x,y]=pt;
   const g=mk('g',{class:'e-pkt pick','data-tip':L('报文：点我看报文卡片','Packet: click to see the packet card')},fx);
+  mk('rect',{x:x-total/2-5,y:y-5,width:total+10,height:SH+10,rx:8,class:'e-halo'},g);
   let cx=x-total/2;layers.forEach(l=>{const w=SEG*l.s;if(w<.5)return;const d=LAYERS[l.k];
     mk('rect',{x:cx,y,width:w,height:SH,rx:3,class:'e-seg',style:`fill:var(${d.c})`},g);
     if(l.s>.85)mk('text',{x:cx+w/2,y:y+SH/2+5,class:'e-lab','text-anchor':'middle'},g,d.short);
@@ -138,7 +149,7 @@ function renderBar(n){const F=LS.flows[fi];$('stepn').textContent=`${n+1} / ${F.
 
 /* ---------- 播放器 ---------- */
 function showStatic(n){stopAnim();cur=n;const {st}=stateAt(n);const sc=$('scene');if(!sc.querySelector('.e-nd'))drawScene(sc);markScene(n);
-  drawPkt(full(st.pkt),st.at&&ppos(st.at),null,st.at);renderPanels(n);renderBar(n);cliStep();
+  drawTrails(st.trail,n);drawPkt(full(st.pkt),st.at&&ppos(st.at),null,st.at);renderPanels(n);renderBar(n);cliStep();
   if(n===LS.flows[fi].steps.length-1){markSeen(LS.kb);(LS.flows[fi].kb||[]).forEach(markSeen)}}
 function stopAnim(){if(anim){cancelAnimationFrame(anim.raf);anim=null}clearTimeout(autoTimer)}
 /* 让本步的重点闪一下：高亮设备、改动的报文字段、表项标记行。重播和每一步开始时都用，减少动态效果时也保留（只变颜色不移动） */
@@ -146,7 +157,7 @@ function flashStep(){const els=[...document.querySelectorAll('#scene .e-nd.hl .d
   els.forEach(e=>e.animate&&e.animate([{outline:'3px solid var(--hl)',outlineOffset:'2px'},{outline:'3px solid transparent',outlineOffset:'2px'}],{duration:1100,easing:'ease-out'}))}
 function play(n){stopAnim();cur=n;renderBar(n);renderPanels(n);markScene(n);cliStep();
   if(reduce()){showStatic(n);flashStep();return afterStep()}
-  const st=n>0?stateAt(n-1).st:(()=>{const F=LS.flows[fi];const s={pkt:[],at:F.start||null,lastDel:{},tables:baseTables()};(F.init||[]).forEach(op=>applyOp(s,op,null,-1));return s})();
+  const st=n>0?stateAt(n-1).st:(()=>{const F=LS.flows[fi];const s={pkt:[],at:F.start||null,lastDel:{},trail:[],tables:baseTables()};(F.init||[]).forEach(op=>applyOp(s,op,null,-1));return s})();
   const anim1=op=>op.add||op.del||op.set||op.move;
   LS.flows[fi].steps[n].ops.filter(op=>!anim1(op)).forEach(op=>applyOp(st,op,null,n));  // 定位、表项等不做动画，先生效
   const phases=LS.flows[fi].steps[n].ops.filter(anim1).map(op=>({op,dur:op.move?1400:op.set?700:650}));
@@ -158,6 +169,7 @@ function play(n){stopAnim();cur=n;renderBar(n);renderPanels(n);markScene(n);cliS
     else if(op.del)layers=layers.map(l=>l.k===op.del?{k:l.k,s:1-e}:l);
     else if(op.set)flash=Math.floor(p*6)%2===0?op.set[0].split('.')[0]:null;
     else if(op.move){const a=ppos(op.move[0]),b=ppos(op.move[1]);pt=[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e];anchor=null;markScene(n,op.move)}
+    drawTrails(st.trail,n,op.move&&{a:op.move[0],b:op.move[1],e});
     drawPkt(layers,pt,flash,anchor);
     if(p>=1){applyOp(st,op,null,n);pi++;t0=null;if(pi>=phases.length){anim=null;showStatic(n);flashStep();return afterStep()}}
     tok.raf=requestAnimationFrame(frame)};
@@ -165,7 +177,9 @@ function play(n){stopAnim();cur=n;renderBar(n);renderPanels(n);markScene(n);cliS
 let auto=false;
 function setAuto(v){auto=v;ls.set('dc-auto',v?'1':'0');const b=$('sauto');b.setAttribute('aria-pressed',String(v));b.classList.toggle('on',v);b.textContent=v?L('❚❚ 暂停自动','❚❚ Pause'):L('▶ 自动播放','▶ Autoplay');
   b.title=v?L('停止自动播放','Stop autoplay'):L('每一步播完自动进入下一步','Go to the next step automatically')}
-function afterStep(){if(auto&&cur<LS.flows[fi].steps.length-1){const txt=T(LS.flows[fi].steps[cur].t);autoTimer=setTimeout(next,Math.max(3000,txt.length*(LANG==='en'?60:250)))}}
+/* 自动播放的停顿：报文移动的步骤短停，像连续流过去；查表、改字段的步骤按文字长度留阅读时间（spec 002 5.1） */
+function afterStep(){if(!auto||cur>=LS.flows[fi].steps.length-1)return;const s=LS.flows[fi].steps[cur],txt=T(s.t);
+  const wait=s.ops.some(o=>o.move)?1200:Math.min(6000,Math.max(2000,txt.length*(LANG==='en'?28:110)));autoTimer=setTimeout(next,wait)}
 /* 动画进行中点下一步：只把这一步播完，再点才进入下一步（2026-12-12 评审决定） */
 function next(){if(!LS)return;if(anim){showStatic(cur);return afterStep()}if(cur>=LS.flows[fi].steps.length-1){play(0);return}play(cur+1)}
 function prev(){if(LS&&cur>0)showStatic(cur-1)}
@@ -238,5 +252,5 @@ $('lcmd').addEventListener('keydown',e=>{if(e.key==='Enter'){exec($('lcmd').valu
 return {mount,unmount,start,redraw,lang,next,prev,jump,play,cliAuto,
   on:()=>!!LS,flows:()=>LS?LS.flows:[],flow:()=>fi,cur:()=>cur,busy:()=>!!anim,notes:()=>LS&&renderNotes(),
   cli:c=>{exec(c);return $('lout').textContent},
-  sig:()=>$('pane-pkt').innerHTML+'|'+$('pane-info').innerHTML+'|'+[...$('fx').querySelectorAll('.e-pkt')].map(e=>e.outerHTML).join('')+'|'+[...document.querySelectorAll('#scene .e-nd.hl')].map(e=>e.dataset.id).join(',')}
+  sig:()=>$('pane-pkt').innerHTML+'|'+$('pane-info').innerHTML+'|'+[...$('fx').querySelectorAll('.e-pkt')].map(e=>e.outerHTML).join('')+'|'+($('scene').querySelector('.e-trails')||{}).innerHTML+'|'+[...document.querySelectorAll('#scene .e-nd.hl')].map(e=>e.dataset.id).join(',')}
 })();
