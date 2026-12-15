@@ -69,7 +69,8 @@ function drawScene(scene){scene.innerHTML='';vert=$('svg').clientWidth>0&&$('svg
     mk('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:12,class:'d-box l1'},g);
     mk('text',{x,y:s.length?y-12:y+6,class:'d-t','text-anchor':'middle'},g,T(n.t));
     if(s[0])mk('text',{x,y:y+10,class:'d-m','text-anchor':'middle'},g,s[0]);
-    if(s[1])mk('text',{x,y:y+28,class:'d-s','text-anchor':'middle'},g,s[1])})}
+    if(s[1])mk('text',{x,y:y+28,class:'d-s','text-anchor':'middle'},g,s[1])});
+  mk('g',{class:'e-looks'},scene)}
 function markScene(n,moving){const s=LS.flows[fi].steps[n],scene=$('scene');
   scene.querySelectorAll('.e-nd').forEach(g=>g.classList.toggle('hl',(s.hl||[]).includes(g.dataset.id.slice(2))));
   scene.querySelectorAll('.e-lnk').forEach(e=>{const l=LS.scene.links[+e.dataset.l];e.classList.toggle('on',!!moving&&((moving[0]===l.a&&moving[1]===l.b)||(moving[0]===l.b&&moving[1]===l.a)))})}
@@ -78,10 +79,48 @@ function markScene(n,moving){const s=LS.flows[fi].steps[n],scene=$('scene');
 function linkSeg(a,b){const i=LS.scene.links.findIndex(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));if(i<0)return null;
   const e=$('scene').querySelector(`.e-lnk[data-l="${i}"]`);if(!e)return null;const g=k=>+e.getAttribute(k);
   return LS.scene.links[i].a===a?[g('x1'),g('y1'),g('x2'),g('y2')]:[g('x2'),g('y2'),g('x1'),g('y1')]}
+function arrow(box,q,cls){const [x1,y1,x2,y2]=q,a=Math.atan2(y2-y1,x2-x1)*180/Math.PI,mx=(x1+x2)/2,my=(y1+y2)/2;
+  mk('path',{d:'M-6 -6 L6 0 L-6 6 Z',class:'e-arw '+cls,transform:`translate(${mx} ${my}) rotate(${a})`},box)}
 function drawTrails(trail,n,grow){const box=$('scene').querySelector('.e-trails');if(!box)return;box.innerHTML='';
+  /* 全程预览：这个流程报文要走的整条路径，淡虚线 + 方向箭头 */
+  const seen=new Set();LS.flows[fi].steps.forEach(s=>s.ops.forEach(o=>{if(!o.move)return;const k=o.move.join('>');if(seen.has(k))return;seen.add(k);
+    const q=linkSeg(o.move[0],o.move[1]);if(!q)return;mk('line',{x1:q[0],y1:q[1],x2:q[2],y2:q[3],class:'e-route'},box);arrow(box,q,'route')}));
   const seg=(t,e,cls)=>{const q=linkSeg(t.a,t.b);if(!q)return;const [x1,y1,x2,y2]=q;const p={x1,y1,x2:x1+(x2-x1)*e,y2:y1+(y2-y1)*e};
-    mk('line',{...p,class:'e-trail '+cls},box);if(cls==='cur')mk('line',{...p,class:'e-flow'},box)};
+    mk('line',{...p,class:'e-trail '+cls},box);if(cls==='cur')mk('line',{...p,class:'e-flow'},box);if(e>.55)arrow(box,q,cls)};
   trail.forEach(t=>seg(t,1,t.i===n?'cur':'old'));if(grow)seg(grow,grow.e,'cur')}
+/* 移动中的报文：贴着链路走的小分层色块（旧版圆点的感觉），完整字段在报文卡片里 */
+function drawTok(layers,pt){const fx=$('fx');fx.querySelectorAll('.e-pkt').forEach(e=>e.remove());const W=16,H=22,total=layers.reduce((a,l)=>a+W*l.s,0);if(total<1)return;
+  const [x,y]=pt;const g=mk('g',{class:'e-pkt e-tok'},fx);mk('rect',{x:x-total/2-7,y:y-H/2-7,width:total+14,height:H+14,rx:12,class:'e-halo'},g);
+  let cx=x-total/2;layers.forEach(l=>{const w=W*l.s;if(w<.5)return;mk('rect',{x:cx,y:y-H/2,width:w,height:H,rx:3,class:'e-seg',style:`fill:var(${LAYERS[l.k].c})`},g);cx+=w})}
+/* 控制面：路由条目沿链路飞进设备（spec 002 5.2）。fly = [表, 行 id, 来源]；来源 'r2' 从邻居出发，'mid:r2' 从链路中点出发，空 = 就地出现 */
+function flyPath(f){const dev=f[0].split('.')[0],[x,y]=npos(dev),from=f[2];if(!from)return [[x,y-70],[x,y]];
+  const mid=from.startsWith('mid:'),peer=mid?from.slice(4):from,q=linkSeg(peer,dev);if(!q)return [[x,y-70],[x,y]];
+  return [mid?[(q[0]+q[2])/2,(q[1]+q[3])/2]:[q[0],q[1]],[q[2],q[3]],[x,y]]}
+function drawFly(f,st,e){const fx=$('fx');fx.querySelectorAll('.e-fly').forEach(x=>x.remove());if(e>=1)return;
+  const t=tbl(st,f[0]),r=t&&t.rows.find(r=>r.id===f[1]);const txt=r?r.c[0]:f[1];
+  const P=flyPath(f);const L0=[];let tot=0;for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);L0.push(l);tot+=l}
+  let d=e*tot,i=0;while(i<L0.length-1&&d>L0[i]){d-=L0[i];i++}const r0=L0[i]?d/L0[i]:1,a=P[i],b=P[i+1]||a,x=a[0]+(b[0]-a[0])*r0,y=a[1]+(b[1]-a[1])*r0;
+  const g=mk('g',{class:'e-fly',style:`opacity:${e>.85?(1-e)/.15:1}`},fx);const tx=mk('text',{x,y:y+4,'text-anchor':'middle'},g,txt);
+  const w=(tx.getComputedTextLength&&tx.getComputedTextLength())||txt.length*8;g.insertBefore(mk('rect',{x:x-w/2-9,y:y-11,width:w+18,height:22,rx:11}),tx)}
+/* 查表标签：本步在设备上查表（★ 选中）或写表（新增）时，设备右下角出现小标签；宽屏上再连线到右侧卡片的表项行 */
+function drawLooks(n,info){const box=$('scene').querySelector('.e-looks');if(!box)return;box.innerHTML='';const s=LS.flows[fi].steps[n],d=s.dev;
+  if(!LS.tables||!LS.tables[d]||!node(d))return;const [x,y]=npos(d),[w,h]=nsize(d);let i=0;
+  Object.keys(LS.tables[d]).forEach(k=>{const key=d+'.'+k,m=(s.tb||{})[key],add=[...info.rowAdd].some(x=>x.startsWith(key+'#'));const act=m&&m.pick?'pick':add?'add':null;if(!act)return;
+    const txt=act==='pick'?(k==='arp'?L('查 ARP 表','ARP lookup'):L('查路由表','Route lookup')):(k==='arp'?L('写入 ARP 表','ARP entry added'):L('写入路由表','Route added'));
+    const g=mk('g',{class:'e-look '+act,'data-key':key},box);const py=vert?y-SH/2-30-i*26:y-h/2-25-i*26;const tx=mk('text',{x:0,y:py+15,'text-anchor':'middle'},g,txt);
+    const tw=((tx.getComputedTextLength&&tx.getComputedTextLength())||txt.length*12)+22,px=vert?x+w/2+18:x+w/2-tw/2+10;tx.setAttribute('x',px+tw/2);
+    g.insertBefore(mk('rect',{x:px,y:py,width:tw,height:22,rx:11}),tx);i++})}
+/* 连线层：固定在整页上的 SVG，从查表标签连到右侧卡片里的表项行（只在宽屏） */
+let lkSig='',lkRaf=null;
+function lkOvl(){let o=document.getElementById('lkovl');if(!o){o=document.createElementNS(NS,'svg');o.id='lkovl';o.setAttribute('aria-hidden','true');document.body.appendChild(o)}return o}
+function drawLinks(){const o=lkOvl();const segs=[];
+  if(LS&&innerWidth>860&&!$('card-info').classList.contains('folded')){const cb=$('card-info').querySelector('.card-b').getBoundingClientRect(),sb=$('stage').getBoundingClientRect();
+    $('scene').querySelectorAll('.e-look').forEach(g=>{const tr=document.querySelector(`#pane-info tr[data-key="${g.dataset.key}"].${g.classList.contains('pick')?'pick':'add'}`);if(!tr)return;
+      const a=g.getBoundingClientRect(),b=tr.getBoundingClientRect();if(!a.width||b.bottom<cb.top+4||b.top>cb.bottom-4||a.right>sb.right||a.left<sb.left)return;
+      segs.push([a.right,a.top+a.height/2,b.left+2,b.top+b.height/2].map(Math.round))})}
+  const sig=segs.join('|');if(sig===lkSig)return;lkSig=sig;o.innerHTML='';
+  segs.forEach(([x1,y1,x2,y2])=>{const mx=(x1+x2)/2;mk('path',{d:`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`,class:'lk'},o);mk('circle',{cx:x1,cy:y1,r:3.5,class:'lk-d'},o);mk('circle',{cx:x2,cy:y2,r:3.5,class:'lk-d'},o)})}
+function lkLoop(){cancelAnimationFrame(lkRaf);const t=()=>{drawLinks();if(LS)lkRaf=requestAnimationFrame(t)};t()}
 /* layers: [{k,s:0..1}]，外层在左；pt = [报文块中心 x, 顶边 y] */
 function drawPkt(layers,pt,flash,anchor){const fx=$('fx');fx.querySelectorAll('.e-pkt').forEach(e=>e.remove());if(!pt)return;
   const SEG=segW(),total=layers.reduce((a,l)=>a+SEG*l.s,0);if(total<1)return;const [x,y]=pt;
@@ -119,7 +158,7 @@ function tblHTML(n,st,info){const s=LS.flows[fi].steps[n],dev=s.dev,T0=LS.tables
     rows.forEach(r=>{const id=key+'#'+r.id,pick=m.pick===r.id,match=(m.match||[]).includes(r.id),add=info.rowAdd.has(id),del=r.delAt===n;
       const mark=pick?['pick',L('★ 选中','★ chosen')]:match?['match',L('匹配','match')]:del?['del',L('删除','removed')]:add?['add',L('新增','new')]:r.off?['off',T(r.off)]:null;
       if(mark)used.add(mark[0]);
-      h+=`<tr class="${[pick&&'pick',match&&'match',add&&'add',del&&'del',r.off&&'off'].filter(Boolean).join(' ')}"><td class="mk">${mark?esc(mark[1]):''}</td>${r.c.map((c,ci)=>{const o=info.cell[id+'#'+ci];return `<td>${o!=null?`<s>${esc(o)}</s> → <b>${esc(c)}</b>`:esc(c)}</td>`}).join('')}</tr>`});
+      h+=`<tr data-key="${key}" class="${[pick&&'pick',match&&'match',add&&'add',del&&'del',r.off&&'off'].filter(Boolean).join(' ')}"><td class="mk">${mark?esc(mark[1]):''}</td>${r.c.map((c,ci)=>{const o=info.cell[id+'#'+ci];return `<td>${o!=null?`<s>${esc(o)}</s> → <b>${esc(c)}</b>`:esc(c)}</td>`}).join('')}</tr>`});
     h+='</tbody></table></div>';
     const lg=[];
     if(used.has('add'))lg.push(L('「新增」：这一步才出现的表项。','"new": the entry appears in this step.'));
@@ -149,7 +188,7 @@ function renderBar(n){const F=LS.flows[fi];$('stepn').textContent=`${n+1} / ${F.
 
 /* ---------- 播放器 ---------- */
 function showStatic(n){stopAnim();cur=n;const {st}=stateAt(n);const sc=$('scene');if(!sc.querySelector('.e-nd'))drawScene(sc);markScene(n);
-  drawTrails(st.trail,n);drawPkt(full(st.pkt),st.at&&ppos(st.at),null,st.at);renderPanels(n);renderBar(n);cliStep();
+  drawTrails(st.trail,n);drawPkt(full(st.pkt),st.at&&ppos(st.at),null,st.at);$('fx').querySelectorAll('.e-fly').forEach(x=>x.remove());renderPanels(n);drawLooks(n,stateAt(n).info);renderBar(n);cliStep();
   if(n===LS.flows[fi].steps.length-1){markSeen(LS.kb);(LS.flows[fi].kb||[]).forEach(markSeen)}}
 function stopAnim(){if(anim){cancelAnimationFrame(anim.raf);anim=null}clearTimeout(autoTimer)}
 /* 让本步的重点闪一下：高亮设备、改动的报文字段、表项标记行。重播和每一步开始时都用，减少动态效果时也保留（只变颜色不移动） */
@@ -158,9 +197,10 @@ function flashStep(){const els=[...document.querySelectorAll('#scene .e-nd.hl .d
 function play(n){stopAnim();cur=n;renderBar(n);renderPanels(n);markScene(n);cliStep();
   if(reduce()){showStatic(n);flashStep();return afterStep()}
   const st=n>0?stateAt(n-1).st:(()=>{const F=LS.flows[fi];const s={pkt:[],at:F.start||null,lastDel:{},trail:[],tables:baseTables()};(F.init||[]).forEach(op=>applyOp(s,op,null,-1));return s})();
-  const anim1=op=>op.add||op.del||op.set||op.move;
+  const anim1=op=>op.add||op.del||op.set||op.move||op.fly;
   LS.flows[fi].steps[n].ops.filter(op=>!anim1(op)).forEach(op=>applyOp(st,op,null,n));  // 定位、表项等不做动画，先生效
-  const phases=LS.flows[fi].steps[n].ops.filter(anim1).map(op=>({op,dur:op.move?1400:op.set?700:650}));
+  drawLooks(n,stateAt(n).info);
+  const phases=LS.flows[fi].steps[n].ops.filter(anim1).map(op=>({op,dur:op.move?1500:op.fly?1100:op.set?700:650}));
   if(!phases.length)phases.push({op:{},dur:1100});
   let pi=0,t0=null;const tok={};anim=tok;
   const frame=ts=>{if(anim!==tok)return;if(t0==null)t0=ts;const ph=phases[pi],p=Math.min(1,(ts-t0)/ph.dur),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
@@ -168,8 +208,11 @@ function play(n){stopAnim();cur=n;renderBar(n);renderPanels(n);markScene(n);cliS
     if(op.add)layers=[{k:op.add[0],s:e},...layers];
     else if(op.del)layers=layers.map(l=>l.k===op.del?{k:l.k,s:1-e}:l);
     else if(op.set)flash=Math.floor(p*6)%2===0?op.set[0].split('.')[0]:null;
-    else if(op.move){const a=ppos(op.move[0]),b=ppos(op.move[1]);pt=[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e];anchor=null;markScene(n,op.move)}
-    drawTrails(st.trail,n,op.move&&{a:op.move[0],b:op.move[1],e});
+    else if(op.move){const q=linkSeg(op.move[0],op.move[1]);markScene(n,op.move);drawTrails(st.trail,n,{a:op.move[0],b:op.move[1],e});
+      if(q){drawTok(layers,[q[0]+(q[2]-q[0])*e,q[1]+(q[3]-q[1])*e]);if(p>=1){applyOp(st,op,null,n);pi++;t0=null;if(pi>=phases.length){anim=null;showStatic(n);flashStep();return afterStep()}}tok.raf=requestAnimationFrame(frame);return}
+      const a=ppos(op.move[0]),b=ppos(op.move[1]);pt=[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e];anchor=null}
+    else if(op.fly)drawFly(op.fly,st,p);
+    if(!op.move)drawTrails(st.trail,n);
     drawPkt(layers,pt,flash,anchor);
     if(p>=1){applyOp(st,op,null,n);pi++;t0=null;if(pi>=phases.length){anim=null;showStatic(n);flashStep();return afterStep()}}
     tok.raf=requestAnimationFrame(frame)};
@@ -231,10 +274,10 @@ function cliInit(){outBuf={};autoRan={};const devs=cliDevs();cliDev=devs[0]||nul
 
 /* ---------- 挂载 / 卸载 ---------- */
 function mount(id,flow=0){LS=LESSONS[id];if(!LS)return false;setAuto(ls.get('dc-auto')==='1');document.getElementById('app').classList.add('lesson');$('stepbar').hidden=false;$('card-pkt').hidden=false;
-  $('cli-main').hidden=true;$('cli-lesson').hidden=false;cliInit();fi=Math.min(flow,LS.flows.length-1);drawScene($('scene'));Cards.title();return true}
+  $('cli-main').hidden=true;$('cli-lesson').hidden=false;cliInit();fi=Math.min(flow,LS.flows.length-1);drawScene($('scene'));Cards.title();lkLoop();return true}
 function start(f){if(!LS)return;fi=f;stopAnim();autoRan={};$('steplist').dataset.k='';showStatic(0);syncFlowButtons()}
 function syncFlowButtons(){[...document.querySelectorAll('#flows button')].forEach((b,i)=>b.classList.toggle('playing',i===fi))}
-function unmount(){stopAnim();if(!LS)return;LS=null;document.getElementById('app').classList.remove('lesson');$('stepbar').hidden=true;$('card-pkt').hidden=true;$('cli-main').hidden=false;$('cli-lesson').hidden=true;$('fx').querySelectorAll('.e-pkt').forEach(e=>e.remove());Cards.title()}
+function unmount(){stopAnim();if(!LS)return;LS=null;document.getElementById('app').classList.remove('lesson');$('stepbar').hidden=true;$('card-pkt').hidden=true;$('cli-main').hidden=false;$('cli-lesson').hidden=true;$('fx').querySelectorAll('.e-pkt,.e-fly').forEach(e=>e.remove());cancelAnimationFrame(lkRaf);lkSig='x';drawLinks();Cards.title()}
 function redraw(){if(!LS)return;drawScene($('scene'));showStatic(cur)}
 function lang(){setAuto(auto);if(!LS)return;const keepCur=cur;cliInit();cur=keepCur;$('steplist').dataset.k=''}
 

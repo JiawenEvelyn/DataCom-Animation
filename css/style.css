@@ -619,3 +619,58 @@ pre.cfg .c{color:#7f939d}
   .ctrls button{padding:5px 10px}
 }
 @media (prefers-reduced-motion: reduce){.e-nd .d-box{transition:none}.card.ping{animation:none}}
+
+/* ============ 导航三层与宽屏右侧栏（spec 002 5.2） ============ */
+/* 第一层：设备标签页；第二层：结构 | 原理 分段开关 */
+.devbar.nav{gap:10px 14px;align-items:center}
+.devtabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.ovl .devtabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);padding:6px 12px 5px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:none;margin-bottom:-1px}
+.ovl .devtabs button:hover{color:var(--fg)}
+.ovl .devtabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent);background:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--surface)}
+.ovl .seg button{border:none;background:none;color:var(--muted);border-radius:999px;padding:3px 14px;font-size:12.5px;cursor:pointer;box-shadow:none}
+.ovl .seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface);font-weight:600}
+/* 第三层：面包屑、演示小标签、流程编号小标签，都比上两层轻 */
+.ovl .crumbs button{font-size:12px;padding:2px 8px}
+.ovl .demos button{font-size:12px;padding:2px 10px;border-radius:999px}
+.ovl .flows{gap:4px 6px}
+.ovl .flows button{gap:6px;padding:3px 10px 3px 4px;border-radius:999px;font-size:12.5px;background:color-mix(in srgb,var(--surface) 85%,transparent);border:1px solid transparent;box-shadow:none;color:var(--fg)}
+.ovl .flows button:hover{border-color:var(--line)}
+.ovl .flows button .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11.5px;font-weight:700;font-family:var(--f-mono);color:var(--fc,var(--accent));border:1.5px solid var(--fc,var(--accent));flex:none}
+.ovl .flows button.playing{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.ovl .flows button.playing .num{background:var(--fc,var(--accent));color:var(--surface);border-color:var(--fc,var(--accent))}
+[data-skin="neon"] .ovl .flows button{background:rgba(17,26,61,.85)}
+[data-skin="blocks"] .ovl .flows button{border:2px solid transparent;box-shadow:none}
+[data-skin="blocks"] .ovl .flows button.playing{border-color:#23264a}
+[data-skin="chalk"] .ovl .flows button{background:transparent}
+
+/* 宽屏：左边舞台 + 步骤条，右边一栏卡片同时展开 */
+@media (min-width:861px){
+  .app,.app.lesson,.app.cards-min{grid-template-columns:minmax(0,1fr) clamp(340px,34vw,540px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"stage cards" "bar cards"}
+  .cards{flex-direction:column;padding-inline:0 max(12px,env(safe-area-inset-right,0px))}
+  .card{flex:1 1 0}
+  #card-info{flex-grow:3}
+  #card-pkt{flex-grow:2}
+  #card-cli{flex-grow:2}
+  .card.folded{flex:0 0 auto;align-self:stretch;min-width:0}
+  .stage{margin-left:max(12px,env(safe-area-inset-left,0px));border-radius:12px;border:1px solid var(--line)}
+  .stepbar{margin-inline:max(12px,env(safe-area-inset-left,0px)) 0}
+}
+/* 全程预览、方向箭头、链路上的报文、路由条目飞入、查表标签与连线（spec 002 5.2） */
+.e-route{stroke:var(--accent);stroke-width:2;stroke-dasharray:4 7;opacity:.55;fill:none}
+.e-arw{fill:var(--accent);stroke:var(--surface);stroke-width:1}
+.e-arw.route{opacity:.5}
+.e-arw.old{opacity:.45}
+.e-tok .e-seg{stroke-width:1}
+.e-fly rect{fill:var(--ctrl);stroke:var(--surface);stroke-width:1.5}
+.e-fly text{fill:var(--surface);font-family:var(--f-mono);font-size:12.5px;font-weight:700}
+.e-look rect{fill:var(--surface);stroke:var(--hl);stroke-width:2}
+.e-look.add rect{stroke:var(--ctrl)}
+.e-look text{fill:var(--fg);font-size:12px;font-weight:700;font-family:var(--f-ui)}
+.e-look{animation:lookin .5s ease-out}
+@keyframes lookin{from{opacity:0}to{opacity:1}}
+#lkovl{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;overflow:visible}
+#lkovl .lk{fill:none;stroke:var(--hl);stroke-width:2;stroke-dasharray:6 4;opacity:.9}
+#lkovl .lk-d{fill:var(--hl)}
+[data-skin="neon"] .e-fly rect{filter:drop-shadow(0 0 6px var(--ctrl))}
+@media (prefers-reduced-motion: reduce){.e-look{animation:none}}

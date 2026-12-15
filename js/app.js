@@ -332,7 +332,7 @@ function render(v,{fit=true,animate=true}={}){
 function viewKB(v){if(v.k==='chassis')return[dv().kb];if(v.k==='topo')return[demoOf(v).kb];if(v.k==='board')return[skb(slotOf(v.n))];if(v.k==='sub')return[PICS[v.p].kb];return['iface',v.name]}
 const slotOf=n=>dv().slots.find(s=>s.n===n);
 
-function crumbs(){const c=document.getElementById('crumbs');c.innerHTML='';const nm=DEV==='router'?sysname:dv().model;const items=[[L(`机框 ${nm}`,`Chassis ${nm}`),{k:'chassis'}]];if(view.k==='topo')items.push([L('原理演示','How it works'),view]);
+function crumbs(){const c=document.getElementById('crumbs');c.innerHTML='';c.hidden=view.k==='topo';const nm=DEV==='router'?sysname:dv().model;const items=[[L(`机框 ${nm}`,`Chassis ${nm}`),{k:'chassis'}]];
   if(view.k!=='chassis'&&view.k!=='topo'){const n=view.n??IF[view.name]?.slot;if(n){items.push([L(`${n} 号槽 · ${slotOf(n).type}`,`Slot ${n} · ${slotOf(n).type}`),{k:'board',n}])}}
   if(view.k==='sub'||(view.k==='port'&&IF[view.name]?.kind==='phy')){const i=IF[view.name];const n=view.n??i.slot,p=view.p??i.pic;items.push([L(`${p} 号子卡`,`Subcard ${p}`),{k:'sub',n,p}])}
   if(view.k==='port')items.push([view.name,view]);
@@ -682,7 +682,7 @@ let keepStep=null;
 function drawTopo(v){const d=demoOf(v);if(d.lesson){keepStep=Engine.on()&&Engine.lessonId===d.lesson?[Engine.flow(),Engine.cur()]:null;Engine.mount(d.lesson);Engine.lessonId=d.lesson}else d.draw()}
 function topoFlows(){const d=demoOf(view);return d.lesson?(LESSONS[d.lesson]?.flows||[]).map(f=>({name:L(f.t[0],f.t[1]),color:DATA})):d.flows()}
 const demosEl=document.getElementById('demos');
-function demoBar(){demosEl.innerHTML='';demosEl.hidden=view.k!=='topo';if(view.k!=='topo')return;demos().forEach(d=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('aria-pressed',String(d.id===view.d));b.onclick=()=>{sel=null;go({k:'topo',d:d.id})};demosEl.appendChild(b)})}
+function demoBar(){demosEl.innerHTML='';demosEl.hidden=view.k!=='topo'||demos().length<2;if(demosEl.hidden)return;demos().forEach(d=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('aria-pressed',String(d.id===view.d));b.onclick=()=>{sel=null;go({k:'topo',d:d.id})};demosEl.appendChild(b)})}
 
 /* 其他设备在机框上的报文动画（通用原理示意） */
 function devChassisFlows(){const s=n=>SX(n)+26,Dn=D+6,z=200,BP=40,IN=D-60;
@@ -729,9 +729,9 @@ let vt={k:1,x:0,y:0};const applyVT=()=>vp.setAttribute('transform',`translate(${
 function fitView(){vt={k:1,x:0,y:0};applyVT();const b=scene.getBBox();const r=svg.getBoundingClientRect();if(!r.width||!r.height||!b.width)return;
   /* 给左上角的按钮区和底部字幕留出位置，让图形落在空白区域里 */
   const ov=document.querySelector('.ovl').getBoundingClientRect(),narrow=r.width<600;
-  const top=Math.min(r.height*.45,Math.max(0,ov.bottom-r.top)+14),bot=Engine.on()?12:view.k==='topo'?(narrow?100:130):44,side=narrow?14:58;
-  const aw=r.width-side*2,ah=Math.max(80,r.height-top-bot),k=Math.min(aw/b.width,ah/b.height);
-  const x0=b.x-side/k-(aw/k-b.width)/2,y0=b.y-top/k-(ah/k-b.height)/2;
+  const top=Math.min(r.height*.45,Math.max(0,ov.bottom-r.top)+14),bot=Engine.on()?12:view.k==='topo'?(narrow?100:130):44,side=narrow?14:58,left=narrow?14:Engine.on()?18:side;
+  const aw=r.width-side-left,ah=Math.max(80,r.height-top-bot),k=Math.min(aw/b.width,ah/b.height);
+  const x0=b.x-left/k-(aw/k-b.width)/2,y0=b.y-top/k-(ah/k-b.height)/2;
   svg.setAttribute('viewBox',`${x0} ${y0} ${r.width/k} ${r.height/k}`)}
 function svgPt(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(svg.getScreenCTM().inverse())}
 function zoomAt(f,cx,cy){const p=svgPt(cx,cy);const k=Math.min(8,Math.max(.4,vt.k*f));f=k/vt.k;vt.x=p.x-(p.x-vt.x)*f;vt.y=p.y-(p.y-vt.y)*f;vt.k=k;applyVT()}
@@ -832,7 +832,7 @@ function boardFlows(n){if(slotOf(n).type!=='LPU')return[];const Y=412;
     {t:L('之后 NP 转发每个报文时直接查这些表项','From now on the NP looks these entries up for every packet'),hl:['c:np'],paths:[[[475,160,14],[270,120,30]]]}]}]}
 function currentFlows(){return view.k==='topo'?topoFlows():view.k==='chassis'?(DEV==='router'?chassisFlows():devChassisFlows()):view.k==='board'&&DEV==='router'?boardFlows(view.n):[]}
 const flowsEl=document.getElementById('flows'),cap=document.getElementById('caption');
-function flowButtons(){flowsEl.innerHTML='';currentFlows().forEach((f,i)=>{const b=document.createElement('button');b.innerHTML=`<span class="dot" style="background:${f.color}"></span>▶ ${esc(f.name)}`;b.onclick=()=>Engine.on()?Engine.start(i):playFlow(i,0);flowsEl.appendChild(b)})}
+function flowButtons(){flowsEl.innerHTML='';currentFlows().forEach((f,i)=>{const b=document.createElement('button');b.innerHTML=`<span class="num" style="--fc:${f.color}">${i+1}</span>${esc(f.name)}`;b.onclick=()=>Engine.on()?Engine.start(i):playFlow(i,0);flowsEl.appendChild(b)})}
 let A=null;const PJ=a=>a.length===2?a:P(...a);
 function stopFlow(){if(A){cancelAnimationFrame(A.raf);clearTimeout(A.to)}A=null;fx.innerHTML='';cap.hidden=true;scene.querySelectorAll('.flash').forEach(n=>n.classList.remove('flash'));flowsEl.querySelectorAll('button').forEach(b=>b.classList.remove('playing'));
   scene.querySelectorAll('.later.on').forEach(n=>n.classList.remove('on'));scene.querySelectorAll('.hid').forEach(n=>n.classList.remove('hid'));
@@ -962,8 +962,13 @@ function updXP(pop){const n=[...seen].filter(k=>KB[k]).length,t=Object.keys(KB).
   if(pop){const x=document.getElementById('xp');x.classList.remove('pop');void x.offsetWidth;x.classList.add('pop')}}
 /* ============ 设备切换 ============ */
 const devbarEl=document.getElementById('devbar');
-function devBar(){devbarEl.innerHTML='';Object.entries(DEVS).forEach(([id,d])=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('aria-pressed',String(id===DEV));b.onclick=()=>setDev(id);devbarEl.appendChild(b)});
-  if(demos().length){const b=document.createElement('button');b.className='how';b.textContent='▶ '+L('原理演示','How it works');b.setAttribute('aria-pressed',String(view.k==='topo'));b.onclick=()=>{sel=null;go({k:'topo'})};devbarEl.appendChild(b)}}
+/* 导航三层（spec 002 5.2）：设备标签页 → 结构 | 原理 → 面包屑或流程编号 */
+function devBar(){devbarEl.innerHTML='';const tabs=document.createElement('div');tabs.className='devtabs';tabs.setAttribute('role','tablist');
+  Object.entries(DEVS).forEach(([id,d])=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===DEV));b.onclick=()=>setDev(id);tabs.appendChild(b)});
+  devbarEl.appendChild(tabs);
+  if(demos().length){const seg=document.createElement('div');seg.className='seg';seg.setAttribute('role','group');seg.setAttribute('aria-label',L('模式','Mode'));
+    [[L('结构','Structure'),view.k!=='topo',{k:'chassis'}],[L('原理','How it works'),view.k==='topo',{k:'topo'}]].forEach(([t,on,v])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',String(on));b.onclick=()=>{if(!on){sel=null;go(v)}};seg.appendChild(b)});
+    devbarEl.appendChild(seg)}}
 function setDev(id){if(!DEVS[id])return;DEV=id;store.set('dc-dev',id);sel=null;go({k:'chassis'})}
 
 /* ============ 语言切换 ============ */
