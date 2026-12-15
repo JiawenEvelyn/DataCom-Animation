@@ -789,9 +789,11 @@ const appEl=document.getElementById('app');
 const Cards={
   fold(card,on){card.classList.toggle('folded',on);card.querySelector('.fold').setAttribute('aria-expanded',String(!on));card.querySelector('.fold').textContent=on?'▸':'▾';
     store.set('dc-fold-'+card.id,on?'1':'0');Cards.rows()},
-  rows(){const vis=[...document.querySelectorAll('#cards>.card')].filter(c=>!c.hidden);appEl.classList.toggle('cards-min',vis.length>0&&vis.every(c=>c.classList.contains('folded')))},
+  /* 右侧卡片都收起（或关掉）时，宽屏上右栏让出来给舞台；展开任何一张再缩回（spec 002 5.4） */
+  rows(){const vis=[...document.querySelectorAll('#cards>.card')].filter(c=>!c.hidden);const min=vis.length>0&&vis.every(c=>c.classList.contains('folded'));
+    if(appEl.classList.contains('cards-min')!==min){appEl.classList.toggle('cards-min',min);clearTimeout(Cards._t);Cards._t=setTimeout(()=>window.dispatchEvent(new Event('resize')),320)}},
   cli(on){const c=document.getElementById('card-cli');c.hidden=!on;document.getElementById('clibtn').setAttribute('aria-pressed',String(on));document.getElementById('clibtn').classList.toggle('on',on);store.set('dc-cli',on?'1':'0');
-    if(on&&c.classList.contains('folded'))Cards.fold(c,false);Cards.rows();if(on&&Engine.on())Engine.cliAuto()},
+    c.classList.remove('folded');Cards.rows();if(on&&Engine.on())Engine.cliAuto()},
   title(){document.getElementById('ct-info').textContent=Engine.on()?L('讲解与表项','Notes & tables'):L('讲解','Explain');
     document.getElementById('ct-pkt').textContent=L('报文','Packet');document.getElementById('ct-cli').textContent=L('命令行','CLI');document.getElementById('cs-cli').textContent=L('教学模拟','Teaching simulation');
     document.getElementById('lcli-note').textContent=L('命令风格参考华为配置指南，输出为节选、教学模拟。命令行跟着当前步骤的路由器走；黄色按钮是这一步推荐的命令。','Commands follow the Huawei configuration guide style; output is an excerpt and a teaching simulation. The CLI follows the router of the current step; the highlighted button is the command suggested for this step.');
@@ -980,7 +982,7 @@ const STATIC_TXT=[ // [选择器, 属性, 中文, English]
   ['#skins','aria-label','页面风格','Page style'],
   ['#zin','title','放大','Zoom in'],['#zin','aria-label','放大','Zoom in'],['#zout','title','缩小','Zoom out'],['#zout','aria-label','缩小','Zoom out'],
   ['#zfit','title','重置视角','Reset view'],['#zfit','aria-label','重置视角','Reset view'],['#xray','title','透视机框','X-ray chassis'],['#xray','aria-label','透视机框','X-ray chassis'],
-  ['#devbar','aria-label','设备','Devices'],['#demos','aria-label','演示','Demos'],['#svg','aria-label','设备视图','Device view'],['#clibtn','title','命令行','CLI'],['#clibtn','aria-label','命令行','CLI'],['#sprev','textContent','‹ 上一步','‹ Back'],['#sreplay','title','重播这一步','Replay this step'],['#sreplay','aria-label','重播这一步','Replay this step'],['#slist','title','步骤列表','All steps'],['#slist','aria-label','步骤列表','All steps'],['#lcmd','placeholder','输入命令，? 查看帮助','Type a command, ? for help'],['#lcmd','aria-label','命令输入','Command input'],['#lclidev','aria-label','设备','Device'],
+  ['#devbar','aria-label','设备','Devices'],['#demos','aria-label','演示','Demos'],['#svg','aria-label','设备视图','Device view'],['#clibtn','title','命令行','CLI'],['#cliclose','title','关闭命令行','Close CLI'],['#cliclose','aria-label','关闭命令行','Close CLI'],['#clibtn','aria-label','命令行','CLI'],['#sprev','textContent','‹ 上一步','‹ Back'],['#sreplay','title','重播这一步','Replay this step'],['#sreplay','aria-label','重播这一步','Replay this step'],['#slist','title','步骤列表','All steps'],['#slist','aria-label','步骤列表','All steps'],['#lcmd','placeholder','输入命令，? 查看帮助','Type a command, ? for help'],['#lcmd','aria-label','命令输入','Command input'],['#lclidev','aria-label','设备','Device'],
   ['#cli-main > .note','innerHTML',document.querySelector('#cli-main > .note').innerHTML,'<b>Teaching simulation</b>: commands follow the Huawei configuration guide. Config commands first change the "candidate configuration" (the prompt shows <code>*</code>); only after <code>commit</code> do they take effect and show on the device at left. For example, <code>shutdown</code> an interface, then <code>commit</code>, and its port LED goes dark.'],
   ['#cmd','aria-label','命令输入','Command input'],['#cmd','placeholder','输入命令，? 查看帮助','Type a command, ? for help']];
 const langBtn=document.getElementById('langbtn');
@@ -993,7 +995,8 @@ langBtn.onclick=e=>{e.stopPropagation();setLang(LANG==='en'?'zh':'en')};
 /* 启动放在 DOMContentLoaded：课程数据文件在 app.js 之后加载（ADR 0004） */
 document.addEventListener('DOMContentLoaded',()=>{
 applyStatic();
-document.querySelectorAll('#cards>.card').forEach(c=>{c.querySelector('.fold').onclick=()=>Cards.fold(c,!c.classList.contains('folded'));if(store.get('dc-fold-'+c.id)==='1')Cards.fold(c,true)});
+document.getElementById('cliclose').onclick=()=>Cards.cli(false);
+document.querySelectorAll('#cards>.card').forEach(c=>{if(!c.querySelector('.fold'))return;c.querySelector('.card-h').addEventListener('click',e=>{if(c.classList.contains('folded')&&!e.target.closest('button'))Cards.fold(c,false)});c.querySelector('.fold').onclick=()=>Cards.fold(c,!c.classList.contains('folded'));if(store.get('dc-fold-'+c.id)==='1')Cards.fold(c,true)});
 Cards.title();
 setSkin(store.get('dc-skin')||'notebook');
 if(store.get('dc-cli')==='1')Cards.cli(true);

@@ -692,3 +692,18 @@ pre.cfg .c{color:#7f939d}
 @media (min-width:861px){.app.lesson .steptext{display:none}}
 @media (max-width:860px){.bubble{display:none}}
 @media (prefers-reduced-motion: reduce){.bubble{transition:none}.bubble.in{animation:none}}
+
+/* 命令行卡片只有关闭按钮，开关在舞台右上角的 ⌨（spec 002 5.4） */
+.card-h .close{margin-left:auto;border:none;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px;min-width:28px;min-height:24px}
+.card-h .close:hover{color:var(--fg)}
+/* 宽屏：右侧卡片都收起时，右栏让给舞台，收起的标题条变成舞台右上角的小标签 */
+@media (min-width:861px){
+  .app{position:relative;transition:grid-template-columns .3s ease}
+  .app.cards-min,.app.lesson.cards-min{grid-template-columns:minmax(0,1fr) 0px;column-gap:0}
+  .app.cards-min .stage{margin-right:max(12px,env(safe-area-inset-right,0px))}
+  .app.cards-min .stepbar{margin-right:max(12px,env(safe-area-inset-right,0px))}
+  .app.cards-min .cards{position:absolute;top:12px;right:calc(max(12px,env(safe-area-inset-right,0px)) + 64px);flex-direction:row;gap:6px;padding:0;z-index:6;width:max-content}
+  .app.cards-min .card{flex:0 0 auto;border-radius:999px;box-shadow:0 4px 14px var(--shadow)}
+  .app.cards-min .card-h{padding:4px 6px 4px 14px;cursor:pointer}
+}
+@media (prefers-reduced-motion: reduce){.app{transition:none}}
