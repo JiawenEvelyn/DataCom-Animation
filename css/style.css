@@ -50,7 +50,10 @@ button{font:inherit;color:inherit}
 .modules button[disabled]{cursor:default;opacity:.55}
 .modules button small{font-size:10px;margin-left:4px}
 
-.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0;height:calc(100% - 58px);min-height:560px}
+.app{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;height:calc(100svh - 58px);min-height:600px;padding-bottom:10px;
+  grid-template-rows:minmax(0,1fr) minmax(0,34%) auto;grid-template-areas:"stage" "cards" "bar"}
+.app.lesson{grid-template-rows:minmax(260px,54%) minmax(0,1fr) auto}
+.app.cards-min{grid-template-rows:minmax(0,1fr) auto auto}
 .stage{position:relative;min-width:0;overflow:hidden;background:
   radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--fg) 9%,transparent) 1px,transparent 0) 0 0/22px 22px,var(--bg)}
 #svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none}
@@ -199,9 +202,9 @@ pre.cfg .c{color:#7f939d}
 @media (prefers-reduced-motion: reduce){.blink,.flash,.pulse,.fx-flow,.fx-halo{animation:none}.slide,#scene{transition:none}}
 
 @media (max-width:860px){
-  .app{grid-template-columns:1fr;height:auto}
+  .app{height:auto;min-height:0;grid-template-rows:auto;grid-template-areas:"stage" "bar" "cards"}
+  .app.lesson,.app.cards-min{grid-template-rows:auto}
   .stage{height:62svh;min-height:380px}
-  .panel{border-left:none;border-top:1px solid var(--line)}
   .pane{max-height:none}
   .caption{bottom:34px}
 }
@@ -264,7 +267,7 @@ pre.cfg .c{color:#7f939d}
 [data-skin="neon"] .trace{stroke:#19e3ff;stroke-opacity:.6}
 [data-skin="neon"] .brand b{color:var(--accent);text-shadow:0 0 12px rgba(25,227,255,.6);letter-spacing:.06em}
 [data-skin="neon"] .pane h2{text-shadow:0 0 14px rgba(25,227,255,.35)}
-[data-skin="neon"] .top,[data-skin="neon"] .panel{background:rgba(12,19,48,.92)}
+[data-skin="neon"] .top,[data-skin="neon"] .card{background:rgba(12,19,48,.92)}
 [data-skin="neon"] pre.cfg{background:#040716;border:1px solid var(--line);color:#aef6ff}
 [data-skin="neon"] .flows button,[data-skin="neon"] .tools button,[data-skin="neon"] .crumbs button{background:rgba(17,26,61,.85);border-color:var(--line)}
 [data-skin="neon"] .flows button:hover,[data-skin="neon"] .tools button:hover{border-color:var(--accent);box-shadow:0 0 12px rgba(25,227,255,.35)}
@@ -298,7 +301,7 @@ pre.cfg .c{color:#7f939d}
 [data-skin="blocks"] .brand b{font-size:22px;color:var(--accent);-webkit-text-stroke:.6px #23264a}
 [data-skin="blocks"] .pane h2{font-size:26px;font-weight:400}
 [data-skin="blocks"] .top{border-bottom:3px solid var(--line)}
-[data-skin="blocks"] .panel{border-left:3px solid var(--line)}
+[data-skin="blocks"] .card{border-width:2px}
 [data-skin="blocks"] .flows button,[data-skin="blocks"] .tools button,[data-skin="blocks"] .crumbs button,[data-skin="blocks"] .btn,[data-skin="blocks"] .skins button,[data-skin="blocks"] .chips button,[data-skin="blocks"] .caption{border:2px solid #23264a;box-shadow:3px 3px 0 #23264a;border-radius:12px}
 [data-skin="blocks"] .flows button:active,[data-skin="blocks"] .tools button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #23264a}
 [data-skin="blocks"] .crumbs button:last-child{background:var(--accent);color:#fff}
@@ -434,8 +437,7 @@ pre.cfg .c{color:#7f939d}
 [data-skin="chalk"] .ink-d,[data-skin="chalk"] .ink-l,[data-skin="chalk"] .ink-cn{font-family:"Long Cang",cursive;font-weight:400}
 [data-skin="chalk"] .brand b{font-size:28px;font-weight:400;color:#f5e27a}
 [data-skin="chalk"] .pane h2{font-size:32px;font-weight:400;color:#f5e27a}
-[data-skin="chalk"] .top,[data-skin="chalk"] .panel{background:#24402f;border-color:#6b5434}
-[data-skin="chalk"] .panel{border-left:8px solid #7a5c38}
+[data-skin="chalk"] .top,[data-skin="chalk"] .card{background:#24402f;border-color:#6b5434}
 [data-skin="chalk"] .top{border-bottom:8px solid #7a5c38}
 [data-skin="chalk"] pre.cfg{background:#1f3a2c;border:1px dashed rgba(255,255,255,.4);color:#f2f0e6}
 [data-skin="chalk"] .flows button,[data-skin="chalk"] .tools button,[data-skin="chalk"] .crumbs button,[data-skin="chalk"] .caption{background:#2e4f3e;border:1.5px dashed rgba(255,255,255,.55)}
@@ -469,7 +471,7 @@ pre.cfg .c{color:#7f939d}
 [data-skin="blueprint"] .co-line{stroke-dasharray:4 3}
 [data-skin="blueprint"] .co-t{font-size:17px;text-transform:uppercase;letter-spacing:.05em}
 [data-skin="blueprint"] .brand b{letter-spacing:.1em}
-[data-skin="blueprint"] .top,[data-skin="blueprint"] .panel{background:#0b3268}
+[data-skin="blueprint"] .top,[data-skin="blueprint"] .card{background:#0b3268}
 [data-skin="blueprint"] pre.cfg{background:#082a58;border:1px solid #2d5c9e;color:#dbe9ff}
 [data-skin="blueprint"] .crumbs button:last-child{background:#ffd166;color:#0b3268;border-color:#ffd166}
 [data-skin="blueprint"] .go,[data-skin="blueprint"] .tools button.on{color:#0b3268}
@@ -483,3 +485,225 @@ pre.cfg .c{color:#7f939d}
   .caption{padding:8px 10px;gap:8px}
   .caption .t{font-size:13px;line-height:1.45}
 }
+
+/* ============ 舞台卡片与学习引擎（spec 001、spec 002） ============ */
+:root{--l-eth:var(--accent);--l-ip:var(--ctrl);--l-tcp:var(--ok);--l-data:var(--muted);--l-tag:var(--hl)}
+.stage{grid-area:stage;min-height:0}
+.cards{grid-area:cards;display:flex;gap:10px;padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));min-height:0}
+.card{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px var(--shadow)}
+.card.folded{flex:0 0 auto;align-self:flex-start;min-width:150px}
+.card.folded .card-b{display:none}
+.card.ping{animation:cping .9s ease}
+@keyframes cping{30%{box-shadow:0 0 0 4px var(--hl)}}
+.card-h{display:flex;align-items:baseline;gap:8px;padding:8px 10px 6px 14px;border-bottom:1px solid var(--line)}
+.card-h b{font-size:14px;font-family:var(--f-display)}
+.card-h small{color:var(--muted);font-size:11.5px}
+.card-h .fold{margin-left:auto;border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0 4px;min-width:28px;min-height:24px}
+.card.folded .card-h{border-bottom:none}
+.card-b{flex:1;min-height:0;overflow:auto;padding:10px 14px 12px}
+.card .pane{overflow:visible;padding:0;flex:none}
+.card .pane h2{font-size:18px}
+#card-cli .card-b{display:flex;flex-direction:column}
+#card-cli .pane,#cli-main,#cli-lesson{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+#card-cli .term{min-height:170px;max-height:none}
+#card-cli .term pre{font-size:12px}
+#cli-main .note,#cli-lesson .note{margin:0}
+.clidev{display:flex;gap:4px}
+.clidev button{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:8px;padding:3px 12px;cursor:pointer;font-size:12.5px}
+.clidev button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.chips button.sug{border-color:var(--hl);background:color-mix(in srgb,var(--hl) 22%,var(--surface));font-weight:700}
+.btn.back{margin-bottom:8px}
+
+/* 步骤条 */
+.stepbar{grid-area:bar;position:relative;margin-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px var(--shadow)}
+.ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctrls button{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:8px;padding:5px 12px;cursor:pointer;font-size:13px;min-width:38px;min-height:32px}
+.ctrls button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+.ctrls button:disabled{opacity:.4;cursor:default}
+.stepn{font-family:var(--f-mono);font-size:13px;min-width:56px;text-align:center}
+.ctrls button.auto{margin-left:auto;font-weight:600}
+.ctrls button.auto.on{background:var(--accent-soft);border-color:var(--accent);color:var(--fg)}
+.steptext{margin:8px 0 0;font-size:15px;line-height:1.6;min-height:3.2em}
+.steplist{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:8;max-height:50svh;overflow:auto;margin:0;padding:8px 8px 8px 34px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px var(--shadow)}
+.steplist li{padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+.steplist li:hover{background:var(--surface-2)}
+.steplist li.cur{background:var(--accent-soft);font-weight:600}
+.app.lesson .ovl{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.app.lesson .flows{flex-direction:row;flex-wrap:wrap;flex-basis:100%}
+.app.lesson .hint{display:none}
+
+/* 拓扑与报文块 */
+.e-bb{fill:none;stroke:none;pointer-events:none}
+.e-lnk{fill:none;stroke:var(--muted);stroke-width:2.5}
+.e-lnk.on{stroke:var(--accent);stroke-width:4}
+/* 报文轨迹、流动虚线、光晕（spec 002 5.1） */
+.e-trails{pointer-events:none}
+.e-trail{fill:none;stroke:var(--accent);stroke-width:9;stroke-linecap:round;opacity:.6}
+.e-trail.old{opacity:.3}
+.e-flow{fill:none;stroke:var(--surface);stroke-width:2.5;stroke-dasharray:3 11;stroke-linecap:round;animation:eflow .7s linear infinite}
+@keyframes eflow{to{stroke-dashoffset:-14}}
+.e-halo{fill:var(--accent);stroke:none;opacity:.22;animation:fxhalo 1s ease-in-out infinite alternate}
+[data-skin="neon"] .e-trail{opacity:.7;filter:drop-shadow(0 0 6px var(--accent))} [data-skin="neon"] .e-trail.old{opacity:.25}
+@media (prefers-reduced-motion: reduce){.e-flow,.e-halo{animation:none}}
+.e-nd .d-box{transition:stroke .2s}
+.e-nd.hl .d-box{stroke:var(--hl);stroke-width:3}
+#scene .e-nd .d-t{font-size:17px;font-weight:600}
+#scene .e-nd ~ text.d-m,#scene .e-nd .d-m{font-size:14px}
+.e-seg{stroke:var(--surface);stroke-width:1.5}
+.e-lab{font-family:var(--f-mono);font-size:13px;font-weight:700;fill:var(--surface);pointer-events:none}
+.e-pkt{cursor:pointer}
+.e-flash{fill:none;stroke:var(--hl);stroke-width:3}
+
+/* 报文卡片 */
+.card-sub{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.card-sub small{color:var(--muted);font-size:12px}
+.ly{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:8px;margin-bottom:8px;background:var(--surface);overflow:hidden}
+.ly-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:6px 10px;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.ly-h b{font-size:13.5px}
+.ly-h span{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.badge{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;padding:0 7px;border-radius:999px;border:1px solid var(--hl);color:var(--hl);white-space:nowrap}
+.ly dl{margin:0;padding:4px 0}
+.fd{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;padding:3px 10px;font-size:12.5px}
+.fd dt{color:var(--muted)}
+.fd dd{margin:0;font-family:var(--f-mono);overflow-wrap:anywhere}
+.fd dd small{font-family:var(--f-ui);color:var(--muted);margin-left:6px;font-size:11px}
+.fd.chg{background:color-mix(in srgb,var(--hl) 16%,transparent);box-shadow:inset 3px 0 0 var(--hl)}
+.fd.chg dd s{color:var(--muted)}
+.ly.ghost{border-style:dashed;border-left-style:solid;opacity:.65}
+.ly.ghost .ly-h{background:none;text-decoration:line-through}
+.ly.add .ly-h{box-shadow:inset 0 -2px 0 var(--hl)}
+.legend{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;background:color-mix(in srgb,var(--hl) 40%,transparent);border-left:3px solid var(--hl);margin-right:4px;vertical-align:-1px}
+.empty{color:var(--muted)}
+
+/* 讲解与表项卡片 */
+.pane .pts{margin:10px 0 12px;padding-left:18px;display:grid;gap:6px;font-size:13.5px}
+.pane .foot{font-size:13px;background:var(--surface-2);border-radius:8px;padding:8px 10px;margin:0 0 12px}
+.pane .dev{font-size:12px;color:var(--muted);margin:0 0 6px}
+.tb{margin-bottom:14px}
+.pane .tb h3{margin:0 0 6px}
+.tbw{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.tb table{border-collapse:collapse;width:100%;font-family:var(--f-mono);font-size:12px}
+.tb th,.tb td{padding:4px 8px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+.tb th{color:var(--muted);font-weight:500;background:var(--surface-2)}
+.tb tr:last-child td{border-bottom:none}
+.tb tr.match td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tb tr.add td{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.tb tr.del td{text-decoration:line-through;color:var(--muted)}
+.tb tr.off td{color:var(--muted)}
+.tb tr.pick td{background:color-mix(in srgb,var(--hl) 22%,transparent);font-weight:700}
+.tb td.mk{font-family:var(--f-ui);color:var(--hl);font-weight:700;padding-right:0}
+.tb tr.pick td.mk{color:var(--fg)}
+.tb td s{color:var(--muted)}
+.srcs{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.srcs summary{cursor:pointer}
+
+@media (max-width:860px){
+  .cards{flex-direction:column}
+  .card{flex:none}
+  .card.folded{align-self:stretch}
+  .card-b{overflow:visible}
+  .app.lesson #card-pkt{order:-1}
+  .app.lesson .stage{height:auto}
+  .app.lesson .ovl{position:static;padding:12px 12px 0;right:auto}
+  .app.lesson .flows{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+  .app.lesson .flows button{flex:0 0 auto}
+  .app.lesson #svg{height:min(72svh,620px)}
+  .app.lesson .tools{top:auto;bottom:12px}
+  .stepbar{position:sticky;bottom:8px;z-index:6}
+  .steplist{max-height:60svh}
+  #card-cli .term{min-height:240px;max-height:60svh}
+}
+@media (max-width:560px){
+  .steptext{font-size:14px;min-height:0}
+  .ctrls button{padding:5px 10px}
+}
+@media (prefers-reduced-motion: reduce){.e-nd .d-box{transition:none}.card.ping{animation:none}}
+
+/* ============ 导航三层与宽屏右侧栏（spec 002 5.2） ============ */
+/* 第一层：设备标签页；第二层：结构 | 原理 分段开关 */
+.devbar.nav{gap:10px 14px;align-items:center}
+.devtabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.ovl .devtabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);padding:6px 12px 5px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:none;margin-bottom:-1px}
+.ovl .devtabs button:hover{color:var(--fg)}
+.ovl .devtabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent);background:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--surface)}
+.ovl .seg button{border:none;background:none;color:var(--muted);border-radius:999px;padding:3px 14px;font-size:12.5px;cursor:pointer;box-shadow:none}
+.ovl .seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface);font-weight:600}
+/* 第三层：面包屑、演示小标签、流程编号小标签，都比上两层轻 */
+.ovl .crumbs button{font-size:12px;padding:2px 8px}
+.ovl .demos button{font-size:12px;padding:2px 10px;border-radius:999px}
+.ovl .flows{gap:4px 6px}
+.ovl .flows button{gap:6px;padding:3px 10px 3px 4px;border-radius:999px;font-size:12.5px;background:color-mix(in srgb,var(--surface) 85%,transparent);border:1px solid transparent;box-shadow:none;color:var(--fg)}
+.ovl .flows button:hover{border-color:var(--line)}
+.ovl .flows button .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11.5px;font-weight:700;font-family:var(--f-mono);color:var(--fc,var(--accent));border:1.5px solid var(--fc,var(--accent));flex:none}
+.ovl .flows button.playing{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.ovl .flows button.playing .num{background:var(--fc,var(--accent));color:var(--surface);border-color:var(--fc,var(--accent))}
+[data-skin="neon"] .ovl .flows button{background:rgba(17,26,61,.85)}
+[data-skin="blocks"] .ovl .flows button{border:2px solid transparent;box-shadow:none}
+[data-skin="blocks"] .ovl .flows button.playing{border-color:#23264a}
+[data-skin="chalk"] .ovl .flows button{background:transparent}
+
+/* 宽屏：左边舞台 + 步骤条，右边一栏卡片同时展开 */
+@media (min-width:861px){
+  .app,.app.lesson,.app.cards-min{grid-template-columns:minmax(0,1fr) clamp(340px,34vw,540px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"stage cards" "bar cards"}
+  .cards{flex-direction:column;padding-inline:0 max(12px,env(safe-area-inset-right,0px))}
+  .card{flex:1 1 0}
+  #card-info{flex-grow:3}
+  #card-pkt{flex-grow:2}
+  #card-cli{flex-grow:2}
+  .card.folded{flex:0 0 auto;align-self:stretch;min-width:0}
+  .stage{margin-left:max(12px,env(safe-area-inset-left,0px));border-radius:12px;border:1px solid var(--line)}
+  .stepbar{margin-inline:max(12px,env(safe-area-inset-left,0px)) 0}
+}
+/* 全程预览、方向箭头、链路上的报文、路由条目飞入、查表标签与连线（spec 002 5.2） */
+.e-route{stroke:var(--accent);stroke-width:2;stroke-dasharray:4 7;opacity:.55;fill:none}
+.e-arw{fill:var(--accent);stroke:var(--surface);stroke-width:1}
+.e-arw.route{opacity:.5}
+.e-arw.old{opacity:.45}
+.e-tok .e-seg{stroke-width:1}
+.e-fly rect{fill:var(--ctrl);stroke:var(--surface);stroke-width:1.5}
+.e-fly text{fill:var(--surface);font-family:var(--f-mono);font-size:12.5px;font-weight:700}
+.e-look rect{fill:var(--surface);stroke:var(--hl);stroke-width:2}
+.e-look.add rect{stroke:var(--ctrl)}
+.e-look text{fill:var(--fg);font-size:12px;font-weight:700;font-family:var(--f-ui)}
+.e-look{animation:lookin .5s ease-out}
+@keyframes lookin{from{opacity:0}to{opacity:1}}
+#lkovl{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;overflow:visible}
+#lkovl .lk{fill:none;stroke:var(--hl);stroke-width:2;stroke-dasharray:6 4;opacity:.9}
+#lkovl .lk-d{fill:var(--hl)}
+[data-skin="neon"] .e-fly rect{filter:drop-shadow(0 0 6px var(--ctrl))}
+@media (prefers-reduced-motion: reduce){.e-look{animation:none}}
+
+/* 右侧栏折叠：收起后只剩标题条，空间让给其他卡片（id 选择器优先级更高，所以这里也用 #cards） */
+#cards .card.folded{flex:0 0 auto}
+#cards .card.folded .card-b{display:none}
+/* 面包屑：一行小字，不像按钮（spec 002 5.3） */
+.ovl .crumbs{gap:2px 4px;pointer-events:auto;font-size:12px;color:var(--muted)}
+.ovl .crumbs button,[data-skin] .ovl .crumbs button{border:none;background:none;box-shadow:none;padding:1px 2px;border-radius:3px;font-size:12px;color:var(--muted);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--muted) 45%,transparent);text-underline-offset:3px}
+.ovl .crumbs button:hover{color:var(--fg)}
+.ovl .crumbs button:last-child,[data-skin] .ovl .crumbs button:last-child{background:none;color:var(--fg);font-weight:600;text-decoration:none;border:none}
+/* 步骤说明气泡：宽屏放在图里跟着报文走，手机仍在步骤条里 */
+.bubble{position:absolute;left:0;top:0;z-index:4;width:min(340px,42%);padding:9px 12px;background:var(--surface);color:var(--fg);border:1.5px solid var(--accent);border-radius:12px;box-shadow:0 8px 24px var(--shadow);font-size:13.5px;line-height:1.55;pointer-events:none;transition:transform .35s ease}
+.bubble b{display:block;font-family:var(--f-mono);font-size:11.5px;color:var(--accent);margin-bottom:2px}
+.bubble.in{animation:bubin .35s ease-out}
+@keyframes bubin{from{opacity:0}to{opacity:1}}
+[data-skin="neon"] .bubble{box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent)}
+@media (min-width:861px){.app.lesson .steptext{display:none}}
+@media (max-width:860px){.bubble{display:none}}
+@media (prefers-reduced-motion: reduce){.bubble{transition:none}.bubble.in{animation:none}}
+
+/* 命令行卡片只有关闭按钮，开关在舞台右上角的 ⌨（spec 002 5.4） */
+.card-h .close{margin-left:auto;border:none;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px;min-width:28px;min-height:24px}
+.card-h .close:hover{color:var(--fg)}
+/* 宽屏：右侧卡片都收起时，右栏让给舞台，收起的标题条变成舞台右上角的小标签 */
+@media (min-width:861px){
+  .app{position:relative;transition:grid-template-columns .3s ease}
+  .app.cards-min,.app.lesson.cards-min{grid-template-columns:minmax(0,1fr) 0px;column-gap:0}
+  .app.cards-min .stage{margin-right:max(12px,env(safe-area-inset-right,0px))}
+  .app.cards-min .stepbar{margin-right:max(12px,env(safe-area-inset-right,0px))}
+  .app.cards-min .cards{position:absolute;top:12px;right:calc(max(12px,env(safe-area-inset-right,0px)) + 64px);flex-direction:row;gap:6px;padding:0;z-index:6;width:max-content}
+  .app.cards-min .card{flex:0 0 auto;border-radius:999px;box-shadow:0 4px 14px var(--shadow)}
+  .app.cards-min .card-h{padding:4px 6px 4px 14px;cursor:pointer}
+}
+@media (prefers-reduced-motion: reduce){.app{transition:none}}

@@ -5,20 +5,24 @@
 
 ## 1. 约束
 
-- 纯静态页面，无构建、无依赖：`index.html` + `css/style.css` + `js/app.js`，浏览器直接打开（见 [ADR 0001](adr/0001-static-no-build.md)）。
-- 在线预览是把 CSS 和 JS 内联进 HTML 的单文件，发布为 claude.ai Artifact。
+- 纯静态页面，无构建、无依赖，浏览器直接打开（见 [ADR 0001](adr/0001-static-no-build.md)）。M1 起拆成几个按顺序加载的普通 `<script>` 文件（见 [ADR 0004](adr/0004-split-scripts-no-build.md)）。
+- 在线预览是用 `node tools/build-single.js` 把 CSS 和 JS 内联进 HTML 的单文件（输出到 `dist/`，不提交），发布为 claude.ai Artifact。
 - 8 种视觉风格、中英文、电脑和手机宽度都要可用。
 
-## 2. 现状（v0.4）
+## 2. 现状（M1 进行中）
 
 ### 2.1 文件
 
 | 文件 | 内容 |
 |---|---|
-| `index.html` | 页面骨架：顶栏（品牌、设备切换、风格、语言、进度）、舞台 `#stage`（SVG）、面包屑 `#crumbs`、演示切换 `#demos`、流程按钮 `#flows`、字幕 `#caption`、右侧面板（讲解 / 命令行） |
-| `css/style.css` | CSS 变量（颜色、材质）、布局、各部件样式；末尾每种风格一个 `:root[data-skin="…"]` 区块 |
-| `js/app.js` | 全部逻辑，约 1100 行，按区块组织（见下） |
-| `prototypes/` | 评审用的可点击原型，独立页面，复用 `css/style.css` 的风格变量，不被主站引用。`m1-player/` 是 M1 播放器与报文透视原型（spec 001 第 10 节） |
+| `index.html` | 页面骨架：顶栏（品牌、设备切换、风格、语言、进度）、舞台 `#stage`（SVG、导航三层：设备标签页 + 结构/原理开关、面包屑、演示切换、流程编号）、卡片栏 `#cards`（讲解 / 讲解与表项、报文、命令行三张卡片，可折叠；宽屏在右侧，手机在下方）、步骤条 `#stepbar`。脚本按顺序加载：`layers.js` → `engine.js` → `app.js` → `lessons/*.js` |
+| `css/style.css` | CSS 变量（颜色、材质、报文层颜色 `--l-*`）、布局、各部件样式；末尾每种风格一个 `:root[data-skin="…"]` 区块 |
+| `js/layers.js` | 协议字典 `LAYERS`：每种报文层的中英文名、颜色变量、字段列表和来源（RFC） |
+| `js/engine.js` | 学习引擎 `Engine`：按课程数据画拓扑、分步播放、报文卡片、讲解与表项卡片、课程内命令行；全局只暴露 `Engine` 和 `LESSONS` |
+| `js/app.js` | 设备结构拆解、知识库、风格、语言、缩放平移、旧版演示播放器、设备命令行，约 1100 行（见下） |
+| `js/lessons/*.js` | 课程数据，每个文件往 `LESSONS` 里登记一课，只有数据不写绘图代码。现在有 `route.js`（IP 寻址与路由表） |
+| `tools/build-single.js` | 打包在线预览的单文件 |
+| `prototypes/` | 评审用的可点击原型，独立页面，不被主站引用。`m1-player/` 是 M1 播放器原型（spec 001 第 10 节），演示全部迁移后删除 |
 
 ### 2.2 `js/app.js` 区块
 
@@ -29,15 +33,16 @@
 | 设备模型 | 路由器槽位 `SLOTS`、子卡 `PICS`、接口表 `IF`；多设备档案 `DEVS`、当前设备 `DEV` |
 | 知识库 | `KB`（中文讲解条目）、`KB_EN`（英文）、`SRC`/`SRC_EN`（来源）、`kbOf(key)` 合并取用 |
 | 视图 | `view` 当前视图：`chassis` / `board` / `sub` / `port` / `topo`；`render(v)` 重绘，`go(v)` 切换并显示讲解；`RT` 渲染令牌防止旧动画回调 |
-| 原理演示 | `DEMOS[设备]` 登记演示 `{id, zh, en, kb, draw, flows}`；平面拓扑工具 `tNode`、`tLink`、`tTable`、`tPkt`、`later` |
+| 原理演示 | `DEMOS[设备]` 登记演示 `{id, zh, en, kb, draw, flows}`，或 `{id, zh, en, kb, lesson}`（交给 `Engine` 按 `LESSONS[lesson]` 播放）；平面拓扑工具 `tNode`、`tLink`、`tTable`、`tPkt`、`later` |
 | 引线标注 | `CALLOUTS`，部分风格显示编号引线 |
 | 缩放平移 | `vt` 变换、`fitView`、指针事件；点击用 `elementFromPoint` 判定 |
 | 讲解面板 | `showInfo(key)` 渲染一句话说明、要点、配置示例 |
-| 报文动画 | 流程 `flows` → 步骤 `steps`；`playFlow`、`runStep`、`next`、`jump`；报文块 `mkTok` |
+| 报文动画（旧） | 还没迁移的演示用的旧播放器：`playFlow`、`runStep`、`later`、`data-hide`；全部迁移后删除（spec 002 第 7 节） |
+| 卡片 | `Cards`：卡片折叠、命令行卡片开关、卡片标题 |
 | 命令行 | `exec(line)` 解析命令；候选配置 `CIF` 与运行配置 `IF` 两阶段，`commit` 生效 |
 | 风格与进度 | `SKINS`、`setSkin`、`markSeen` 已探索进度 |
 
-### 2.3 现在的动画数据
+### 2.3 旧版动画数据（迁移中）
 
 一个流程（flow）：
 
@@ -52,16 +57,16 @@
 
 随步骤出现的元素用 `later(el, 流程, 步骤[, 截止步骤])` 标记，表格行用 `hide:'流程:步骤'` 标记。
 
-### 2.4 现状的问题
+### 2.4 旧版的问题（M1 正在解决）
 
 1. **报文只是一个带文字的圆点**，看不到结构和字段（产品规划书「问题一」）。
 2. **步骤自动跳转**（`setTimeout(next, 1500)`），学习者来不及读（「问题二」）。
 3. **内容和绘图写在一起**：每个演示的拓扑、表格、步骤都写在各自的 `topoXxx()` 函数里，坐标和文字混在代码中，新增课程成本高，也很难检查内容是否准确。
 4. 单文件 1100 行，继续堆课程会难以维护。
 
-## 3. 目标架构（M1）
+## 3. 学习引擎（M1）
 
-> 下面是方向性设计，具体以 [specs/001](specs/001-step-player-and-packet-inspector.md) 确认后的版本为准。
+> 下面 3.1～3.3 是 M0 时写的方向，已按 [spec 001](specs/001-step-player-and-packet-inspector.md) 和 [spec 002](specs/002-stage-layout-lesson-data-migration.md) 实现；课程数据的准确格式见 3.5 和 spec 002 第 5 节。
 
 ### 3.1 思路：引擎和内容分开
 
@@ -109,6 +114,25 @@ ops: [
 - 每一步的状态（报文、表项、显示的元素）由「初始状态 + 前 N 步的操作」计算出来，所以可以任意跳到第 N 步，也可以后退（见 [ADR 0003](adr/0003-manual-step-player.md)）。
 - 默认手动：动画播完停住，等学习者点「下一步」。
 
-### 3.4 文件拆分（M1 时决定）
+### 3.4 文件拆分
 
-在保持「无构建」的前提下，可以把 `app.js` 拆成多个 `<script>` 文件（引擎、协议字典、各课程数据），Artifact 打包时按顺序内联。是否拆、怎么拆，在 spec 001 里定。
+已定：拆成多个按顺序加载的 `<script>`，不引入构建（[ADR 0004](adr/0004-split-scripts-no-build.md)）。
+
+### 3.5 课程数据格式（已实现）
+
+```js
+LESSONS.route = {
+  id, kb, t: {zh, en}, src: [...],          // 讲解条目、标题、来源
+  scene: { nodes: [{id, x, y, vy, ...}], links: [...] },   // 拓扑（vx/vy 是手机竖排坐标）
+  tables: { 'r1.rt': {cols, rows: [{id, ...}]} },          // 基础表项
+  cli: {...},                               // 课程内命令行的接口等数据
+  flows: [{ id, t, kb, tbls, init, start, foot,
+            steps: [{ dev, hl, ops, tb, cli, t, pts }] }]
+}
+```
+
+- 某一步的状态 = 基础表项 + `flow.init` + 依次重放第 1～N 步的 `ops`（`stateAt`）。跳步、上一步、动画播完都用同一个函数画静态画面（`showStatic`），所以和顺序播放一致，`tests/smoke.js` 会随机跳步检查。
+- `ops`：`add` / `del` / `set` 改报文层，`move` 移动报文，`at` 把报文放到某设备，`clear` 清空，`row` 增删表项行，`cell` 改单元格。`fly` 只做动画：路由条目沿链路飞进设备（spec 002 5.2）。
+- 舞台上的流动效果由状态算出：全程预览（流程里所有 `move` 的路径）、轨迹（第 1～N 步的 `move`）、查表标签（本步的「★ 选中」或新增行）；宽屏上查表标签到右侧表项行的连线画在整页固定的 `#lkovl` 上。
+- `tb` 给表项行加标记：新增、删除、匹配、★ 选中、未生效（灰）；卡片下方只显示用到的标记的图例。
+- 播放中点「下一步」只把本步播完（`Engine.next`）。

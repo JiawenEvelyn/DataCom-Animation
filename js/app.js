@@ -319,9 +319,10 @@ let view={k:'chassis'},sel=null,xray=false;
 let RT=0;
 function render(v,{fit=true,animate=true}={}){
   stopFlow();if(v.k==='topo'){if(!demos().length)v={k:'chassis'};else if(!demos().some(d=>d.id===v.d))v={k:'topo',d:demos()[0].id}}const tok=++RT;
-  const doit=()=>{if(tok!==RT)return;view=v;scene.innerHTML='';fx.innerHTML='';scene.classList.toggle('xray',xray&&v.k==='chassis');
+  const doit=()=>{if(tok!==RT)return;view=v;scene.innerHTML='';fx.innerHTML='';if(!(v.k==='topo'&&demoOf(v).lesson)){Engine.unmount();Engine.lessonId=null}scene.classList.toggle('xray',xray&&v.k==='chassis');
     ({chassis:drawChassis,board:drawBoard,sub:drawSub,port:drawPort,topo:drawTopo})[v.k](v);
     drawCallouts(v);crumbs();flowButtons();if(fit)fitView();
+    if(Engine.on()){Engine.start(keepStep?keepStep[0]:0);if(keepStep)Engine.jump(keepStep[1]);keepStep=null}
     document.getElementById('hint').textContent=(LANG==='en'?{chassis:'Scroll or pinch to zoom · drag to pan · click a board, subcard or port to dive in',board:'The board is laid flat so you can see inside · click a chip to learn about it, click a subcard to go deeper',sub:'Click a port to see its interface · yellow is fiber, white is the optical module',port:'Click any block to learn about it · change the interface in the CLI and this view follows after commit',topo:'Press an animation button at top left · click any box to learn about it'}:{chassis:'滚轮或双指缩放 · 拖动平移 · 点击单板、子卡或端口深入查看',board:'单板平放展示，方便观察内部 · 点击芯片看讲解，点击子卡继续深入',sub:'点击端口查看接口 · 黄色的是光纤，白色的是光模块',port:'点击各个方块查看讲解 · 在命令行实验里修改接口，commit 后这里会同步变化',topo:'点左上角的动画按钮播放 · 点击任意方块查看讲解'})[v.k];
     document.getElementById('xray').hidden=v.k!=='chassis';
     if(sel){const e=scene.querySelector(`[data-id="${CSS.escape(sel)}"]`);if(e)e.classList.add('sel')}
@@ -331,7 +332,7 @@ function render(v,{fit=true,animate=true}={}){
 function viewKB(v){if(v.k==='chassis')return[dv().kb];if(v.k==='topo')return[demoOf(v).kb];if(v.k==='board')return[skb(slotOf(v.n))];if(v.k==='sub')return[PICS[v.p].kb];return['iface',v.name]}
 const slotOf=n=>dv().slots.find(s=>s.n===n);
 
-function crumbs(){const c=document.getElementById('crumbs');c.innerHTML='';const nm=DEV==='router'?sysname:dv().model;const items=[[L(`机框 ${nm}`,`Chassis ${nm}`),{k:'chassis'}]];if(view.k==='topo')items.push([L('原理演示','How it works'),view]);
+function crumbs(){const c=document.getElementById('crumbs');c.innerHTML='';c.hidden=view.k==='topo';c.setAttribute('aria-label',L('当前位置','You are here'));const nm=DEV==='router'?sysname:dv().model;const items=[[L(`机框 ${nm}`,`Chassis ${nm}`),{k:'chassis'}]];
   if(view.k!=='chassis'&&view.k!=='topo'){const n=view.n??IF[view.name]?.slot;if(n){items.push([L(`${n} 号槽 · ${slotOf(n).type}`,`Slot ${n} · ${slotOf(n).type}`),{k:'board',n}])}}
   if(view.k==='sub'||(view.k==='port'&&IF[view.name]?.kind==='phy')){const i=IF[view.name];const n=view.n??i.slot,p=view.p??i.pic;items.push([L(`${p} 号子卡`,`Subcard ${p}`),{k:'sub',n,p}])}
   if(view.k==='port')items.push([view.name,view]);
@@ -630,51 +631,6 @@ function topoTrunkFlows(){const up=h=>{const [x,y]=TKT[h],px=TKT.P[h];return [[x
     {t:L('E 属于 VLAN 30，发出一个广播帧，SW1 把它归入 VLAN 30','E is in VLAN 30 and sends a broadcast; SW1 puts it into VLAN 30'),hl:['t-E','t-pE'],paths:[up('E')]},
     {t:L('广播帧本该从 Trunk 发往 SW2，但 Trunk 只放行 VLAN 10 和 20（port trunk allow-pass vlan 10 20），VLAN 30 的帧不能从这个口发出','The broadcast would go out the trunk to SW2, but the trunk only allows VLANs 10 and 20 (port trunk allow-pass vlan 10 20), so VLAN 30 frames can\'t leave on it'),hl:['t-trunk'],pulse:[400,200],dur:2600}]}]}
 
-/* 路由器：IP 寻址与路由表 */
-const RTY=360,rowY=i=>RTY+36+24*i+9;
-function topoRoute(){
-  tLink([[235,210],[340,210]]);tLink([[660,200],[720,200],[720,135],[790,135]]);tLink([[660,250],[720,250],[720,300],[790,300]]);
-  const r=grp(scene,{kb:'ipfwd',id:'t-r1',tip:'R1'});el('rect',{x:340,y:120,width:320,height:160,rx:14,class:'d-box l1'},r);T2(r,500,150,L('路由器 R1','Router R1'),'d-t','middle');T2(r,500,170,'NetEngine 8000 X8','d-s','middle');
-  [['t-if0','GE1/0/0','10.1.1.1/24',210],['t-if1','GE1/0/1','10.2.2.1/30',232],['t-if2','GE1/0/2','198.51.100.1/30',254]].forEach(([id,n,ip,y])=>{const g=grp(scene,{kb:'ipaddr',id,tip:n+' '+ip});T2(g,370,y,n,'d-m t-sm');T2(g,470,y,ip,'d-m t-sm')});
-  T2(scene,332,202,'GE1/0/0','d-s t-sm','end');T2(scene,668,192,'GE1/0/1','d-s t-sm');T2(scene,668,242,'GE1/0/2','d-s t-sm');
-  tNode('t-pc','ipaddr',150,210,170,62,'PC','10.1.1.10/24 · GW 10.1.1.1');
-  tNode('t-r2','rtable',880,135,180,62,L('邻居路由器 R2','Neighbor R2'),'10.2.2.2 · OSPF');T2(scene,880,187,L('后面是 172.16.0.0/16','172.16.0.0/16 behind it'),'d-s t-sm','middle');
-  tNode('t-isp','rtable',880,300,180,62,L('运营商 ISP','ISP'),'198.51.100.2');T2(scene,880,350,L('通往互联网','to the Internet'),'d-s t-sm','middle');
-  const ip=grp(scene,{kb:'ipaddr',id:'t-ipcalc',tip:'10.1.1.1/24'});el('rect',{x:20,y:0,width:340,height:78,rx:10,class:'d-box l1'},ip);
-  T2(ip,34,22,'10.1.1.1/24 = '+L('网络号 10.1.1 + 主机号 .1','network 10.1.1 + host .1'),'d-m t-sm');T2(ip,34,44,L('掩码 255.255.255.0 → 网段 10.1.1.0','mask 255.255.255.0 → subnet 10.1.1.0'),'d-m t-sm');T2(ip,34,66,L('可用 .1 ~ .254，.255 是广播地址','usable .1 – .254, .255 is broadcast'),'d-m t-sm');later(ip,0,0);
-  const off=L('备用：优先级低，不生效','backup: lower Pre, inactive');
-  tTable('rtable','t-rtab',40,RTY,920,L('路由表 display ip routing-table（节选）','Routing table: display ip routing-table (excerpt)'),[['Destination/Mask',190],['Proto',80],['Pre',60],['Cost',60],['NextHop',150],['Interface',120],['',240]],[
-    {id:'rt1',cells:['10.1.1.0/24','Direct','0','0','10.1.1.1','GE1/0/0',''],hide:'0:2'},
-    {id:'rt2',cells:['10.2.2.0/30','Direct','0','0','10.2.2.1','GE1/0/1',''],hide:'0:3'},
-    {id:'rt3',cells:['198.51.100.0/30','Direct','0','0','198.51.100.1','GE1/0/2',''],hide:'0:3'},
-    {id:'rt4',cells:['172.16.0.0/16','OSPF','10','2','10.2.2.2','GE1/0/1',''],hide:'0:99,1:1'},
-    {id:'rt5',cells:['172.16.0.0/16','Static','60','0','198.51.100.2','GE1/0/2',off],hide:'0:99,1:2',off:true},
-    {id:'rt6',cells:['172.16.1.0/24','OSPF','10','3','10.2.2.2','GE1/0/1',''],hide:'0:99,1:1'},
-    {id:'rt7',cells:['0.0.0.0/0','Static','60','0','198.51.100.2','GE1/0/2',''],hide:'0:99'}]);
-  const rs=grp(scene,{kb:'rselect',id:'t-rsel',tip:L('选路规则','Route selection')});el('rect',{x:640,y:0,width:340,height:78,rx:10,class:'d-box'},rs);
-  T2(rs,654,22,L('① 同一网段：优先级 Pre 小的优先','① Same prefix: lower Pre wins'),'d-s');T2(rs,654,44,L('② Pre 相同：开销 Cost 小的优先','② Same Pre: lower Cost wins'),'d-s');T2(rs,654,66,L('③ 转发时：掩码最长的匹配优先','③ Forwarding: longest mask match wins'),'d-s');
-  tTag(288,236,'TTL 64','ipfwd',2,0,1);tTag(755,322,'TTL 63','ipfwd',2,2);tDrop(500,108,2,4)}
-function topoRouteFlows(){const pc=[[235,210],[340,210]],toR2=[[660,200],[720,200],[720,135],[790,135]],toIsp=[[660,250],[720,250],[720,300],[790,300]];return [
-  {name:L('IP 地址与直连路由','IP addresses and direct routes'),color:DATA,foot:L('直连路由只覆盖自己接口所在的网段；更远的网段要靠静态路由或动态路由协议。','Direct routes only cover the router\'s own interface subnets; farther networks need static routes or a routing protocol.'),steps:[
-    {t:L('给 GE1/0/0 配置 IP 地址 10.1.1.1/24。/24 是掩码长度：前 24 位是网络号，后 8 位是主机号','Configure 10.1.1.1/24 on GE1/0/0. /24 is the mask length: the first 24 bits are the network, the last 8 the host'),hl:['t-if0','t-ipcalc'],pulse:[340,210],dur:2400},
-    {t:L('IP 和掩码 255.255.255.0 按位与，得到网段 10.1.1.0。这个网段可用的主机地址是 10.1.1.1 ~ 10.1.1.254，10.1.1.255 是广播地址','ANDing the IP with mask 255.255.255.0 gives subnet 10.1.1.0. Usable hosts are 10.1.1.1 – 10.1.1.254; 10.1.1.255 is the broadcast address'),hl:['t-ipcalc'],pulse:[190,40],dur:2600},
-    {t:L('接口 Up 又配了 IP，路由器自动生成一条直连路由 10.1.1.0/24（Proto 是 Direct，优先级 0），不用手工配','With the interface up and addressed, the router automatically adds a direct route 10.1.1.0/24 (Proto Direct, preference 0) — nothing to configure'),hl:['rt1'],pulse:[52,rowY(1)],dur:2200},
-    {t:L('GE1/0/1 和 GE1/0/2 也一样生成直连路由。/30 的网段只有 2 个可用地址，正好给两台设备点对点互连','GE1/0/1 and GE1/0/2 get direct routes the same way. A /30 has only 2 usable addresses — just right for a point-to-point link'),hl:['rt2','rt3','t-if1','t-if2'],pulse:[52,rowY(3)],dur:2400},
-    {t:L('PC 10.1.1.10/24 和 GE1/0/0 在同一网段，所以 PC 的默认网关填 10.1.1.1。去其他网段的报文，PC 都先交给网关','PC 10.1.1.10/24 is in the same subnet as GE1/0/0, so its default gateway is 10.1.1.1. Anything for another subnet goes to the gateway first'),hl:['t-pc'],paths:[pc]}]},
-  {name:L('多条路由怎么选：优先级与最长匹配','Choosing among routes: preference and longest match'),color:CTRL,foot:L('同一网段有多条路由时，先比优先级、再比开销，选出的最优路由用来转发；转发时按最长匹配查表。','For one prefix, preference then cost picks the best route for forwarding; forwarding then uses longest match.'),steps:[
-    {t:L('路由有三个来源：直连（接口自动生成）、静态（管理员手工配置）、动态（OSPF、IS-IS、BGP 等协议自动学到）','Routes come from three sources: direct (from interfaces), static (configured by hand) and dynamic (learned by protocols such as OSPF, IS-IS and BGP)'),hl:['t-rtab'],pulse:[500,RTY+20],dur:2600},
-    {t:L('邻居 R2 运行 OSPF，把它后面的 172.16.0.0/16 和 172.16.1.0/24 通告过来，R1 自动学到两条动态路由','Neighbor R2 runs OSPF and advertises 172.16.0.0/16 and 172.16.1.0/24; R1 learns two dynamic routes automatically'),hl:['t-r2','rt4','rt6'],paths:[toR2.slice().reverse()]},
-    {t:L('管理员另外配了一条去 172.16.0.0/16 的静态路由，经运营商走。同一网段有两条路由，先比优先级（Pre），数值小的优先：OSPF 10 小于静态 60，OSPF 路由生效，静态的留作备份','An admin also configured a static route to 172.16.0.0/16 via the ISP. Two routes for one prefix: lower preference (Pre) wins. OSPF 10 beats static 60, so OSPF is used and the static route waits as a backup'),hl:['rt4','rt5','t-rsel'],pulse:[52,rowY(5)],dur:3000},
-    {t:L('PC 发来一个报文，目的地址 172.16.1.5','The PC sends a packet to 172.16.1.5'),hl:['t-pc'],paths:[pc]},
-    {t:L('查表：172.16.0.0/16、172.16.1.0/24 和默认路由 0.0.0.0/0 都包含这个地址。按最长匹配，选掩码最长、最精确的 172.16.1.0/24','Lookup: 172.16.0.0/16, 172.16.1.0/24 and the default route 0.0.0.0/0 all contain this address. Longest match picks the most specific one, 172.16.1.0/24'),hl:['rt6','t-rsel'],pulse:[52,rowY(6)],dur:2800},
-    {t:L('按这条路由，从 GE1/0/1 发给下一跳 10.2.2.2','Following that route, the packet goes out GE1/0/1 to next hop 10.2.2.2'),hl:['t-r2'],paths:[toR2]}]},
-  {name:L('逐包转发：查表、TTL 减 1','Forwarding a packet: lookup and TTL − 1'),color:DATA,foot:L('路由器只看目的 IP 决定下一跳，每台都独立查表，这就是"逐跳转发"。','Each router looks only at the destination IP and decides the next hop on its own — hop-by-hop forwarding.'),steps:[
-    {t:L('PC 访问互联网上的 203.0.113.10，报文进入 R1，IP 头里的 TTL 比如是 64','The PC reaches 203.0.113.10 on the Internet; the packet enters R1 with a TTL of, say, 64'),hl:['t-pc'],paths:[pc]},
-    {t:L('查表：只有默认路由 0.0.0.0/0 能匹配。它匹配所有地址，但掩码最短，是兜底的。下一跳 198.51.100.2，出接口 GE1/0/2','Lookup: only the default route 0.0.0.0/0 matches. It matches everything but has the shortest mask, so it is the fallback. Next hop 198.51.100.2, out GE1/0/2'),hl:['rt7'],pulse:[52,rowY(7)],dur:2600},
-    {t:L('转发前：TTL 减 1 变成 63，重新计算 IP 首部校验和，再换上新的二层头（源 MAC 换成出接口的 MAC）','Before sending: TTL drops to 63, the IP header checksum is recomputed, and a new L2 header is written (source MAC = outgoing interface)'),hl:['t-r1'],pulse:[500,200],dur:2600},
-    {t:L('从 GE1/0/2 发给运营商，由它继续逐跳转发。每经过一台路由器，TTL 都减 1','Out GE1/0/2 to the ISP, which forwards it on hop by hop. Every router on the way decrements TTL'),hl:['t-isp'],paths:[toIsp]},
-    {t:L('如果查不到任何路由（也没有默认路由），路由器会丢弃报文，并给源端回一个 ICMP 消息；TTL 减到 0 的报文也会被丢弃','If no route matches (and there is no default route), the router drops the packet and sends an ICMP message back to the source; packets whose TTL reaches 0 are dropped too'),hl:['t-r1'],pulse:[500,200],dur:2600}]}]}
-
 /* 防火墙：NAT Server */
 function topoNatSrv(){
   [['dmz',20,120,320,180,'DMZ · 50'],['untrust',660,120,320,180,'Untrust · 5']].forEach(([id,x,y,w,h,t])=>{const g=grp(scene,{kb:'zone',id:'z2-'+id,tip:L('安全区域 ','Security zone ')+t});el('rect',{x,y,width:w,height:h,rx:14,class:'d-box zone'},g);T2(g,x+14,y+24,t,'d-t')});
@@ -717,14 +673,16 @@ function topoIpsecFlows(){return [
     {t:L('FW_B 先校验认证数据，一致才解密（不一致就丢弃），去掉外层头，还原出原始报文发给服务器','FW_B checks the integrity data first and decrypts only if it matches (otherwise drops it), strips the outer header, and delivers the original packet to the server'),hl:['t-fwb','t-srvb'],paths:[[[750,300],[810,300]]]}]}]}
 
 const DEMOS={
-  router:[{id:'route',zh:'IP 寻址与路由',en:'IP & routing',kb:'rtable',draw:topoRoute,flows:topoRouteFlows}],
+  router:[{id:'route',zh:'IP 寻址与路由',en:'IP & routing',kb:'rtable',lesson:'route'}],
   switch:[{id:'mac',zh:'MAC 表与 VLAN',en:'MAC table & VLAN',kb:'mactable',draw:topoSwitch,flows:topoSwitchFlows},{id:'trunk',zh:'Trunk 口',en:'Trunk ports',kb:'trunkport',draw:topoTrunk,flows:topoTrunkFlows}],
   fw:[{id:'policy',zh:'安全策略与源 NAT',en:'Policy & source NAT',kb:'zone',draw:topoFw,flows:topoFwFlows},{id:'natsrv',zh:'NAT Server',en:'NAT Server',kb:'natserver',draw:topoNatSrv,flows:topoNatSrvFlows},{id:'ipsec',zh:'IPsec VPN',en:'IPsec VPN',kb:'ipsec',draw:topoIpsec,flows:topoIpsecFlows}]};
 const demos=()=>DEMOS[DEV]||[],demoOf=v=>demos().find(d=>d.id===v.d)||demos()[0];
-function drawTopo(v){demoOf(v).draw()}
-function topoFlows(){return demoOf(view).flows()}
+/* 已迁移到新引擎的演示写成课程数据（demo.lesson），由 Engine 画和播；其余仍用旧播放器，直到迁移完（spec 002 第 6 节） */
+let keepStep=null;
+function drawTopo(v){const d=demoOf(v);if(d.lesson){keepStep=Engine.on()&&Engine.lessonId===d.lesson?[Engine.flow(),Engine.cur()]:null;Engine.mount(d.lesson);Engine.lessonId=d.lesson}else d.draw()}
+function topoFlows(){const d=demoOf(view);return d.lesson?(LESSONS[d.lesson]?.flows||[]).map(f=>({name:L(f.t[0],f.t[1]),color:DATA})):d.flows()}
 const demosEl=document.getElementById('demos');
-function demoBar(){demosEl.innerHTML='';demosEl.hidden=view.k!=='topo';if(view.k!=='topo')return;demos().forEach(d=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('aria-pressed',String(d.id===view.d));b.onclick=()=>{sel=null;go({k:'topo',d:d.id})};demosEl.appendChild(b)})}
+function demoBar(){demosEl.innerHTML='';demosEl.hidden=view.k!=='topo'||demos().length<2;if(demosEl.hidden)return;demos().forEach(d=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('aria-pressed',String(d.id===view.d));b.onclick=()=>{sel=null;go({k:'topo',d:d.id})};demosEl.appendChild(b)})}
 
 /* 其他设备在机框上的报文动画（通用原理示意） */
 function devChassisFlows(){const s=n=>SX(n)+26,Dn=D+6,z=200,BP=40,IN=D-60;
@@ -771,9 +729,9 @@ let vt={k:1,x:0,y:0};const applyVT=()=>vp.setAttribute('transform',`translate(${
 function fitView(){vt={k:1,x:0,y:0};applyVT();const b=scene.getBBox();const r=svg.getBoundingClientRect();if(!r.width||!r.height||!b.width)return;
   /* 给左上角的按钮区和底部字幕留出位置，让图形落在空白区域里 */
   const ov=document.querySelector('.ovl').getBoundingClientRect(),narrow=r.width<600;
-  const top=Math.min(r.height*.45,Math.max(0,ov.bottom-r.top)+14),bot=view.k==='topo'?(narrow?100:130):44,side=narrow?14:58;
-  const aw=r.width-side*2,ah=Math.max(80,r.height-top-bot),k=Math.min(aw/b.width,ah/b.height);
-  const x0=b.x-side/k-(aw/k-b.width)/2,y0=b.y-top/k-(ah/k-b.height)/2;
+  const top=Math.min(r.height*.45,Math.max(0,ov.bottom-r.top)+14),bot=Engine.on()?12:view.k==='topo'?(narrow?100:130):44,side=narrow?14:58,left=narrow?14:Engine.on()?18:side;
+  const aw=r.width-side-left,ah=Math.max(80,r.height-top-bot),k=Math.min(aw/b.width,ah/b.height);
+  const x0=b.x-left/k-(aw/k-b.width)/2,y0=b.y-top/k-(ah/k-b.height)/2;
   svg.setAttribute('viewBox',`${x0} ${y0} ${r.width/k} ${r.height/k}`)}
 function svgPt(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(svg.getScreenCTM().inverse())}
 function zoomAt(f,cx,cy){const p=svgPt(cx,cy);const k=Math.min(8,Math.max(.4,vt.k*f));f=k/vt.k;vt.x=p.x-(p.x-vt.x)*f;vt.y=p.y-(p.y-vt.y)*f;vt.k=k;applyVT()}
@@ -794,7 +752,8 @@ function hoverTip(e){const t=e.target.closest&&e.target.closest('[data-tip]');if
 svg.addEventListener('pointerleave',()=>tip.hidden=true);
 function onPick(e){if(moved>6)return;const hit=document.elementFromPoint(e.clientX,e.clientY);const t=hit&&hit.closest?hit.closest('[data-kb]'):null;
   scene.querySelectorAll('.sel').forEach(n=>n.classList.remove('sel'));
-  if(!t){sel=null;const [k,a]=viewKB(view);showInfo(k,a);return}
+  if(hit&&hit.closest&&hit.closest('.e-pkt')){Cards.ping('card-pkt');return}
+  if(!t){sel=null;if(Engine.on()){Engine.notes();return}const [k,a]=viewKB(view);showInfo(k,a);return}
   if(t.dataset.go){const [kind,a,b]=t.dataset.go.split(':');const parts=t.dataset.go.slice(kind.length+1);sel=null;
     if(kind==='board'){const g=t;const v=P(0,140,0);g.style.transform=`translate(${v[0]}px,${v[1]}px)`;setTimeout(()=>go({k:'board',n:+a}),260);showInfo(t.dataset.kb);return}
     if(kind==='sub'){go({k:'sub',n:+a,p:+b});return}
@@ -804,14 +763,14 @@ document.getElementById('zin').onclick=()=>{const r=svg.getBoundingClientRect();
 document.getElementById('zout').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1/1.3,r.left+r.width/2,r.top+r.height/2)};
 document.getElementById('zfit').onclick=fitView;
 document.getElementById('xray').onclick=e=>{xray=!xray;e.currentTarget.classList.toggle('on',xray);scene.classList.toggle('xray',xray);if(xray)showInfo('backplane')};
-window.addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(fitView,150)});
+window.addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(Engine.on())Engine.redraw();fitView()},150)});
 
 /* ============ 讲解面板 ============ */
 const paneInfo=document.getElementById('pane-info');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let infoKey=null;
 function showInfo(key,arg){infoKey=[key,arg];markSeen(key==='iface'?'physif':key);const k=key==='iface'?ifKB(arg):kbOf(key);if(!k)return;
-  let h=`<div class="eyebrow">${esc(k.tag)}</div><h2>${esc(k.title)}</h2><div class="en">${esc(k.en)}</div><p class="sum">${esc(k.sum)}</p>`;
+  let h=(Engine.on()?`<button class="btn back" id="backstep">${L('← 回到本步讲解','← Back to this step')}</button>`:'')+`<div class="eyebrow">${esc(k.tag)}</div><h2>${esc(k.title)}</h2><div class="en">${esc(k.en)}</div><p class="sum">${esc(k.sum)}</p>`;
   if(k.rows)h+=`<dl class="kv">${k.rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${b}</dd>`).join('')}</dl>`;
   if(k.pts&&k.pts.length)h+=`<h3>${L('要点','Key points')}</h3><ul>${k.pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`;
   if(k.cfg)h+=`<div class="cfgbar"><h3>${L('配置示例','Config example')}</h3>${k.run===false?'':`<button class="btn" id="runcfg">${L('在命令行中运行','Run in CLI')}</button>`}</div><pre class="cfg">${k.cfg.map(esc).join('\n')}</pre>${k.note?`<div class="note">${esc(k.note)}</div>`:''}`;
@@ -821,12 +780,26 @@ function showInfo(key,arg){infoKey=[key,arg];markSeen(key==='iface'?'physif':key
   if(k.src)h+=`<h3>${L('参考资料','Sources')}</h3><ul class="src">${k.src.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(L(t,SRC_EN[t]||t))}</a></li>`).join('')}</ul>`;
   h+=`<p class="disclaimer">${L('个人学习项目，非华为官方内容。参数参考华为公开资料；标注「通用原理示意」的部分讲的是行业通用原理，不代表某款设备的具体实现。','A personal learning project, not official Huawei content. Figures follow Huawei public documents; parts marked "generic principle" describe common industry principles, not how any specific device implements them.')}</p>`;
   paneInfo.innerHTML=h;
-  const rb=document.getElementById('runcfg');if(rb)rb.onclick=()=>{setTab('cli');runLines(k.cfg)};
+  const rb=document.getElementById('runcfg');if(rb)rb.onclick=()=>{Cards.cli(true);runLines(k.cfg)};
   paneInfo.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>showInfo(b.dataset.k));
+  const bk=document.getElementById('backstep');if(bk)bk.onclick=()=>Engine.notes();
 }
-function setTab(t){document.getElementById('tab-info').classList.toggle('on',t==='info');document.getElementById('tab-cli').classList.toggle('on',t==='cli');
-  document.getElementById('pane-info').hidden=t!=='info';document.getElementById('pane-cli').hidden=t!=='cli';if(t==='cli'&&matchMedia('(min-width:861px)').matches)cmd.focus()}
-document.getElementById('tab-info').onclick=()=>setTab('info');document.getElementById('tab-cli').onclick=()=>setTab('cli');
+/* ============ 舞台卡片（spec 002）：讲解 / 报文 / 命令行，可收起；全部在舞台上，没有右侧面板 ============ */
+const appEl=document.getElementById('app');
+const Cards={
+  fold(card,on){card.classList.toggle('folded',on);card.querySelector('.fold').setAttribute('aria-expanded',String(!on));card.querySelector('.fold').textContent=on?'▸':'▾';
+    store.set('dc-fold-'+card.id,on?'1':'0');Cards.rows()},
+  /* 右侧卡片都收起（或关掉）时，宽屏上右栏让出来给舞台；展开任何一张再缩回（spec 002 5.4） */
+  rows(){const vis=[...document.querySelectorAll('#cards>.card')].filter(c=>!c.hidden);const min=vis.length>0&&vis.every(c=>c.classList.contains('folded'));
+    if(appEl.classList.contains('cards-min')!==min){appEl.classList.toggle('cards-min',min);clearTimeout(Cards._t);Cards._t=setTimeout(()=>window.dispatchEvent(new Event('resize')),320)}},
+  cli(on){const c=document.getElementById('card-cli');c.hidden=!on;document.getElementById('clibtn').setAttribute('aria-pressed',String(on));document.getElementById('clibtn').classList.toggle('on',on);store.set('dc-cli',on?'1':'0');
+    c.classList.remove('folded');Cards.rows();if(on&&Engine.on())Engine.cliAuto()},
+  title(){document.getElementById('ct-info').textContent=Engine.on()?L('讲解与表项','Notes & tables'):L('讲解','Explain');
+    document.getElementById('ct-pkt').textContent=L('报文','Packet');document.getElementById('ct-cli').textContent=L('命令行','CLI');document.getElementById('cs-cli').textContent=L('教学模拟','Teaching simulation');
+    document.getElementById('lcli-note').textContent=L('命令风格参考华为配置指南，输出为节选、教学模拟。命令行跟着当前步骤的路由器走；黄色按钮是这一步推荐的命令。','Commands follow the Huawei configuration guide style; output is an excerpt and a teaching simulation. The CLI follows the router of the current step; the highlighted button is the command suggested for this step.');
+    Cards.rows()},
+  ping(id){const c=document.getElementById(id);if(c.classList.contains('folded'))Cards.fold(c,false);c.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});c.classList.remove('ping');void c.offsetWidth;c.classList.add('ping')}};
+document.getElementById('clibtn').onclick=()=>{const on=document.getElementById('card-cli').hidden;Cards.cli(on);if(on&&matchMedia('(min-width:861px)').matches)(Engine.on()?document.getElementById('lcmd'):cmd).focus()};
 
 /* ============ 动画：报文流 ============ */
 const DATA='var(--accent)',CTRL='var(--ctrl)';
@@ -861,7 +834,7 @@ function boardFlows(n){if(slotOf(n).type!=='LPU')return[];const Y=412;
     {t:L('之后 NP 转发每个报文时直接查这些表项','From now on the NP looks these entries up for every packet'),hl:['c:np'],paths:[[[475,160,14],[270,120,30]]]}]}]}
 function currentFlows(){return view.k==='topo'?topoFlows():view.k==='chassis'?(DEV==='router'?chassisFlows():devChassisFlows()):view.k==='board'&&DEV==='router'?boardFlows(view.n):[]}
 const flowsEl=document.getElementById('flows'),cap=document.getElementById('caption');
-function flowButtons(){flowsEl.innerHTML='';currentFlows().forEach((f,i)=>{const b=document.createElement('button');b.innerHTML=`<span class="dot" style="background:${f.color}"></span>▶ ${esc(f.name)}`;b.onclick=()=>playFlow(i,0);flowsEl.appendChild(b)})}
+function flowButtons(){flowsEl.innerHTML='';currentFlows().forEach((f,i)=>{const b=document.createElement('button');b.innerHTML=`<span class="num" style="--fc:${f.color}">${i+1}</span>${esc(f.name)}`;b.onclick=()=>Engine.on()?Engine.start(i):playFlow(i,0);flowsEl.appendChild(b)})}
 let A=null;const PJ=a=>a.length===2?a:P(...a);
 function stopFlow(){if(A){cancelAnimationFrame(A.raf);clearTimeout(A.to)}A=null;fx.innerHTML='';cap.hidden=true;scene.querySelectorAll('.flash').forEach(n=>n.classList.remove('flash'));flowsEl.querySelectorAll('button').forEach(b=>b.classList.remove('playing'));
   scene.querySelectorAll('.later.on').forEach(n=>n.classList.remove('on'));scene.querySelectorAll('.hid').forEach(n=>n.classList.remove('hid'));
@@ -991,8 +964,13 @@ function updXP(pop){const n=[...seen].filter(k=>KB[k]).length,t=Object.keys(KB).
   if(pop){const x=document.getElementById('xp');x.classList.remove('pop');void x.offsetWidth;x.classList.add('pop')}}
 /* ============ 设备切换 ============ */
 const devbarEl=document.getElementById('devbar');
-function devBar(){devbarEl.innerHTML='';Object.entries(DEVS).forEach(([id,d])=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('aria-pressed',String(id===DEV));b.onclick=()=>setDev(id);devbarEl.appendChild(b)});
-  if(demos().length){const b=document.createElement('button');b.className='how';b.textContent='▶ '+L('原理演示','How it works');b.setAttribute('aria-pressed',String(view.k==='topo'));b.onclick=()=>{sel=null;go({k:'topo'})};devbarEl.appendChild(b)}}
+/* 导航三层（spec 002 5.2）：设备标签页 → 结构 | 原理 → 面包屑或流程编号 */
+function devBar(){devbarEl.innerHTML='';const tabs=document.createElement('div');tabs.className='devtabs';tabs.setAttribute('role','tablist');
+  Object.entries(DEVS).forEach(([id,d])=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===DEV));b.onclick=()=>setDev(id);tabs.appendChild(b)});
+  devbarEl.appendChild(tabs);
+  if(demos().length){const seg=document.createElement('div');seg.className='seg';seg.setAttribute('role','group');seg.setAttribute('aria-label',L('模式','Mode'));
+    [[L('结构','Structure'),view.k!=='topo',{k:'chassis'}],[L('原理','How it works'),view.k==='topo',{k:'topo'}]].forEach(([t,on,v])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',String(on));b.onclick=()=>{if(!on){sel=null;go(v)}};seg.appendChild(b)});
+    devbarEl.appendChild(seg)}}
 function setDev(id){if(!DEVS[id])return;DEV=id;store.set('dc-dev',id);sel=null;go({k:'chassis'})}
 
 /* ============ 语言切换 ============ */
@@ -1004,16 +982,22 @@ const STATIC_TXT=[ // [选择器, 属性, 中文, English]
   ['#skins','aria-label','页面风格','Page style'],
   ['#zin','title','放大','Zoom in'],['#zin','aria-label','放大','Zoom in'],['#zout','title','缩小','Zoom out'],['#zout','aria-label','缩小','Zoom out'],
   ['#zfit','title','重置视角','Reset view'],['#zfit','aria-label','重置视角','Reset view'],['#xray','title','透视机框','X-ray chassis'],['#xray','aria-label','透视机框','X-ray chassis'],
-  ['#devbar','aria-label','设备','Devices'],['#demos','aria-label','演示','Demos'],['#svg','aria-label','设备视图','Device view'],['#tab-info','textContent','讲解','Explain'],['#tab-cli','textContent','命令行实验','CLI Lab'],
-  ['#pane-cli > .note','innerHTML',document.querySelector('#pane-cli > .note').innerHTML,'<b>Teaching simulation</b>: commands follow the Huawei configuration guide. Config commands first change the "candidate configuration" (the prompt shows <code>*</code>); only after <code>commit</code> do they take effect and show on the device at left. For example, <code>shutdown</code> an interface, then <code>commit</code>, and its port LED goes dark.'],
+  ['#devbar','aria-label','设备','Devices'],['#demos','aria-label','演示','Demos'],['#svg','aria-label','设备视图','Device view'],['#clibtn','title','命令行','CLI'],['#cliclose','title','关闭命令行','Close CLI'],['#cliclose','aria-label','关闭命令行','Close CLI'],['#clibtn','aria-label','命令行','CLI'],['#sprev','textContent','‹ 上一步','‹ Back'],['#sreplay','title','重播这一步','Replay this step'],['#sreplay','aria-label','重播这一步','Replay this step'],['#slist','title','步骤列表','All steps'],['#slist','aria-label','步骤列表','All steps'],['#lcmd','placeholder','输入命令，? 查看帮助','Type a command, ? for help'],['#lcmd','aria-label','命令输入','Command input'],['#lclidev','aria-label','设备','Device'],
+  ['#cli-main > .note','innerHTML',document.querySelector('#cli-main > .note').innerHTML,'<b>Teaching simulation</b>: commands follow the Huawei configuration guide. Config commands first change the "candidate configuration" (the prompt shows <code>*</code>); only after <code>commit</code> do they take effect and show on the device at left. For example, <code>shutdown</code> an interface, then <code>commit</code>, and its port LED goes dark.'],
   ['#cmd','aria-label','命令输入','Command input'],['#cmd','placeholder','输入命令，? 查看帮助','Type a command, ? for help']];
 const langBtn=document.getElementById('langbtn');
 function applyStatic(){document.documentElement.lang=L('zh-CN','en');document.title=L('数通设备实验室','DataCom Lab');
   STATIC_TXT.forEach(([sel,prop,zh,en])=>{const e=document.querySelector(sel);if(!e)return;const v=L(zh,en);if(prop==='textContent'||prop==='innerHTML')e[prop]=v;else e.setAttribute(prop,v)});
   langBtn.textContent=L('EN','中文');langBtn.title=L('Switch to English','切换到中文');langBtn.setAttribute('aria-label',langBtn.title)}
 function setLang(l){LANG=l==='en'?'en':'zh';store.set('dc-lang',LANG);applyStatic();buildSkinMenu();setSkin(document.documentElement.dataset.skin);
-  const keepVT={...vt};render(view,{fit:false,animate:false});vt=keepVT;applyVT();if(infoKey)showInfo(infoKey[0],infoKey[1]);welcome()}
+  Engine.lang();Cards.title();const keepVT={...vt};render(view,{fit:false,animate:false});vt=keepVT;applyVT();if(infoKey&&!Engine.on())showInfo(infoKey[0],infoKey[1]);welcome()}
 langBtn.onclick=e=>{e.stopPropagation();setLang(LANG==='en'?'zh':'en')};
+/* 启动放在 DOMContentLoaded：课程数据文件在 app.js 之后加载（ADR 0004） */
+document.addEventListener('DOMContentLoaded',()=>{
 applyStatic();
+document.getElementById('cliclose').onclick=()=>Cards.cli(false);
+document.querySelectorAll('#cards>.card').forEach(c=>{if(!c.querySelector('.fold'))return;c.querySelector('.card-h').addEventListener('click',e=>{if(c.classList.contains('folded')&&!e.target.closest('button'))Cards.fold(c,false)});c.querySelector('.fold').onclick=()=>Cards.fold(c,!c.classList.contains('folded'));if(store.get('dc-fold-'+c.id)==='1')Cards.fold(c,true)});
+Cards.title();
 setSkin(store.get('dc-skin')||'notebook');
-render({k:'chassis'},{animate:false});showInfo(dv().kb);
+if(store.get('dc-cli')==='1')Cards.cli(true);
+render({k:'chassis'},{animate:false});showInfo(dv().kb);});
