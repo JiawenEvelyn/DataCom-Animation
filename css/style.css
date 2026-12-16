@@ -487,7 +487,7 @@ pre.cfg .c{color:#7f939d}
 }
 
 /* ============ 舞台卡片与学习引擎（spec 001、spec 002） ============ */
-:root{--l-eth:var(--accent);--l-ip:var(--ctrl);--l-tcp:var(--ok);--l-data:var(--muted);--l-tag:var(--hl)}
+:root{--l-eth:var(--accent);--l-ip:var(--ctrl);--l-tcp:var(--ok);--l-data:var(--muted);--l-tag:var(--hl);--l-int:var(--bad);--l-cell:color-mix(in srgb,var(--fg) 55%,var(--bad))}
 .stage{grid-area:stage;min-height:0}
 .cards{grid-area:cards;display:flex;gap:10px;padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));min-height:0}
 .card{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px var(--shadow)}
@@ -707,3 +707,8 @@ pre.cfg .c{color:#7f939d}
   .app.cards-min .card-h{padding:4px 6px 4px 14px;cursor:pointer}
 }
 @media (prefers-reduced-motion: reduce){.app{transition:none}}
+
+/* 外部场景（机框、单板）上的报文与轨迹：线宽按屏幕像素，不随缩放变（spec 002 第 2 批） */
+.e-ext .e-trail,.e-ext .e-route,.e-ext .e-flow{vector-effect:non-scaling-stroke;fill:none}
+.e-ext .e-trail{stroke-width:7}
+.e-dot{fill:var(--hl);stroke:var(--surface);stroke-width:1.5}

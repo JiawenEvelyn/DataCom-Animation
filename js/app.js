@@ -318,11 +318,14 @@ let view={k:'chassis'},sel=null,xray=false;
 
 let RT=0;
 function render(v,{fit=true,animate=true}={}){
+  /* 同一个视图重画（切语言、命令行 commit）时，正在播放的机框、单板流程保持在原来的步骤 */
+  const kx=Engine.on()&&Engine.ext()&&view.k===v.k&&view.n===v.n?{f:Engine.flow(),c:Engine.cur()}:null;
   stopFlow();if(v.k==='topo'){if(!demos().length)v={k:'chassis'};else if(!demos().some(d=>d.id===v.d))v={k:'topo',d:demos()[0].id}}const tok=++RT;
   const doit=()=>{if(tok!==RT)return;view=v;scene.innerHTML='';fx.innerHTML='';if(!(v.k==='topo'&&demoOf(v).lesson)){Engine.unmount();Engine.lessonId=null}scene.classList.toggle('xray',xray&&v.k==='chassis');
     ({chassis:drawChassis,board:drawBoard,sub:drawSub,port:drawPort,topo:drawTopo})[v.k](v);
     drawCallouts(v);crumbs();flowButtons();if(fit)fitView();
     if(Engine.on()){Engine.start(keepStep?keepStep[0]:0);if(keepStep)Engine.jump(keepStep[1]);keepStep=null}
+    else if(kx&&extLesson()){startFlow(kx.f);Engine.jump(kx.c)}
     document.getElementById('hint').textContent=(LANG==='en'?{chassis:'Scroll or pinch to zoom · drag to pan · click a board, subcard or port to dive in',board:'The board is laid flat so you can see inside · click a chip to learn about it, click a subcard to go deeper',sub:'Click a port to see its interface · yellow is fiber, white is the optical module',port:'Click any block to learn about it · change the interface in the CLI and this view follows after commit',topo:'Press an animation button at top left · click any box to learn about it'}:{chassis:'滚轮或双指缩放 · 拖动平移 · 点击单板、子卡或端口深入查看',board:'单板平放展示，方便观察内部 · 点击芯片看讲解，点击子卡继续深入',sub:'点击端口查看接口 · 黄色的是光纤，白色的是光模块',port:'点击各个方块查看讲解 · 在命令行实验里修改接口，commit 后这里会同步变化',topo:'点左上角的动画按钮播放 · 点击任意方块查看讲解'})[v.k];
     document.getElementById('xray').hidden=v.k!=='chassis';
     if(sel){const e=scene.querySelector(`[data-id="${CSS.escape(sel)}"]`);if(e)e.classList.add('sel')}
@@ -725,7 +728,7 @@ function drawCallouts(v){const bs=v.k==='board'&&slotOf(v.n);const key=v.k==='ch
       if(i.en){const e2=el('text',{x:side==='L'?x0-6:x0+6,y:y+21,class:'co-e','text-anchor':side==='L'?'end':'start'},c);e2.textContent=i.en}})})}
 
 /* ============ 适配视图 / 缩放平移 ============ */
-let vt={k:1,x:0,y:0};const applyVT=()=>vp.setAttribute('transform',`translate(${vt.x},${vt.y}) scale(${vt.k})`);
+let vt={k:1,x:0,y:0};const applyVT=()=>{vp.setAttribute('transform',`translate(${vt.x},${vt.y}) scale(${vt.k})`);if(Engine.ext())Engine.rescale()};
 function fitView(){vt={k:1,x:0,y:0};applyVT();const b=scene.getBBox();const r=svg.getBoundingClientRect();if(!r.width||!r.height||!b.width)return;
   /* 给左上角的按钮区和底部字幕留出位置，让图形落在空白区域里 */
   const ov=document.querySelector('.ovl').getBoundingClientRect(),narrow=r.width<600;
@@ -832,9 +835,16 @@ function boardFlows(n){if(slotOf(n).type!=='LPU')return[];const Y=412;
     {t:L('接口板 CPU 收到表项','The line card CPU receives the entries'),hl:['c:lcpu'],paths:[[[470,20,48],[475,90,16]]]},
     {t:L('CPU 把表项写进 TCAM 表项存储','The CPU writes them into the TCAM'),hl:['c:tcam'],paths:[[[475,90,16],[475,160,14]]]},
     {t:L('之后 NP 转发每个报文时直接查这些表项','From now on the NP looks these entries up for every packet'),hl:['c:np'],paths:[[[475,160,14],[270,120,30]]]}]}]}
-function currentFlows(){return view.k==='topo'?topoFlows():view.k==='chassis'?(DEV==='router'?chassisFlows():devChassisFlows()):view.k==='board'&&DEV==='router'?boardFlows(view.n):[]}
+/* 路由器「结构」模式的流程已迁移到新引擎（spec 002 第 2 批）：机框 → rchassis，接口板 → rboard(槽位号) */
+function extLesson(){if(DEV!=='router')return null;if(view.k==='chassis')return ['rchassis'];if(view.k==='board'&&slotOf(view.n)?.type==='LPU')return ['rboard',view.n];return null}
+function extFlows(x){const D0=LESSONS[x[0]];const LL=typeof D0==='function'?D0(x[1]):D0;return LL?LL.flows.map((f,i)=>({name:L(f.t[0],f.t[1]),color:i?CTRL:DATA})):[]}
+function startFlow(i){if(Engine.on()){Engine.start(i);return}const x=extLesson();if(!x){playFlow(i,0);return}
+  stopFlow();if(view.k==='chassis')scene.classList.add('xray');Engine.mount(x[0],i,x[1]);Engine.lessonId=x[0];Engine.arg=x[1];Engine.start(i);Cards.title();Cards.rows();
+  requestAnimationFrame(()=>{fitView();Engine.redraw()})}
+Engine.onClose=()=>{const v=view;Engine.unmount();Engine.lessonId=null;go(v)};
+function currentFlows(){const x=extLesson();if(x)return extFlows(x);return view.k==='topo'?topoFlows():view.k==='chassis'?(DEV==='router'?chassisFlows():devChassisFlows()):view.k==='board'&&DEV==='router'?boardFlows(view.n):[]}
 const flowsEl=document.getElementById('flows'),cap=document.getElementById('caption');
-function flowButtons(){flowsEl.innerHTML='';currentFlows().forEach((f,i)=>{const b=document.createElement('button');b.innerHTML=`<span class="num" style="--fc:${f.color}">${i+1}</span>${esc(f.name)}`;b.onclick=()=>Engine.on()?Engine.start(i):playFlow(i,0);flowsEl.appendChild(b)})}
+function flowButtons(){flowsEl.innerHTML='';currentFlows().forEach((f,i)=>{const b=document.createElement('button');b.innerHTML=`<span class="num" style="--fc:${f.color}">${i+1}</span>${esc(f.name)}`;b.onclick=()=>startFlow(i);flowsEl.appendChild(b)})}
 let A=null;const PJ=a=>a.length===2?a:P(...a);
 function stopFlow(){if(A){cancelAnimationFrame(A.raf);clearTimeout(A.to)}A=null;fx.innerHTML='';cap.hidden=true;scene.querySelectorAll('.flash').forEach(n=>n.classList.remove('flash'));flowsEl.querySelectorAll('button').forEach(b=>b.classList.remove('playing'));
   scene.querySelectorAll('.later.on').forEach(n=>n.classList.remove('on'));scene.querySelectorAll('.hid').forEach(n=>n.classList.remove('hid'));
@@ -982,7 +992,7 @@ const STATIC_TXT=[ // [选择器, 属性, 中文, English]
   ['#skins','aria-label','页面风格','Page style'],
   ['#zin','title','放大','Zoom in'],['#zin','aria-label','放大','Zoom in'],['#zout','title','缩小','Zoom out'],['#zout','aria-label','缩小','Zoom out'],
   ['#zfit','title','重置视角','Reset view'],['#zfit','aria-label','重置视角','Reset view'],['#xray','title','透视机框','X-ray chassis'],['#xray','aria-label','透视机框','X-ray chassis'],
-  ['#devbar','aria-label','设备','Devices'],['#demos','aria-label','演示','Demos'],['#svg','aria-label','设备视图','Device view'],['#clibtn','title','命令行','CLI'],['#cliclose','title','关闭命令行','Close CLI'],['#cliclose','aria-label','关闭命令行','Close CLI'],['#clibtn','aria-label','命令行','CLI'],['#sprev','textContent','‹ 上一步','‹ Back'],['#sreplay','title','重播这一步','Replay this step'],['#sreplay','aria-label','重播这一步','Replay this step'],['#slist','title','步骤列表','All steps'],['#slist','aria-label','步骤列表','All steps'],['#lcmd','placeholder','输入命令，? 查看帮助','Type a command, ? for help'],['#lcmd','aria-label','命令输入','Command input'],['#lclidev','aria-label','设备','Device'],
+  ['#devbar','aria-label','设备','Devices'],['#demos','aria-label','演示','Demos'],['#svg','aria-label','设备视图','Device view'],['#clibtn','title','命令行','CLI'],['#cliclose','title','关闭命令行','Close CLI'],['#sclose','textContent','✕ 结束演示','✕ End demo'],['#cliclose','aria-label','关闭命令行','Close CLI'],['#clibtn','aria-label','命令行','CLI'],['#sprev','textContent','‹ 上一步','‹ Back'],['#sreplay','title','重播这一步','Replay this step'],['#sreplay','aria-label','重播这一步','Replay this step'],['#slist','title','步骤列表','All steps'],['#slist','aria-label','步骤列表','All steps'],['#lcmd','placeholder','输入命令，? 查看帮助','Type a command, ? for help'],['#lcmd','aria-label','命令输入','Command input'],['#lclidev','aria-label','设备','Device'],
   ['#cli-main > .note','innerHTML',document.querySelector('#cli-main > .note').innerHTML,'<b>Teaching simulation</b>: commands follow the Huawei configuration guide. Config commands first change the "candidate configuration" (the prompt shows <code>*</code>); only after <code>commit</code> do they take effect and show on the device at left. For example, <code>shutdown</code> an interface, then <code>commit</code>, and its port LED goes dark.'],
   ['#cmd','aria-label','命令输入','Command input'],['#cmd','placeholder','输入命令，? 查看帮助','Type a command, ? for help']];
 const langBtn=document.getElementById('langbtn');
