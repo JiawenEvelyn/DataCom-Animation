@@ -17,7 +17,6 @@
 ```bash
 node tests/smoke.js            # 全量：3 台设备 × 8 风格 × 中英文 × 1400/390 宽度
 node tests/smoke.js --quick    # 快速：只跑默认风格
-node tests/proto-m1.js         # M1 原型：8 风格 × 中英文 × 两种宽度；--quick 只跑默认风格
 ```
 
 依赖：Playwright（开发环境已预装，`require('playwright')` 可用）。页面本身不依赖它。

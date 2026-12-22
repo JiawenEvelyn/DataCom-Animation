@@ -1,5 +1,5 @@
 // 冒烟测试：遍历所有设备、视图、演示的每一步，检查控制台报错、横向滚动、英文模式漏翻；
-// 新引擎的课程还检查顺序播放与跳步、上一步的一致性。
+// 并检查新引擎课程的顺序播放与跳步、上一步的一致性。
 // 用法：node tests/smoke.js [--quick] [--file path/to/page.html]
 //   --quick  只跑默认风格
 //   --file   测试指定页面（默认仓库根目录的 index.html）
@@ -19,23 +19,13 @@ const CJK = /[一-龥]/;
 const CJK_OK = '#out,.en,#langbtn,.brand,header,.note';
 
 async function stepAll(p, wait) {
-  // 新引擎（课程数据）和旧播放器都遍历：每个流程的每一步
+  // 所有演示都是课程数据，由新引擎播放：遍历每个流程的每一步
   await p.evaluate(() => { if (!Engine.on() && extLesson()) startFlow(0); });
-  if (await p.evaluate(() => Engine.on())) {
-    const nf = await p.evaluate(() => Engine.flows().length);
-    for (let f = 0; f < nf; f++) {
-      const n = await p.evaluate(f => { Engine.start(f); return Engine.flows()[f].steps.length; }, f);
-      for (let s = 0; s < n; s++) { await p.evaluate(s => Engine.jump(s), s); await p.waitForTimeout(wait); }
-    }
-    return;
-  }
-  const nf = await p.evaluate(() => currentFlows().length);
+  if (!(await p.evaluate(() => Engine.on()))) return;
+  const nf = await p.evaluate(() => Engine.flows().length);
   for (let f = 0; f < nf; f++) {
-    const n = await p.evaluate(f => currentFlows()[f].steps.length, f);
-    for (let s = 0; s < n; s++) {
-      await p.evaluate(([f, s]) => { if (!A || A.fi !== f) playFlow(f, 0); jump(s); }, [f, s]);
-      await p.waitForTimeout(wait);
-    }
+    const n = await p.evaluate(f => { Engine.start(f); return Engine.flows()[f].steps.length; }, f);
+    for (let s = 0; s < n; s++) { await p.evaluate(s => Engine.jump(s), s); await p.waitForTimeout(wait); }
   }
 }
 
