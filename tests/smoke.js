@@ -20,6 +20,7 @@ const CJK_OK = '#out,.en,#langbtn,.brand,header,.note';
 
 async function stepAll(p, wait) {
   // 新引擎（课程数据）和旧播放器都遍历：每个流程的每一步
+  await p.evaluate(() => { if (!Engine.on() && extLesson()) startFlow(0); });
   if (await p.evaluate(() => Engine.on())) {
     const nf = await p.evaluate(() => Engine.flows().length);
     for (let f = 0; f < nf; f++) {
@@ -112,8 +113,9 @@ function cjkLeft(p) {
         }
         for (const v of [{ k: 'chassis' }, { k: 'board', n: 1 }]) {
           await p.evaluate(v => go(v), v);
-          await p.waitForTimeout(200);
+          await p.waitForTimeout(300);  // 切视图有 200ms 淡出，等画完再播
           await stepAll(p, 20);
+          if (s === allSkins[0] && await p.evaluate(() => Engine.on())) (await checkLesson(p)).forEach(x => engineBad.push(`${lang} ${vp.width} ${d}/${v.k}: ${x}`));
         }
         for (const id of dms) {
           await p.evaluate(id => go({ k: 'topo', d: id }), id);

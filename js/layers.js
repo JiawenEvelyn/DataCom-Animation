@@ -13,6 +13,11 @@ const LAYERS={
     f:{sport:['源端口','Source port'],dport:['目的端口','Destination port'],flags:['标志','Flags']}},
   udp:{zh:'UDP 头',en:'UDP header',short:'UDP',c:'--l-tcp',src:'RFC 768',
     f:{sport:['源端口','Source port'],dport:['目的端口','Destination port']}},
+  /* 设备内部的示意层（spec 002 第 4.3 节）：写通用原理，不代表某款设备的实现 */
+  ihdr:{zh:'内部报文头（示意）',en:'Internal header (illustrative)',short:'INT',c:'--l-int',src:'',
+    f:{inif:['入接口','Ingress interface'],outif:['出接口','Egress interface'],dslot:['目的槽位','Destination slot'],prio:['内部优先级','Internal priority']}},
+  cell:{zh:'信元头（示意）',en:'Cell header (illustrative)',short:'CELL',c:'--l-cell',src:'',
+    f:{dslot:['目的槽位','Destination slot'],seq:['序号','Sequence']}},
   data:{zh:'数据',en:'Payload',short:'DATA',c:'--l-data',src:'',
     f:{body:['内容','Content']}}
 };
