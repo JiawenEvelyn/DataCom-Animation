@@ -32,19 +32,22 @@ const devEl=d=>$('scene').querySelector(`[data-id="${CSS.escape(d)}"]`);
 function baseTables(){const t={};for(const d in LS.tables||{}){t[d]={};for(const k in LS.tables[d]){const b=LS.tables[d][k];t[d][k]={rows:b.rows.map(r=>({...clone(r)}))}}}return t}
 function tbl(st,key){const [d,k]=key.split('.');return st.tables[d]&&st.tables[d][k]}
 function applyOp(st,op,info,i){
-  if(op.add){const [k,f]=op.add;const ly={k,f:clone(f)};st.pkt.unshift(ly);
+  if(op.add){const [k,f]=op.add;const ly={k,f:clone(f)};st.pkt.unshift(ly);st.drop=null;
     if(info){info.add.add(k);const prev=st.lastDel[k];if(prev)for(const fk in ly.f)if(val(prev.f[fk])!==val(ly.f[fk]))info.chg[k+'.'+fk]=prev.f[fk]}}
+  else if(op.ins){const [k,f,after]=op.ins;const ly={k,f:clone(f)};st.pkt.splice(st.pkt.findIndex(l=>l.k===after)+1,0,ly);st.drop=null;if(info)info.add.add(k)}  // 插在某层后面（例如 802.1Q 标签插在以太网头里）
   else if(op.del){const j=st.pkt.findIndex(l=>l.k===op.del);if(j>=0){const [ly]=st.pkt.splice(j,1);st.lastDel[ly.k]=ly;if(info)info.del.push(ly)}}
   else if(op.set){const [path,v]=op.set;const [k,fk]=path.split('.');const ly=st.pkt.find(l=>l.k===k);if(ly){if(info&&!(path in info.chg))info.chg[path]=ly.f[fk];ly.f[fk]=clone(v)}}
-  else if(op.move){st.at=op.move[1];st.trail.push({a:op.move[0],b:op.move[1],i})}
-  else if(op.at){st.at=op.at}
+  else if(op.move){st.at=op.move[1];st.drop=null;st.trail.push({a:op.move[0],b:op.move[1],i})}
+  else if(op.moves){op.moves.forEach(m=>st.trail.push({a:m[0],b:m[1],i}));st.at=op.moves[op.moves.length-1][1];st.drop=null}  // 同时走几条链路（泛洪、双向协商）
+  else if(op.drop){st.pkt.forEach(l=>{st.lastDel[l.k]=l;if(info)info.del.push({...l,drop:true})});st.pkt=[];st.drop=st.at}  // 报文被丢弃：所有层清空，原地留一个 ✕
+  else if(op.at){st.at=op.at;st.drop=null}
   else if(op.clear){st.pkt=[];st.lastDel={}}
   else if(op.row){const [key,act,arg]=op.row;const t=tbl(st,key);if(!t)return;
     if(act==='del'){const r=t.rows.find(r=>r.id===arg);if(r){r.delAt=i;if(info)info.rowDel.add(key+'#'+arg)}}
     else if(act==='add'){const id=typeof arg==='object'?arg.id:arg;const r=t.rows.find(r=>r.id===id);
       if(r){delete r.delAt}else if(typeof arg==='object')t.rows.push(clone(arg));if(info)info.rowAdd.add(key+'#'+id)}}
   else if(op.cell){const [key,id,col,v]=op.cell;const r=(tbl(st,key)||{rows:[]}).rows.find(r=>r.id===id);if(r){if(info)info.cell[key+'#'+id+'#'+col]=r.c[col];r.c[col]=v}}}
-function stateAt(n){const F=LS.flows[fi];const st={pkt:[],at:F.start||null,lastDel:{},trail:[],tables:baseTables()};
+function stateAt(n){const F=LS.flows[fi];const st={pkt:[],at:F.start||null,drop:null,lastDel:{},trail:[],tables:baseTables()};
   (F.init||[]).forEach(op=>applyOp(st,op,null,-1));
   let info=null;for(let i=0;i<=n;i++){info={chg:{},add:new Set(),del:[],rowAdd:new Set(),rowDel:new Set(),cell:{}};F.steps[i].ops.forEach(op=>applyOp(st,op,info,i))}
   info.del=info.del.filter(d=>!st.pkt.some(l=>l.k===d.k));return {st,info}}
@@ -55,31 +58,39 @@ const node=id=>LS.scene.nodes.find(n=>n.id===id);
 const npos=id=>{const n=node(id);return vert?[n.vx??120,n.vy??n.y]:[n.x,n.y]};
 const nsize=id=>{const n=node(id);return vert?[n.vw||n.w||BW,BH]:[n.w||BW,BH]};
 const segW=()=>vert?44:58;
-const ppos=id=>{const [x,y]=npos(id);const [w]=nsize(id);return vert?[x+w/2+105,y-SH/2]:[x,y-BH/2-SH-26]};
+const below=id=>node(id)&&node(id).pk==='b';  // 节点的 pk:'b'：报文块画在节点下方（上方有链路时用）
+const ppos=id=>{const [x,y]=npos(id);const [w]=nsize(id);return below(id)?[x,y+BH/2+26]:vert?[x+w/2+105,y-SH/2]:[x,y-BH/2-SH-26]};
 function drawScene(scene){if(EXT){const fx=$('fx');fx.querySelectorAll('.e-ext').forEach(e=>e.remove());fx.insertBefore(mk('g',{class:'e-trails e-ext'}),fx.firstChild);mk('g',{class:'e-looks e-ext'},fx);return}
   scene.innerHTML='';vert=$('svg').clientWidth>0&&$('svg').clientWidth<600;
-  LS.scene.links.forEach((l,i)=>{if(vert&&l.vlab===false){const [ax,ay]=npos(l.a),[bx,by]=npos(l.b),[aw]=nsize(l.a),[bw]=nsize(l.b);mk('line',{x1:ax+aw/2,y1:ay,x2:bx-bw/2,y2:by,class:'e-lnk','data-l':i},scene);return}
+  /* 区域（安全区域、站点）：虚线框 + 名字，画在最底层。a.v = 手机竖排时的 [x,y,w,h] */
+  const AR=(LS.scene.areas||[]).map(a=>{const [x,y,w,h]=vert&&a.v?a.v:[a.x,a.y,a.w,a.h];const g=mk('g',{class:'e-area pick','data-kb':a.kb,'data-tip':T(a.t)},scene);
+    mk('rect',{x,y,width:w,height:h,rx:14,class:'d-box zone'},g);mk('text',{x:x+12,y:y+22,class:'d-t'},g,T(a.t));return [x,y,x+w,y+h]});
+  LS.scene.links.forEach((l,i)=>{const lc='e-lnk'+(l.cls?' '+l.cls:'');if(vert&&l.vlab===false){const [ax,ay]=npos(l.a),[bx,by]=npos(l.b),[aw]=nsize(l.a),[bw]=nsize(l.b);mk('line',{x1:ax+aw/2,y1:ay,x2:bx-bw/2,y2:by,class:lc,'data-l':i},scene);return}
     const [ax,ay]=npos(l.a),[bx,by]=npos(l.b),[aw,ah]=nsize(l.a),[bw,bh]=nsize(l.b);
-    const horiz=Math.abs(bx-ax)>=Math.abs(by-ay);
-    if(horiz){const s=Math.sign(bx-ax)||1,x1=ax+s*aw/2,x2=bx-s*bw/2,y1=ay,y2=by;
-      mk('line',{x1,y1,x2,y2,class:'e-lnk','data-l':i},scene);
+    /* oa / ob：链路在 a、b 端沿设备边偏移多少（竖线偏 x，横线偏 y），用于一台设备接多条链路；手机竖排用 voa / vob。偏移为 0 的那条（如 C）也要写 dir:'v' */
+    const oa=(vert&&l.voa!=null?l.voa:l.oa)||0,ob=(vert&&l.vob!=null?l.vob:l.ob)||0;
+    const horiz=l.dir?l.dir==='h':(oa||ob)?false:Math.abs(bx-ax)>=Math.abs(by-ay);  // dir:'h'|'v' 可指定走向；有偏移又没写 dir 时按竖线画
+    if(horiz){const s=Math.sign(bx-ax)||1,x1=ax+s*aw/2,x2=bx-s*bw/2,y1=ay+oa,y2=by+ob;
+      mk('line',{x1,y1,x2,y2,class:lc,'data-l':i},scene);
       const st=s>0?'start':'end',en=s>0?'end':'start';
       mk('text',{x:x1+s*5,y:y1-8,class:'d-s','text-anchor':st},scene,l.pa);mk('text',{x:x2-s*5,y:y2-8,class:'d-s','text-anchor':en},scene,l.pb);
       mk('text',{x:x1+s*5,y:y1+18,class:'d-m','text-anchor':st},scene,l.ha);mk('text',{x:x2-s*5,y:y2+18,class:'d-m','text-anchor':en},scene,l.hb);
       mk('text',{x:(x1+x2)/2,y:(y1+y2)/2+42,class:'d-m','text-anchor':'middle'},scene,l.net)}
-    else{const s=Math.sign(by-ay)||1,y1=ay+s*ah/2,y2=by-s*bh/2,x1=ax,x2=bx;
-      mk('line',{x1,y1,x2,y2,class:'e-lnk','data-l':i},scene);
+    else{const s=Math.sign(by-ay)||1,y1=ay+s*ah/2,y2=by-s*bh/2,x1=ax+oa,x2=bx+ob;
+      mk('line',{x1,y1,x2,y2,class:lc,'data-l':i},scene);
       mk('text',{x:x1-8,y:y1+s*16+(s<0?6:0),class:'d-s','text-anchor':'end'},scene,l.pa);mk('text',{x:x2-8,y:y2-s*6+(s<0?10:0),class:'d-s','text-anchor':'end'},scene,l.pb);
       mk('text',{x:x1+8,y:y1+s*16+(s<0?6:0),class:'d-m'},scene,l.ha);mk('text',{x:x2+8,y:y2-s*6+(s<0?10:0),class:'d-m'},scene,l.hb);
       mk('text',{x:(x1+x2)/2+8,y:(y1+y2)/2+5,class:'d-m'},scene,l.net)}});
   mk('g',{class:'e-trails'},scene);  // 报文轨迹（spec 002 5.1），画在链路之上、设备之下
   /* 透明的外框：让 fitView 把报文块的位置也算进去 */
   const xs=LS.scene.nodes.map(n=>npos(n.id)[0]),ys=LS.scene.nodes.map(n=>npos(n.id)[1]);
-  const x0=Math.min(...xs)-BW/2-8,x1=vert?Math.max(...LS.scene.nodes.map(n=>npos(n.id)[0]+nsize(n.id)[0]/2+(n.vx==null?105+2*segW()+8:8))):Math.max(...xs)+BW/2+8,y0=Math.min(...ys)-BH/2-(vert?8:SH+34),y1=Math.max(...ys)+BH/2+(vert?8:52);
+  const pb=LS.scene.nodes.some(n=>n.pk==='b')?70:0;
+  let x0=Math.min(...xs)-BW/2-8,x1=vert?Math.max(...LS.scene.nodes.map(n=>npos(n.id)[0]+nsize(n.id)[0]/2+(n.vx==null?105+2*segW()+8:8))):Math.max(...xs)+BW/2+8,y0=Math.min(...ys)-BH/2-(vert?8:SH+34),y1=Math.max(...ys)+BH/2+Math.max(pb,vert?8:52);
+  AR.forEach(a=>{x0=Math.min(x0,a[0]-8);y0=Math.min(y0,a[1]-8);x1=Math.max(x1,a[2]+8);y1=Math.max(y1,a[3]+8)});
   mk('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,class:'e-bb'},scene);
   LS.scene.nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);const s=(n.s||[]).map(T).filter(Boolean);
     const g=mk('g',{class:'e-nd pick','data-id':'n:'+n.id,'data-kb':n.kb,'data-tip':T(n.t)},scene);
-    mk('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:12,class:'d-box l1'},g);
+    mk('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:12,class:'d-box l1'+(n.cls?' '+n.cls:'')},g);
     mk('text',{x,y:s.length?y-12:y+6,class:'d-t','text-anchor':'middle'},g,T(n.t));
     if(s[0])mk('text',{x,y:y+10,class:'d-m','text-anchor':'middle'},g,s[0]);
     if(s[1])mk('text',{x,y:y+28,class:'d-s','text-anchor':'middle'},g,s[1])});
@@ -87,7 +98,8 @@ function drawScene(scene){if(EXT){const fx=$('fx');fx.querySelectorAll('.e-ext')
 function markScene(n,moving){const s=LS.flows[fi].steps[n],scene=$('scene');
   if(EXT){scene.querySelectorAll('.flash').forEach(e=>e.classList.remove('flash'));(s.hl||[]).forEach(id=>devEl(id)?.classList.add('flash'));return}
   scene.querySelectorAll('.e-nd').forEach(g=>g.classList.toggle('hl',(s.hl||[]).includes(g.dataset.id.slice(2))));
-  scene.querySelectorAll('.e-lnk').forEach(e=>{const l=LS.scene.links[+e.dataset.l];e.classList.toggle('on',!!moving&&((moving[0]===l.a&&moving[1]===l.b)||(moving[0]===l.b&&moving[1]===l.a)))})}
+  const mv=moving?(Array.isArray(moving[0])?moving:[moving]):[];
+  scene.querySelectorAll('.e-lnk').forEach(e=>{const l=LS.scene.links[+e.dataset.l];e.classList.toggle('on',mv.some(m=>(m[0]===l.a&&m[1]===l.b)||(m[0]===l.b&&m[1]===l.a)))})}
 /* 报文轨迹：走过的链路留下彩色轨迹，本步的最深并带流动虚线，之前的变淡（spec 002 5.1）。
    trail 来自状态（第 1～N 步的 move），所以跳步和顺序播放一致；grow = {a,b,e} 是动画中正在走的一段 */
 function linkSeg(a,b){const i=LS.scene.links.findIndex(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));if(i<0)return null;
@@ -100,17 +112,17 @@ function drawTrails(trail,n,grow){const box=vpq('.e-trails');if(!box)return;box.
       const a=P[bi-1],b=P[bi];mk('path',{d:'M-6 -6 L6 0 L-6 6 Z',class:'e-arw '+cls,transform:`translate(${(a[0]+b[0])/2} ${(a[1]+b[1])/2}) rotate(${Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI}) scale(${u})`},box)};
     const seen=new Set();LS.flows[fi].steps.forEach(s=>s.ops.forEach(o=>{if(!o.move)return;const k=o.move.join('>');if(seen.has(k))return;seen.add(k);const P=epath(...o.move);mk('polyline',{points:pts2(P),class:'e-route'},box);arw(P,'route')}));
     const seg=(t,e,cls)=>{const P0=epath(t.a,t.b),P=cut(P0,e);mk('polyline',{points:pts2(P),class:'e-trail '+cls},box);if(cls==='cur')mk('polyline',{points:pts2(P),class:'e-flow'},box);if(e>.55)arw(P0,cls)};
-    trail.forEach(t=>seg(t,1,t.i===n?'cur':'old'));if(grow)seg(grow,grow.e,'cur');return}
+    trail.forEach(t=>seg(t,1,t.i===n?'cur':'old'));[].concat(grow||[]).forEach(g=>seg(g,g.e,'cur'));return}
   /* 全程预览：这个流程报文要走的整条路径，淡虚线 + 方向箭头 */
   const seen=new Set();LS.flows[fi].steps.forEach(s=>s.ops.forEach(o=>{if(!o.move)return;const k=o.move.join('>');if(seen.has(k))return;seen.add(k);
     const q=linkSeg(o.move[0],o.move[1]);if(!q)return;mk('line',{x1:q[0],y1:q[1],x2:q[2],y2:q[3],class:'e-route'},box);arrow(box,q,'route')}));
   const seg=(t,e,cls)=>{const q=linkSeg(t.a,t.b);if(!q)return;const [x1,y1,x2,y2]=q;const p={x1,y1,x2:x1+(x2-x1)*e,y2:y1+(y2-y1)*e};
     mk('line',{...p,class:'e-trail '+cls},box);if(cls==='cur')mk('line',{...p,class:'e-flow'},box);if(e>.55)arrow(box,q,cls)};
-  trail.forEach(t=>seg(t,1,t.i===n?'cur':'old'));if(grow)seg(grow,grow.e,'cur')}
+  trail.forEach(t=>seg(t,1,t.i===n?'cur':'old'));[].concat(grow||[]).forEach(g=>seg(g,g.e,'cur'))}
 /* 移动中的报文：贴着链路走的小分层色块（旧版圆点的感觉），完整字段在报文卡片里 */
 function drawTok(layers,pt){const fx=$('fx');fx.querySelectorAll('.e-pkt').forEach(e=>e.remove());const W=16,H=22,total=layers.reduce((a,l)=>a+W*l.s,0);if(total<1)return;
-  const [x,y]=pt;const g=mk('g',{class:'e-pkt e-tok'},fx);mk('rect',{x:x-total/2-7,y:y-H/2-7,width:total+14,height:H+14,rx:12,class:'e-halo'},g);
-  let cx=x-total/2;layers.forEach(l=>{const w=W*l.s;if(w<.5)return;mk('rect',{x:cx,y:y-H/2,width:w,height:H,rx:3,class:'e-seg',style:`fill:var(${LAYERS[l.k].c})`},g);cx+=w})}
+  (Array.isArray(pt[0])?pt:[pt]).forEach(([x,y])=>{const g=mk('g',{class:'e-pkt e-tok'},fx);mk('rect',{x:x-total/2-7,y:y-H/2-7,width:total+14,height:H+14,rx:12,class:'e-halo'},g);
+    let cx=x-total/2;layers.forEach(l=>{const w=W*l.s;if(w<.5)return;mk('rect',{x:cx,y:y-H/2,width:w,height:H,rx:3,class:'e-seg',style:`fill:var(${LAYERS[l.k].c})`},g);cx+=w})})}
 /* 控制面：路由条目沿链路飞进设备（spec 002 5.2）。fly = [表, 行 id, 来源]；来源 'r2' 从邻居出发，'mid:r2' 从链路中点出发，空 = 就地出现 */
 function flyPath(f){const dev=f[0].split('.')[0],[x,y]=npos(dev),from=f[2];if(!from)return [[x,y-70],[x,y]];
   const mid=from.startsWith('mid:'),peer=mid?from.slice(4):from,q=linkSeg(peer,dev);if(!q)return [[x,y-70],[x,y]];
@@ -173,8 +185,9 @@ function drawPkt(layers,pt,flash,anchor){const fx=$('fx');fx.querySelectorAll('.
     if(flash===l.k)mk('rect',{x:cx-3,y:y-3,width:w+6,height:SH+6,rx:5,class:'e-flash'},g);
     cx+=w});
   if(anchor){const [nx,ny]=npos(anchor),[nw,nh]=nsize(anchor);const cs={class:'e-lnk',style:'stroke-dasharray:3 4;stroke-width:1.5'};
-    if(vert)mk('line',{...cs,x1:x-total/2-4,y1:y+SH/2,x2:nx+nw/2+4,y2:y+SH/2},g);else mk('line',{...cs,x1:x,y1:y+SH+4,x2:x,y2:ny-nh/2-4},g)}}
+    if(below(anchor))mk('line',{...cs,x1:x,y1:y-4,x2:x,y2:ny+nh/2+4},g);else if(vert)mk('line',{...cs,x1:x-total/2-4,y1:y+SH/2,x2:nx+nw/2+4,y2:y+SH/2},g);else mk('line',{...cs,x1:x,y1:y+SH+4,x2:x,y2:ny-nh/2-4},g)}}
 const full=pkt=>pkt.map(l=>({k:l.k,s:1}));
+function dropMark(st){if(!st.drop||EXT||!node(st.drop))return;const [x,y]=ppos(st.drop);mk('text',{x,y:y+SH-2,class:'e-pkt e-drop t-drop','text-anchor':'middle','data-tip':L('报文被丢弃','Packet dropped')},$('fx'),'✕')}
 /* 放报文：停在某处（at）画完整分层块；移动中（pt）画贴着路径走的小色块。外部场景里按 upx() 缩放 */
 function placePkt(layers,at,pt,flash){
   if(!EXT){if(pt)return drawTok(layers,pt);return drawPkt(layers,at&&ppos(at),flash,at)}
@@ -186,9 +199,9 @@ function placePkt(layers,at,pt,flash){
 /* ---------- 卡片：报文 ---------- */
 function fieldVal(v){if(!v||typeof v!=='object')return esc(v);return esc(v.v)+(v.o?`<small>${esc(T(v.o))}</small>`:'')}
 function pktHTML(n){const {st,info}=stateAt(n);
-  if(!st.pkt.length&&!info.del.length)return `<p class="empty">${L('这一步没有报文在传。','No packet is moving in this step.')}</p>`;
+  if(!st.pkt.length&&!info.del.length)return `<p class="empty">${st.drop?L('报文已经被丢弃。','The packet has been dropped.'):L('这一步没有报文在传。','No packet is moving in this step.')}</p>`;
   let h=`<div class="card-sub"><b>${L(`第 ${n+1} 步`,`Step ${n+1}`)}</b><small>${L(`${st.pkt.length} 层 · 外层在上`,`${st.pkt.length} layer${st.pkt.length===1?'':'s'} · outer on top`)}</small></div>`;
-  info.del.forEach(ly=>{const d=LAYERS[ly.k];h+=`<div class="ly ghost" style="--c:var(${d.c})"><div class="ly-h"><b>${L(d.zh,d.en)}</b><em class="badge">${L('本步剥掉','stripped')}</em></div></div>`});
+  info.del.forEach(ly=>{const d=LAYERS[ly.k];h+=`<div class="ly ghost" style="--c:var(${d.c})"><div class="ly-h"><b>${L(d.zh,d.en)}</b><em class="badge">${ly.drop?L('丢弃','dropped'):L('本步剥掉','stripped')}</em></div></div>`});
   st.pkt.forEach(ly=>{const d=LAYERS[ly.k];const added=info.add.has(ly.k);
     h+=`<div class="ly${added?' add':''}" style="--c:var(${d.c})"><div class="ly-h"><b>${L(d.zh,d.en)}</b>${d.src?`<span>${esc(d.src)}</span>`:''}${added?`<em class="badge">${L('本步封装','added')}</em>`:''}</div><dl>`;
     for(const fk in d.f){if(!(fk in ly.f))continue;const path=ly.k+'.'+fk;const chg=path in info.chg;
@@ -237,7 +250,7 @@ function renderBar(n){const F=LS.flows[fi];$('stepn').textContent=`${n+1} / ${F.
 
 /* ---------- 播放器 ---------- */
 function showStatic(n){stopAnim();cur=n;const {st}=stateAt(n);const sc=$('scene');if(EXT?!vpq('.e-trails'):!sc.querySelector('.e-nd'))drawScene(sc);markScene(n);
-  drawTrails(st.trail,n);placePkt(full(st.pkt),st.at,null,null);$('fx').querySelectorAll('.e-fly').forEach(x=>x.remove());renderPanels(n);drawLooks(n,stateAt(n).info);renderBar(n);cliStep();
+  drawTrails(st.trail,n);placePkt(full(st.pkt),st.at,null,null);dropMark(st);$('fx').querySelectorAll('.e-fly').forEach(x=>x.remove());renderPanels(n);drawLooks(n,stateAt(n).info);renderBar(n);cliStep();
   if(n===LS.flows[fi].steps.length-1){markSeen(LS.kb);(LS.flows[fi].kb||[]).forEach(markSeen)}}
 function stopAnim(){if(anim){cancelAnimationFrame(anim.raf);anim=null}clearTimeout(autoTimer)}
 /* 让本步的重点闪一下：高亮设备、改动的报文字段、表项标记行。重播和每一步开始时都用，减少动态效果时也保留（只变颜色不移动） */
@@ -245,22 +258,25 @@ function flashStep(){const els=[...document.querySelectorAll('#scene .e-nd.hl .d
   els.forEach(e=>e.animate&&e.animate([{outline:'3px solid var(--hl)',outlineOffset:'2px'},{outline:'3px solid transparent',outlineOffset:'2px'}],{duration:1100,easing:'ease-out'}))}
 function play(n){stopAnim();cur=n;renderBar(n);renderPanels(n);markScene(n);cliStep();
   if(reduce()){showStatic(n);flashStep();return afterStep()}
-  const st=n>0?stateAt(n-1).st:(()=>{const F=LS.flows[fi];const s={pkt:[],at:F.start||null,lastDel:{},trail:[],tables:baseTables()};(F.init||[]).forEach(op=>applyOp(s,op,null,-1));return s})();
-  const anim1=op=>op.add||op.del||op.set||op.move||op.fly;
+  const st=n>0?stateAt(n-1).st:(()=>{const F=LS.flows[fi];const s={pkt:[],at:F.start||null,drop:null,lastDel:{},trail:[],tables:baseTables()};(F.init||[]).forEach(op=>applyOp(s,op,null,-1));return s})();
+  const anim1=op=>op.add||op.ins||op.del||op.set||op.move||op.moves||op.drop||op.fly;
   LS.flows[fi].steps[n].ops.filter(op=>!anim1(op)).forEach(op=>applyOp(st,op,null,n));  // 定位、表项等不做动画，先生效
   drawLooks(n,stateAt(n).info);
-  const phases=LS.flows[fi].steps[n].ops.filter(anim1).map(op=>({op,dur:op.move?1500:op.fly?1100:op.set?700:650}));
+  const phases=LS.flows[fi].steps[n].ops.filter(anim1).map(op=>({op,dur:op.move||op.moves?1500:op.fly?1100:op.drop?900:op.set?700:650}));
   if(!phases.length)phases.push({op:{},dur:1100});
   let pi=0,t0=null;const tok={};anim=tok;
   const frame=ts=>{if(anim!==tok)return;if(t0==null)t0=ts;const ph=phases[pi],p=Math.min(1,(ts-t0)/ph.dur),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
     const op=ph.op;let layers=full(st.pkt),flash=null,mv=null;
     if(op.add)layers=[{k:op.add[0],s:e},...layers];
+    else if(op.ins){const j=layers.findIndex(l=>l.k===op.ins[2])+1;layers=[...layers.slice(0,j),{k:op.ins[0],s:e},...layers.slice(j)]}
     else if(op.del)layers=layers.map(l=>l.k===op.del?{k:l.k,s:1-e}:l);
     else if(op.set)flash=Math.floor(p*6)%2===0?op.set[0].split('.')[0]:null;
-    else if(op.move){markScene(n,op.move);drawTrails(st.trail,n,{a:op.move[0],b:op.move[1],e});
-      if(EXT)mv=along(epath(...op.move),e);else{const q=linkSeg(op.move[0],op.move[1]);if(q)mv=[q[0]+(q[2]-q[0])*e,q[1]+(q[3]-q[1])*e];else{const a=ppos(op.move[0]),b=ppos(op.move[1]);mv=[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e+SH/2]}}}
+    else if(op.move||op.moves){const ms=op.moves||[op.move];markScene(n,ms);drawTrails(st.trail,n,ms.map(m=>({a:m[0],b:m[1],e})));
+      const at=m=>{if(EXT)return along(epath(...m),e);const q=linkSeg(m[0],m[1]);if(q)return [q[0]+(q[2]-q[0])*e,q[1]+(q[3]-q[1])*e];const a=ppos(m[0]),b=ppos(m[1]);return [a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e+SH/2]};
+      mv=op.moves?ms.map(at):at(op.move)}
+    else if(op.drop)layers=layers.map(l=>({k:l.k,s:1-e}));
     else if(op.fly)drawFly(op.fly,st,p);
-    if(!op.move)drawTrails(st.trail,n);
+    if(!op.move&&!op.moves)drawTrails(st.trail,n);
     placePkt(layers,st.at,mv,flash);
     if(p>=1){applyOp(st,op,null,n);pi++;t0=null;if(pi>=phases.length){anim=null;showStatic(n);flashStep();return afterStep()}}
     tok.raf=requestAnimationFrame(frame)};

@@ -320,7 +320,7 @@ let RT=0;
 function render(v,{fit=true,animate=true}={}){
   /* 同一个视图重画（切语言、命令行 commit）时，正在播放的机框、单板流程保持在原来的步骤 */
   const kx=Engine.on()&&Engine.ext()&&view.k===v.k&&view.n===v.n?{f:Engine.flow(),c:Engine.cur()}:null;
-  stopFlow();if(v.k==='topo'){if(!demos().length)v={k:'chassis'};else if(!demos().some(d=>d.id===v.d))v={k:'topo',d:demos()[0].id}}const tok=++RT;
+  if(v.k==='topo'){if(!demos().length)v={k:'chassis'};else if(!demos().some(d=>d.id===v.d))v={k:'topo',d:demos()[0].id}}const tok=++RT;
   const doit=()=>{if(tok!==RT)return;view=v;scene.innerHTML='';fx.innerHTML='';if(!(v.k==='topo'&&demoOf(v).lesson)){Engine.unmount();Engine.lessonId=null}scene.classList.toggle('xray',xray&&v.k==='chassis');
     ({chassis:drawChassis,board:drawBoard,sub:drawSub,port:drawPort,topo:drawTopo})[v.k](v);
     drawCallouts(v);crumbs();flowButtons();if(fit)fitView();
@@ -533,175 +533,17 @@ function drawPort({name}){
     const b=grp(lo,{kb,id:'lg:'+kb,tip:t});const x=idx*228;el('rect',{x,y:14,width:212,height:58,rx:10,class:'d-box'},b);el('text',{x:x+14,y:38,class:'d-m'},b).textContent=t;el('text',{x:x+14,y:58,class:'d-s'},b).textContent=s});
 }
 
-/* ---------- 原理演示（2D）：交换机 / 防火墙 ---------- */
-const T2=(par,x,y,s,cls='d-s',anchor='start')=>{const t=el('text',{x,y,class:cls,'text-anchor':anchor},par);t.textContent=s;return t};
-function tNode(id,kb,x,y,w,h,title,sub,cls=''){const g=grp(scene,{kb,id,tip:title});el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:10,class:'d-box '+cls},g);T2(g,x,sub?y-3:y+5,title,'d-t','middle');if(sub)T2(g,x,y+17,sub,'d-s','middle');return g}
-const tLink=(pts2,cls='')=>el('polyline',{points:pts2.map(p=>p.join(',')).join(' '),class:'t-link '+cls},scene);
-function later(e,fi,si,until){e.dataset.show=fi+':'+si+(until!=null?':'+until:'');e.classList.add('later');return e}
-function tDrop(x,y,fi,si){const t=el('text',{x,y,class:'t-drop','text-anchor':'middle'},scene);t.textContent='✕';return later(t,fi,si)}
-function tTable(kb,id,x,y,w,title,cols,rows){const g=grp(scene,{kb,id,tip:title});const rh=24,h=36+rh*(rows.length+1);
-  el('rect',{x,y,width:w,height:h,rx:8,class:'d-box'},g);T2(g,x+12,y+22,title,'d-t');
-  let cx=x+12;cols.forEach(([c,cw])=>{T2(g,cx,y+50,c,'d-s');cx+=cw});
-  rows.forEach((r,i)=>{const ry=y+36+rh*(i+1);const rg=el('g',{class:'t-rowg'+(r.off?' off':'')},g);if(r.id)rg.dataset.id=r.id;if(r.hide)rg.dataset.hide=r.hide;el('rect',{x:x+6,y:ry-2,width:w-12,height:rh-2,rx:4,class:'t-row'},rg);let rx=x+12;r.cells.forEach((c,j)=>{T2(rg,rx,ry+15,c,'d-m t-sm');rx+=cols[j][1]});if(r.show)later(rg,...r.show)});return g}
-
-/* 交换机：A、B、D 在 VLAN 10，C 在 VLAN 20 */
-const SWT={A:[150,500],B:[370,500],C:[590,500],D:[810,500],P:{A:[400,330],B:[460,330],C:[540,330],D:[600,330]},IF:[500,250]};
-function topoSwitch(){
-  const sw=grp(scene,{kb:'swChassis',id:'t-sw',tip:'S12700E'});el('rect',{x:330,y:170,width:340,height:160,rx:14,class:'d-box l1'},sw);
-  T2(sw,346,196,L('核心交换机 S12700E','Core switch S12700E'),'d-t');
-  tNode('t-vlanif','vlanif',SWT.IF[0],SWT.IF[1],230,58,'VLANIF10 · VLANIF20',L('三层网关 192.168.10.1 / 20.1','L3 gateways 192.168.10.1 / 20.1'));
-  const hosts=[['A','10','192.168.10.10','GE1/0/1'],['B','10','192.168.10.20','GE1/0/2'],['C','20','192.168.20.30','GE1/0/3'],['D','10','192.168.10.40','GE1/0/4']];
-  hosts.forEach(([h,v,ip,port])=>{const [x,y]=SWT[h],p=SWT.P[h];tLink([[x,y-32],[x,420],[p[0],420],p],'t-v'+v);
-    const pg=grp(scene,{kb:'swport',id:'t-p'+h,tip:`${port} · Access · VLAN ${v}`});el('rect',{x:p[0]-14,y:p[1]-8,width:28,height:16,rx:3,class:'d-box v'+v},pg);T2(pg,p[0],p[1]+28,port,'d-s t-sm','middle');
-    tNode('t-'+h,'vlan',x,y,150,62,L(`主机 ${h} · VLAN ${v}`,`Host ${h} · VLAN ${v}`),`${ip} · MAC-${h}`,'v'+v)});
-  const lg=grp(scene,{kb:'vlan',id:'t-legend',tip:'VLAN'});el('rect',{x:20,y:40,width:16,height:16,rx:3,class:'d-box v10'},lg);T2(lg,44,53,'VLAN 10','d-s');el('rect',{x:120,y:40,width:16,height:16,rx:3,class:'d-box v20'},lg);T2(lg,144,53,'VLAN 20','d-s');
-  tTable('mactable','t-mac',720,30,270,L('MAC 地址表','MAC address table'),[['MAC',80],['VLAN',60],[L('端口','Port'),90]],[{cells:['MAC-A','10','GE1/0/1'],show:[0,1]},{cells:['MAC-B','10','GE1/0/2'],show:[0,4]}]);
-  tDrop(SWT.D[0]+90,SWT.D[1]+8,0,3)}
-function topoSwitchFlows(){const A=SWT.A,B=SWT.B,C=SWT.C,D=SWT.D,P=SWT.P,up=(h)=>[[SWT[h][0],SWT[h][1]-32],[SWT[h][0],420],[P[h][0],420],P[h]],dn=h=>up(h).slice().reverse(),mid=[500,300];
-  return [
-  {name:L('MAC 地址学习与转发','MAC learning and forwarding'),color:DATA,foot:L('学习看源 MAC，转发看目的 MAC；查不到就在本 VLAN 内泛洪。','Learn from the source MAC, forward by the destination MAC; unknown destinations are flooded within the VLAN.'),steps:[
-    {t:L('主机 A 给 B 发一个帧：源 MAC-A，目的 MAC-B，从 GE1/0/1 进入交换机','Host A sends a frame to B: source MAC-A, destination MAC-B, entering on GE1/0/1'),hl:['t-A'],paths:[up('A')]},
-    {t:L('学习：交换机记下"MAC-A 在 GE1/0/1、VLAN 10"','Learn: the switch records "MAC-A is on GE1/0/1, VLAN 10"'),hl:['t-mac'],pulse:P.A,dur:1800},
-    {t:L('查表找不到 MAC-B，于是在 VLAN 10 的其他端口泛洪：B 和 D 都收到，VLAN 20 的 C 收不到','MAC-B is not in the table, so the frame is flooded to the other VLAN 10 ports: B and D get it, C in VLAN 20 does not'),hl:['t-B','t-D'],paths:[[P.A,mid,...dn('B')],[P.A,mid,...dn('D')]]},
-    {t:L('D 发现目的 MAC 不是自己，直接丢弃；B 收下后回复 A','D sees the frame is not for it and drops it; B accepts it and replies to A'),hl:['t-B'],paths:[up('B')]},
-    {t:L('学习：交换机又记下"MAC-B 在 GE1/0/2、VLAN 10"','Learn: the switch now records "MAC-B is on GE1/0/2, VLAN 10"'),hl:['t-mac'],pulse:P.B,dur:1800},
-    {t:L('这次查得到 MAC-A 在 GE1/0/1，只从这一个口发出，不再泛洪','This time MAC-A is found on GE1/0/1, so the frame goes out that one port only — no flooding'),hl:['t-A'],paths:[[P.B,mid,...dn('A')]]}]},
-  {name:L('跨 VLAN 通信：VLANIF 做三层转发','Between VLANs: VLANIF routes at Layer 3'),color:CTRL,foot:L('同一 VLAN 内走二层，跨 VLAN 必须经过三层网关。','Within a VLAN, Layer 2 is enough; between VLANs, traffic must go through a Layer-3 gateway.'),steps:[
-    {t:L('A（192.168.10.10）要访问 C（192.168.20.30）。不在同一网段，A 把报文发给网关 192.168.10.1，目的 MAC 是 VLANIF10 的 MAC','A (192.168.10.10) wants to reach C (192.168.20.30). Different subnet, so A sends to its gateway 192.168.10.1, using VLANIF10\'s MAC as the destination'),hl:['t-A','t-vlanif'],paths:[[...up('A'),[P.A[0],SWT.IF[1]+29]]]},
-    {t:L('目的 MAC 是交换机自己，交给三层处理：查 FIB，192.168.20.0/24 是 VLANIF20 的直连网段','The destination MAC is the switch\'s own, so Layer 3 takes over: the FIB says 192.168.20.0/24 is directly connected on VLANIF20'),hl:['t-vlanif'],pulse:SWT.IF,dur:2000},
-    {t:L('重写二层头（源 MAC 换成 VLANIF20 的 MAC），在 VLAN 20 里发给 C','The L2 header is rewritten (source MAC becomes VLANIF20\'s) and the packet is sent to C in VLAN 20'),hl:['t-C'],paths:[[[P.C[0],SWT.IF[1]+29],...dn('C')]]}]}]}
-
-/* 防火墙：Trust / Untrust / DMZ */
-const FWT={pc:[160,300],web:[840,300],dmz:[160,486],in:[380,300],out:[620,300],fw:[500,300]};
-function topoFw(){
-  [['trust',20,150,280,260,'Trust · 85'],['untrust',700,150,280,260,'Untrust · 5'],['dmz',20,426,280,110,'DMZ · 50']].forEach(([id,x,y,w,h,t])=>{const g=grp(scene,{kb:'zone',id:'z-'+id,tip:L('安全区域 ','Security zone ')+t});el('rect',{x,y,width:w,height:h,rx:14,class:'d-box zone'},g);T2(g,x+14,y+24,t,'d-t')});
-  const fw=grp(scene,{kb:'fwChassis',id:'t-fw',tip:'USG12000'});el('rect',{x:380,y:220,width:240,height:160,rx:14,class:'d-box l1'},fw);T2(fw,500,250,L('防火墙 USG12000','Firewall USG12000'),'d-t','middle');
-  tNode('t-nat','nat',500,326,160,44,'NAT',L('10.1.1.10 → 198.51.100.1','10.1.1.10 → 198.51.100.1'));later(scene.lastChild,0,2);
-  tLink([FWT.pc,FWT.in]);tLink([FWT.out,FWT.web]);tLink([[500,380],[500,418],[160,418],[160,458]]);
-  tNode('t-pc','zone',FWT.pc[0],FWT.pc[1],170,62,L('内网 PC','Internal PC'),'10.1.1.10');
-  tNode('t-web','zone',FWT.web[0],FWT.web[1],180,62,L('互联网服务器','Internet server'),'203.0.113.10');
-  tNode('t-dmz','zone',FWT.dmz[0],FWT.dmz[1],180,56,L('DMZ 服务器','DMZ server'),'172.16.1.10');
-  tTable('secpolicy','t-pol',260,20,480,L('安全策略（从上往下匹配）','Security policies (matched top-down)'),[[L('规则','Rule'),170],[L('区域','Zones'),150],[L('动作','Action'),100]],[{cells:['trust_to_internet','trust → untrust','permit'],},{cells:['default','any → any','deny']}]);
-  tTable('session','t-sess',318,426,720,L('会话表','Session table'),[[L('协议','Proto'),70],[L('源 → 目的（方括号内是 NAT 后地址）','Source → destination (post-NAT in brackets)'),375],[L('区域','Zones'),120],[L('策略','Policy'),100]],[{cells:['tcp','10.1.1.10:51000[198.51.100.1:2048] → 203.0.113.10:443','trust→untrust','trust_to_internet'],show:[0,2]}]);
-  tDrop(FWT.out[0]+22,FWT.out[1]-14,1,1)}
-function topoFwFlows(){const pc=FWT.pc,web=FWT.web,i=FWT.in,o=FWT.out;return [
-  {name:L('首包查策略，后续包查会话','First packet checks policy, later packets hit the session'),color:DATA,foot:L('安全策略只管首包；状态检测让回程流量自动放行。','Security policy only checks the first packet; stateful inspection lets return traffic through automatically.'),steps:[
-    {t:L('内网 PC 访问互联网网站，首包（TCP SYN）从 Trust 区域的接口进入防火墙','The internal PC opens a website; the first packet (TCP SYN) enters through the Trust-zone interface'),hl:['t-pc'],paths:[[[pc[0]+85,pc[1]],i]]},
-    {t:L('查会话表：没有这条连接。按顺序匹配安全策略，命中 trust_to_internet，动作 permit','Session table: no match. Policies are checked in order; trust_to_internet matches, action permit'),hl:['t-pol'],pulse:FWT.fw,dur:2200},
-    {t:L('做源 NAT：10.1.1.10 换成公网地址 198.51.100.1；建立会话，记下区域、策略和地址转换关系','Source NAT: 10.1.1.10 becomes the public address 198.51.100.1; a session is created recording zones, policy and the translation'),hl:['t-sess','t-nat'],pulse:[500,326],dur:2200},
-    {t:L('报文从 Untrust 区域的接口发往服务器','The packet leaves through the Untrust-zone interface toward the server'),hl:['t-web'],paths:[[o,[web[0]-90,web[1]]]]},
-    {t:L('服务器回包进入防火墙。注意：并没有 Untrust → Trust 的放行策略','The server\'s reply enters the firewall. Note: there is no policy permitting Untrust → Trust'),hl:['t-fw'],paths:[[[web[0]-90,web[1]+10],[o[0],o[1]+10]]]},
-    {t:L('回包命中会话表，直接放行，并把目的地址换回 10.1.1.10。后续报文也都查会话表，不再逐条匹配策略','The reply hits the session and is let through, with the destination translated back to 10.1.1.10. Later packets also just hit the session'),hl:['t-pc','t-sess'],paths:[[[i[0],i[1]+10],[pc[0]+85,pc[1]+10]]]}]},
-  {name:L('没被放行的流量会被拦截','Traffic that is not permitted is blocked'),color:CTRL,foot:L('默认拒绝：没被明确允许的流量过不去。','Default deny: anything not explicitly permitted is dropped.'),steps:[
-    {t:L('互联网上的主机主动访问内网 PC，报文从 Untrust 接口进入','A host on the Internet tries to reach the internal PC; the packet arrives on the Untrust interface'),hl:['t-web'],paths:[[[web[0]-90,web[1]],o]]},
-    {t:L('没有匹配的会话；安全策略里没有 Untrust → Trust 的放行规则，命中默认规则 deny，报文被丢弃','No matching session, and no policy permits Untrust → Trust, so the default deny rule drops the packet'),hl:['t-pol'],pulse:FWT.out,dur:2400}]}]}
-
-/* 小标签：报文状态（带不带 VLAN 标签、地址变化等） */
-function tTag(x,y,text,kb,fi,si,until,cls=''){const g=grp(scene,{kb,id:'tag-'+fi+'-'+si+'-'+x,tip:text});const w=Math.max(64,text.length*7.4+18);
-  el('rect',{x:x-w/2,y:y-12,width:w,height:24,rx:12,class:'d-box tag '+cls},g);T2(g,x,y+4,text,'d-s t-sm','middle');return later(g,fi,si,until)}
-/* 报文格式条：segs=[[文字,宽度,类名]] */
-function tPkt(id,kb,y,title,segs,cx=500){const g=grp(scene,{kb,id,tip:title});const W=segs.reduce((s,a)=>s+a[1],0);let x=cx-W/2;T2(g,x,y-8,title,'d-s');
-  segs.forEach(([t,w,c])=>{el('rect',{x,y,width:w,height:30,class:'d-box seg '+(c||'')},g);T2(g,x+w/2,y+19,t,'d-s t-sm','middle');x+=w});return g}
-
-/* 交换机：Trunk 口 */
-const TKT={sw1:[280,200],sw2:[720,200],A:[150,440],C:[280,440],E:[410,440],B:[680,440],D:[810,440],P:{A:200,C:280,E:360,B:680,D:760}};
-function topoTrunk(){
-  tPkt('t-fmt','dot1q',40,L('带 802.1Q 标签的以太网帧','Ethernet frame with an 802.1Q tag'),[[L('目的 MAC','Dest MAC'),110],[L('源 MAC','Src MAC'),110],['802.1Q · TPID 0x8100 · PRI · VID',260,'enc'],[L('类型','Type'),70],[L('数据','Data'),130]]);
-  [['sw1','SW1'],['sw2','SW2']].forEach(([k,n])=>{const [x,y]=TKT[k];const g=grp(scene,{kb:'swChassis',id:'t-'+k,tip:n});el('rect',{x:x-120,y:y-60,width:240,height:120,rx:14,class:'d-box l1'},g);T2(g,x-104,y-34,L('交换机 ','Switch ')+n,'d-t')});
-  tLink([[400,200],[600,200]],'t-trunk');
-  const tk=grp(scene,{kb:'trunkport',id:'t-trunk',tip:'Trunk'});el('rect',{x:392,y:192,width:16,height:16,rx:3,class:'d-box l1'},tk);el('rect',{x:592,y:192,width:16,height:16,rx:3,class:'d-box l1'},tk);
-  T2(tk,500,186,'Trunk · allow-pass vlan 10 20','d-m t-sm','middle');T2(tk,388,226,'GE1/0/24','d-s t-sm','end');T2(tk,612,226,'GE1/0/24','d-s t-sm');
-  [['A','sw1','10','GE1/0/1'],['C','sw1','20','GE1/0/2'],['E','sw1','30','GE1/0/3'],['B','sw2','10','GE1/0/1'],['D','sw2','20','GE1/0/2']].forEach(([h,s,v,port])=>{const [x,y]=TKT[h],px=TKT.P[h];
-    tLink([[x,y-30],[x,350],[px,350],[px,268]],'t-v'+v);
-    const pg=grp(scene,{kb:'swport',id:'t-p'+h,tip:`${port} · Access · PVID ${v}`});el('rect',{x:px-12,y:252,width:24,height:16,rx:3,class:'d-box v'+v},pg);T2(pg,px-16,265,port,'d-s t-sm','end');
-    tNode('t-'+h,'vlan',x,y,120,60,L(`主机 ${h}`,`Host ${h}`),`VLAN ${v}`,'v'+v)});
-  tTag(95,385,L('无标签','untagged'),'dot1q',0,0,1);tTag(500,226+22,'VID = 10','dot1q',0,2,3,'v10');tTag(625,385,L('无标签','untagged'),'dot1q',0,4);
-  tTag(335,385,L('无标签','untagged'),'dot1q',1,0,0);tTag(500,248,'VID = 20','dot1q',1,1,1,'v20');tTag(865,385,L('无标签','untagged'),'dot1q',1,2);
-  tTag(465,385,'VLAN 30','dot1q',2,0);tDrop(420,178,2,1)}
-function topoTrunkFlows(){const up=h=>{const [x,y]=TKT[h],px=TKT.P[h];return [[x,y-30],[x,350],[px,350],[px,268]]},dn=h=>up(h).slice().reverse(),tr=[[400,200],[600,200]];
-  return [
-  {name:L('VLAN 10 的帧穿过 Trunk','A VLAN 10 frame crosses the trunk'),color:DATA,foot:L('一条 Trunk 链路就能承载多个 VLAN，交换机之间不用每个 VLAN 拉一根线。','One trunk link carries many VLANs, so switches don\'t need a separate cable per VLAN.'),steps:[
-    {t:L('A 发出普通以太网帧（不带 VLAN 标签），从 SW1 的 GE1/0/1 进入。这个口是 Access 口，PVID 是 10','A sends an ordinary Ethernet frame (no VLAN tag) into SW1 on GE1/0/1, an access port with PVID 10'),hl:['t-A','t-pA'],paths:[up('A')]},
-    {t:L('Access 口收到不带标签的帧，按 PVID 把它归入 VLAN 10','The access port puts the untagged frame into its PVID, VLAN 10'),hl:['t-pA'],pulse:[TKT.P.A,260],dur:1800},
-    {t:L('目的 MAC 在 SW2 那边，出口是 GE1/0/24。这是 Trunk 口，放行了 VLAN 10，所以帧带着 802.1Q 标签（VID=10）发出去','The destination MAC is behind SW2, so the frame leaves on GE1/0/24. It is a trunk that allows VLAN 10, so the frame goes out with an 802.1Q tag (VID=10)'),hl:['t-trunk','t-fmt'],paths:[[[TKT.P.A,268],[TKT.P.A,200],...tr]]},
-    {t:L('SW2 从 Trunk 口收到帧，读标签知道它属于 VLAN 10，只会往 VLAN 10 的端口转发，不会跑到 VLAN 20','SW2 receives the frame on its trunk, reads the tag, and knows it is VLAN 10 — it will only go to VLAN 10 ports, never VLAN 20'),hl:['t-sw2'],pulse:[720,200],dur:1800},
-    {t:L('从 Access 口 GE1/0/1 发给 B 之前去掉标签，B 收到的是普通以太网帧，感觉不到 VLAN 的存在','Before leaving access port GE1/0/1 toward B, the tag is removed; B gets an ordinary frame and never sees the VLAN'),hl:['t-B'],paths:[[[600,200],[TKT.P.B,200],...dn('B')]]}]},
-  {name:L('VLAN 20 共用同一条 Trunk','VLAN 20 shares the same trunk'),color:CTRL,foot:L('标签不同，同一根线上的帧就分得清属于哪个 VLAN。','Different tags keep frames on the same cable apart by VLAN.'),steps:[
-    {t:L('C（VLAN 20）发帧给 D，从 SW1 的 GE1/0/2 进入，被归入 VLAN 20','C (VLAN 20) sends a frame to D; it enters SW1 on GE1/0/2 and is put into VLAN 20'),hl:['t-C','t-pC'],paths:[up('C')]},
-    {t:L('走的还是这条 Trunk，这次标签是 VID=20','Same trunk, but this time the tag is VID=20'),hl:['t-trunk'],paths:[[[TKT.P.C,268],[TKT.P.C,200],...tr]]},
-    {t:L('SW2 按标签把帧放进 VLAN 20，去掉标签后交给 D','SW2 puts the frame into VLAN 20 by its tag, removes the tag and delivers it to D'),hl:['t-D'],paths:[[[600,200],[TKT.P.D,200],...dn('D')]]}]},
-  {name:L('Trunk 没放行的 VLAN 过不去','VLANs not allowed on the trunk are blocked'),color:CTRL,foot:L('allow-pass 决定 Trunk 上能走哪些 VLAN，两端交换机的放行列表要一致。','allow-pass decides which VLANs may use the trunk; keep the lists consistent on both switches.'),steps:[
-    {t:L('E 属于 VLAN 30，发出一个广播帧，SW1 把它归入 VLAN 30','E is in VLAN 30 and sends a broadcast; SW1 puts it into VLAN 30'),hl:['t-E','t-pE'],paths:[up('E')]},
-    {t:L('广播帧本该从 Trunk 发往 SW2，但 Trunk 只放行 VLAN 10 和 20（port trunk allow-pass vlan 10 20），VLAN 30 的帧不能从这个口发出','The broadcast would go out the trunk to SW2, but the trunk only allows VLANs 10 and 20 (port trunk allow-pass vlan 10 20), so VLAN 30 frames can\'t leave on it'),hl:['t-trunk'],pulse:[400,200],dur:2600}]}]}
-
-/* 防火墙：NAT Server */
-function topoNatSrv(){
-  [['dmz',20,120,320,180,'DMZ · 50'],['untrust',660,120,320,180,'Untrust · 5']].forEach(([id,x,y,w,h,t])=>{const g=grp(scene,{kb:'zone',id:'z2-'+id,tip:L('安全区域 ','Security zone ')+t});el('rect',{x,y,width:w,height:h,rx:14,class:'d-box zone'},g);T2(g,x+14,y+24,t,'d-t')});
-  tLink([[265,210],[380,210]]);tLink([[620,210],[735,210]]);
-  const fw=grp(scene,{kb:'fwChassis',id:'t-fw2',tip:'USG12000'});el('rect',{x:380,y:140,width:240,height:140,rx:14,class:'d-box l1'},fw);T2(fw,500,168,L('防火墙 USG12000','Firewall USG12000'),'d-t','middle');
-  tNode('t-natsrv','natserver',500,232,200,48,'NAT Server','198.51.100.10 → 172.16.1.10');
-  tNode('t-web2','natserver',180,210,170,62,L('DMZ Web 服务器','DMZ web server'),'172.16.1.10:80');
-  tNode('t-user','zone',820,210,170,62,L('互联网用户','Internet user'),'203.0.113.50');
-  tTable('secpolicy','t-pol2',275,10,450,L('安全策略','Security policy'),[[L('规则','Rule'),130],[L('区域','Zones'),130],[L('目的','Dest'),120],[L('动作','Action'),60]],[{id:'pol-web',cells:['untrust_to_web','untrust → dmz','172.16.1.10:80','permit']}]);
-  tTable('natserver','t-sm',20,330,440,L('Server-map（NAT Server 生成）','Server-map (from NAT Server)'),[[L('类型','Type'),100],[L('公网地址:端口','Public IP:port'),160],[L('私网地址:端口','Private IP:port'),160]],[{cells:['NAT Server','198.51.100.10:80','172.16.1.10:80']}]);
-  tTable('session','t-sess2',480,330,500,L('会话表','Session table'),[[L('协议','Proto'),60],[L('源 → 目的（方括号内是 NAT 后地址）','Source → destination (post-NAT in brackets)'),420]],[{cells:['tcp','203.0.113.50:40000 → 198.51.100.10:80[172.16.1.10:80]'],show:[0,2]}]);
-  tTag(678,240,L('目的 198.51.100.10','dst 198.51.100.10'),'natserver',0,1,1);tTag(322,240,L('目的 172.16.1.10','dst 172.16.1.10'),'natserver',0,3,3);tTag(678,240,L('源 198.51.100.10','src 198.51.100.10'),'natserver',0,4)}
-function topoNatSrvFlows(){return [
-  {name:L('外部用户访问 DMZ 服务器','An outside user reaches the DMZ server'),color:DATA,foot:L('Server-map 让外部主动发起的访问能找到内部服务器；之后的报文都查会话表。','The server-map lets connections started from outside find the internal server; later packets just hit the session.'),steps:[
-    {t:L('管理员配置 NAT Server：公网 198.51.100.10:80 对应 DMZ 服务器 172.16.1.10:80。设备据此生成一条 Server-map 表项，配置不删就一直在','The admin configures NAT Server: public 198.51.100.10:80 maps to DMZ server 172.16.1.10:80. The device creates a server-map entry that stays until the configuration is removed'),hl:['t-sm','t-natsrv'],pulse:[500,232],dur:2600},
-    {t:L('互联网用户访问 198.51.100.10:80，首包从 Untrust 接口进入防火墙','An Internet user connects to 198.51.100.10:80; the first packet enters on the Untrust interface'),hl:['t-user'],paths:[[[735,210],[620,210]]]},
-    {t:L('首包匹配 Server-map，目的地址改成 172.16.1.10:80；安全策略 untrust_to_web 放行。防火墙建立会话，记下转换前后的地址','The first packet matches the server-map and its destination becomes 172.16.1.10:80; policy untrust_to_web permits it. A session records the address before and after translation'),hl:['t-sm','t-pol2','t-sess2'],pulse:[500,232],dur:2800},
-    {t:L('报文转发给 DMZ 里的服务器','The packet is forwarded to the server in the DMZ'),hl:['t-web2'],paths:[[[380,210],[265,210]]]},
-    {t:L('服务器回包，防火墙按会话把源地址换回 198.51.100.10 再发出。外部用户始终只看到公网地址','The server replies; using the session, the firewall rewrites the source back to 198.51.100.10. The outside user only ever sees the public address'),hl:['t-user','t-sess2'],paths:[[[265,220],[380,220],[620,220],[735,220]]]}]}]}
-
-/* 防火墙：IPsec VPN */
-function topoIpsec(){
-  [['a',20,'分支 A · 10.1.1.0/24','Branch A · 10.1.1.0/24'],['b',580,'总部 B · 10.2.2.0/24','HQ B · 10.2.2.0/24']].forEach(([id,x,zh,en])=>{const g=grp(scene,{kb:'ipsec',id:'site-'+id,tip:L(zh,en)});el('rect',{x,y:210,width:400,height:170,rx:14,class:'d-box zone'},g);T2(g,x+14,234,L(zh,en),'d-t')});
-  tLink([[190,300],[250,300]]);tLink([[410,300],[590,300]]);tLink([[750,300],[810,300]]);
-  const net=grp(scene,{kb:'ipsec',id:'t-net',tip:L('互联网','Internet')});el('ellipse',{cx:500,cy:300,rx:62,ry:40,class:'d-box zone'},net);T2(net,500,345+12,L('互联网','Internet'),'d-s','middle');
-  const tun=grp(scene,{kb:'ike',id:'t-tun',tip:L('IPsec 隧道','IPsec tunnel')});el('rect',{x:404,y:284,width:192,height:32,rx:16,class:'d-box tunnel'},tun);T2(tun,500,250,L('IPsec 隧道','IPsec tunnel'),'d-s t-sm','middle');later(tun,0,2);
-  tNode('t-pca','ipsec',110,300,160,62,'PC','10.1.1.10');
-  tNode('t-fwa','ipsec',330,300,160,70,'FW_A',L('公网 198.51.100.1','public 198.51.100.1'),'l1');
-  tNode('t-fwb','ipsec',670,300,160,70,'FW_B',L('公网 203.0.113.1','public 203.0.113.1'),'l1');
-  tNode('t-srvb','ipsec',890,300,160,62,L('服务器','Server'),'10.2.2.20');
-  later(tPkt('t-orig','ipsec',40,L('原始报文（私网地址）','Original packet (private addresses)'),[[L('IP 头 10.1.1.10 → 10.2.2.20','IP hdr 10.1.1.10 → 10.2.2.20'),260],[L('数据','Data'),120]]),0,0);
-  later(tPkt('t-enc','ipsec',120,L('ESP 隧道模式封装后','After ESP tunnel-mode encapsulation'),[[L('新 IP 头 198.51.100.1 → 203.0.113.1','New IP hdr 198.51.100.1 → 203.0.113.1'),270],[L('ESP 头','ESP hdr'),80],[L('加密（原 IP 头 + 数据）','Encrypted (orig IP hdr + data)'),240,'enc'],[L('ESP 尾 + 认证','ESP trailer + ICV'),130]]),0,3)}
-function topoIpsecFlows(){return [
-  {name:L('分支和总部之间建 IPsec 隧道','Building an IPsec tunnel between branch and HQ'),color:DATA,foot:L('隧道空闲一段时间会自动拆除；下次再有感兴趣流时重新协商。','An idle tunnel is torn down automatically; new interesting traffic triggers a fresh negotiation.'),steps:[
-    {t:L('分支的 PC（10.1.1.10）要访问总部服务器 10.2.2.20。这是私网地址，不能直接在互联网上传，报文先到分支防火墙 FW_A','The branch PC (10.1.1.10) wants HQ server 10.2.2.20. Private addresses can\'t travel the Internet as-is, so the packet goes to the branch firewall FW_A first'),hl:['t-pca','t-orig'],paths:[[[190,300],[250,300]]]},
-    {t:L('FW_A 用 ACL 检查：10.1.1.0/24 → 10.2.2.0/24 的流量是需要保护的"感兴趣流"','FW_A checks its ACL: traffic from 10.1.1.0/24 to 10.2.2.0/24 is "interesting traffic" that must be protected'),hl:['t-fwa'],pulse:[330,300],dur:2200},
-    {t:L('还没有隧道，两端先用 IKE 协商：先建 IKE SA（认证身份、交换密钥），再建 IPsec SA（约定加密算法和密钥）','No tunnel yet, so both ends negotiate with IKE: first an IKE SA (authenticate, exchange keys), then an IPsec SA (agree on encryption algorithms and keys)'),hl:['t-fwa','t-fwb','t-tun'],paths:[[[410,290],[590,290]],[[590,310],[410,310]]]},
-    {t:L('加密封装（ESP 隧道模式）：整个原始报文被加密，前面加上 ESP 头和新的公网 IP 头 198.51.100.1 → 203.0.113.1，后面附上用来校验完整性的认证数据','Encrypt and encapsulate (ESP tunnel mode): the whole original packet is encrypted, an ESP header and a new public IP header 198.51.100.1 → 203.0.113.1 go in front, and integrity-check data goes at the end'),hl:['t-enc'],pulse:[330,300],dur:3000},
-    {t:L('报文穿过互联网，沿途设备只能看到两个公网地址和一段密文','The packet crosses the Internet; devices along the way see only two public addresses and ciphertext'),hl:['t-net'],paths:[[[410,300],[590,300]]]},
-    {t:L('FW_B 先校验认证数据，一致才解密（不一致就丢弃），去掉外层头，还原出原始报文发给服务器','FW_B checks the integrity data first and decrypts only if it matches (otherwise drops it), strips the outer header, and delivers the original packet to the server'),hl:['t-fwb','t-srvb'],paths:[[[750,300],[810,300]]]}]}]}
-
 const DEMOS={
   router:[{id:'route',zh:'IP 寻址与路由',en:'IP & routing',kb:'rtable',lesson:'route'}],
-  switch:[{id:'mac',zh:'MAC 表与 VLAN',en:'MAC table & VLAN',kb:'mactable',draw:topoSwitch,flows:topoSwitchFlows},{id:'trunk',zh:'Trunk 口',en:'Trunk ports',kb:'trunkport',draw:topoTrunk,flows:topoTrunkFlows}],
-  fw:[{id:'policy',zh:'安全策略与源 NAT',en:'Policy & source NAT',kb:'zone',draw:topoFw,flows:topoFwFlows},{id:'natsrv',zh:'NAT Server',en:'NAT Server',kb:'natserver',draw:topoNatSrv,flows:topoNatSrvFlows},{id:'ipsec',zh:'IPsec VPN',en:'IPsec VPN',kb:'ipsec',draw:topoIpsec,flows:topoIpsecFlows}]};
+  switch:[{id:'mac',zh:'MAC 表与 VLAN',en:'MAC table & VLAN',kb:'mactable',lesson:'swmac'},{id:'trunk',zh:'Trunk 口',en:'Trunk ports',kb:'trunkport',lesson:'swtrunk'}],
+  fw:[{id:'policy',zh:'安全策略与源 NAT',en:'Policy & source NAT',kb:'zone',lesson:'fwpolicy'},{id:'natsrv',zh:'NAT Server',en:'NAT Server',kb:'natserver',lesson:'fwnatsrv'},{id:'ipsec',zh:'IPsec VPN',en:'IPsec VPN',kb:'ipsec',lesson:'fwipsec'}]};
 const demos=()=>DEMOS[DEV]||[],demoOf=v=>demos().find(d=>d.id===v.d)||demos()[0];
-/* 已迁移到新引擎的演示写成课程数据（demo.lesson），由 Engine 画和播；其余仍用旧播放器，直到迁移完（spec 002 第 6 节） */
+/* 原理演示都写成课程数据（demo.lesson，js/lessons/*.js），由 Engine 画和播（spec 002） */
 let keepStep=null;
-function drawTopo(v){const d=demoOf(v);if(d.lesson){keepStep=Engine.on()&&Engine.lessonId===d.lesson?[Engine.flow(),Engine.cur()]:null;Engine.mount(d.lesson);Engine.lessonId=d.lesson}else d.draw()}
-function topoFlows(){const d=demoOf(view);return d.lesson?(LESSONS[d.lesson]?.flows||[]).map(f=>({name:L(f.t[0],f.t[1]),color:DATA})):d.flows()}
+function drawTopo(v){const d=demoOf(v);keepStep=Engine.on()&&Engine.lessonId===d.lesson?[Engine.flow(),Engine.cur()]:null;Engine.mount(d.lesson);Engine.lessonId=d.lesson}
+function topoFlows(){const d=demoOf(view);return (LESSONS[d.lesson]?.flows||[]).map(f=>({name:L(f.t[0],f.t[1]),color:DATA}))}
 const demosEl=document.getElementById('demos');
 function demoBar(){demosEl.innerHTML='';demosEl.hidden=view.k!=='topo'||demos().length<2;if(demosEl.hidden)return;demos().forEach(d=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('aria-pressed',String(d.id===view.d));b.onclick=()=>{sel=null;go({k:'topo',d:d.id})};demosEl.appendChild(b)})}
-
-/* 其他设备在机框上的报文动画（通用原理示意） */
-function devChassisFlows(){const s=n=>SX(n)+26,Dn=D+6,z=200,BP=40,IN=D-60;
-  const enter=n=>[[s(n),D+110,z],[s(n),Dn,z],[s(n),IN,z]],via=(a,b)=>[[s(a),IN,z],[s(a),BP,z],[s(7),BP,z],[s(b),BP,z],[s(b),IN,z]],leave=n=>[[s(n),IN,z],[s(n),Dn,z],[s(n),D+120,z]];
-  if(DEV==='switch')return [{name:L('跨板二层转发','Layer-2 forwarding across cards'),color:DATA,foot:L('板内端口之间可以直接转发，跨板才经过交换网板。（通用原理示意）','Ports on the same card can forward on-card; only cross-card traffic uses the fabric. (generic principle)'),steps:[
-    {t:L('以太网帧从 1 号槽接口板进入','An Ethernet frame enters on the slot 1 interface card'),hl:['slot:1'],paths:[enter(1)]},
-    {t:L('转发芯片查 MAC 地址表：目的 MAC 在 3 号槽的某个端口','The forwarding chip looks up the MAC table: the destination MAC is on a port in slot 3'),hl:['slot:1'],pulse:[s(1),IN,z],dur:1800},
-    {t:L('经背板和交换网板送到 3 号槽','It travels over the backplane and switch fabric to slot 3'),hl:['slot:7','backplane'],paths:[via(1,3)]},
-    {t:L('从 3 号槽对应的端口发出','It leaves through the matching port in slot 3'),hl:['slot:3'],paths:[leave(3)]}]}];
-  const sp=DEV==='fw'?L('业务板检查会话表和安全策略，必要时做 NAT 和内容检测','The service board checks the session table and security policy, and applies NAT and content inspection if needed'):L('业务板逐包检测并清洗，丢弃攻击报文','The service board inspects each packet and scrubs out attack packets');
-  return [{name:DEV==='fw'?L('流量穿过防火墙','Traffic through the firewall'):L('引流过来的流量被清洗','Diverted traffic gets scrubbed'),color:DEV==='fw'?DATA:CTRL,foot:L('接口板负责收发，业务板负责安全处理。（通用原理示意）','Line cards send and receive; service boards do the security work. (generic principle)'),steps:[
-    {t:L('流量从 1 号槽接口板进入','Traffic enters on the slot 1 line card'),hl:['slot:1'],paths:[enter(1)]},
-    {t:L('接口板把它经交换网板送到 3 号槽的业务处理板','The line card sends it through the switch fabric to the service board in slot 3'),hl:['slot:7','slot:3'],paths:[via(1,3)]},
-    {t:sp,hl:['slot:3'],pulse:[s(3),IN,z],dur:2200},
-    {t:L('处理后的流量经交换网板回到 2 号槽接口板','The processed traffic goes back through the fabric to the slot 2 line card'),hl:['slot:2'],paths:[via(3,2)]},
-    {t:DEV==='fw'?L('从出接口发出','It leaves through the outgoing interface'):L('从回注链路送回网络','It is injected back into the network'),hl:['slot:2'],paths:[leave(2)]}]}]}
 
 /* ============ 引线标注（解剖图谱等风格显示） ============ */
 const CALLOUTS={
@@ -732,7 +574,7 @@ let vt={k:1,x:0,y:0};const applyVT=()=>{vp.setAttribute('transform',`translate($
 function fitView(){vt={k:1,x:0,y:0};applyVT();const b=scene.getBBox();const r=svg.getBoundingClientRect();if(!r.width||!r.height||!b.width)return;
   /* 给左上角的按钮区和底部字幕留出位置，让图形落在空白区域里 */
   const ov=document.querySelector('.ovl').getBoundingClientRect(),narrow=r.width<600;
-  const top=Math.min(r.height*.45,Math.max(0,ov.bottom-r.top)+14),bot=Engine.on()?12:view.k==='topo'?(narrow?100:130):44,side=narrow?14:58,left=narrow?14:Engine.on()?18:side;
+  const top=Math.min(r.height*.45,Math.max(0,ov.bottom-r.top)+14),bot=Engine.on()?12:44,side=narrow?14:58,left=narrow?14:Engine.on()?18:side;
   const aw=r.width-side-left,ah=Math.max(80,r.height-top-bot),k=Math.min(aw/b.width,ah/b.height);
   const x0=b.x-left/k-(aw/k-b.width)/2,y0=b.y-top/k-(ah/k-b.height)/2;
   svg.setAttribute('viewBox',`${x0} ${y0} ${r.width/k} ${r.height/k}`)}
@@ -806,73 +648,18 @@ document.getElementById('clibtn').onclick=()=>{const on=document.getElementById(
 
 /* ============ 动画：报文流 ============ */
 const DATA='var(--accent)',CTRL='var(--ctrl)';
-function chassisFlows(){const s=n=>SX(n)+26,Dn=D+6,ge=GE_Z(0),hg=HG_Z(0),BP=40,IN=D-60;
-  return [
-  {name:L('数据报文穿越路由器','A data packet crosses the router'),color:DATA,tok:L('IP 报文 → 10.0.13.2','IP packet → 10.0.13.2'),foot:L('全程没有经过主控板 MPU，这就是"分布式转发"。','It never touched the MPU — that is "distributed forwarding".'),steps:[
-    {t:L('报文从 1 号槽接口板的 GigabitEthernet1/0/0 进入路由器','The packet enters the router on GigabitEthernet1/0/0 of the line card in slot 1'),hl:['p:GigabitEthernet1/0/0'],paths:[[[s(1),D+110,ge],[s(1),Dn,ge]]]},
-    {t:L('1 号槽 LPU 的 NP 查 FIB：目的地址 10.0.13.2 的出接口是 100GE3/1/0，在 3 号槽','The NP on the slot 1 LPU looks up the FIB: destination 10.0.13.2 leaves via 100GE3/1/0, in slot 3'),hl:['slot:1'],paths:[[[s(1),Dn,ge],[s(1),IN,ge]]]},
-    {t:L('报文被切成信元，经背板送到交换网板 SFU','The packet is sliced into cells and sent over the backplane to the switch fabric (SFU)'),hl:['slot:7','backplane'],tok:L('信元','cells'),paths:[[[s(1),IN,ge],[s(1),BP,ge],[s(7),BP,ge]]]},
-    {t:L('SFU 把信元交换到目的槽位：3 号槽','The SFU switches the cells to the destination slot: slot 3'),hl:['slot:7'],tok:L('信元','cells'),paths:[[[s(7),BP,ge],[s(3),BP,ge]]]},
-    {t:L('3 号槽 LPU 把信元重组成报文，TM 在出方向排队调度','The slot 3 LPU reassembles the cells into a packet; the TM queues and schedules it on the way out'),hl:['slot:3'],paths:[[[s(3),BP,ge],[s(3),IN,hg]]]},
-    {t:L('报文从 100GE3/1/0 发出，前往下一跳','The packet leaves on 100GE3/1/0 toward the next hop'),hl:['p:100GE3/1/0'],paths:[[[s(3),IN,hg],[s(3),Dn,hg],[s(3),D+120,hg]]]}]},
-  {name:L('协议报文上送 + 转发表下发','Protocol packet up, forwarding table down'),color:CTRL,tok:'OSPF Hello',foot:L('控制平面（MPU）负责"算"，转发平面（LPU）负责"转"。','The control plane (MPU) computes; the forwarding plane (LPU) forwards.'),steps:[
-    {t:L('邻居发来一个 OSPF Hello 报文，从 GigabitEthernet1/0/0 进入','A neighbor sends an OSPF Hello, which arrives on GigabitEthernet1/0/0'),hl:['p:GigabitEthernet1/0/0'],paths:[[[s(1),D+110,ge],[s(1),Dn,ge]]]},
-    {t:L('NP 发现它是发给本机的协议报文（目的地址 224.0.0.5），不转发，走上送通道','The NP sees a protocol packet for this device (destination 224.0.0.5): no forwarding, it goes up to the control plane'),hl:['slot:1'],paths:[[[s(1),Dn,ge],[s(1),IN,ge]]]},
-    {t:L('报文经背板的管理通道上送到主用主控板 MPU（5 号槽）','It travels over the backplane management channel to the active MPU (slot 5)'),hl:['slot:5','backplane'],paths:[[[s(1),IN,ge],[s(1),BP,ge],[s(5),BP,300],[s(5),IN,300]]]},
-    {t:L('MPU 运行 OSPF：维护邻居、同步链路状态数据库、计算最短路径，生成路由表 RIB，选优后得到转发表 FIB','The MPU runs OSPF: keeps neighbors, syncs the link-state database, computes shortest paths, builds the RIB and picks the best routes into the FIB'),hl:['slot:5'],tok:L('计算路由','computing routes'),pulse:[s(5),IN,300],dur:2600},
-    {t:L('MPU 把 FIB 下发到每一块接口板，写进各自 NP 的转发表','The MPU pushes the FIB to every line card, into each NP\'s forwarding table'),hl:LPUS.map(n=>'slot:'+n),tok:L('FIB 表项','FIB entries'),paths:LPUS.map(n=>[[s(5),IN,300],[s(5),BP,300],[s(n),BP,300],[s(n),IN,300]])},
-    {t:L('主用 MPU 同时把状态同步给备用 MPU（6 号槽），主控倒换时业务不中断','The active MPU also syncs its state to the standby MPU (slot 6), so a switchover doesn\'t interrupt services'),hl:['slot:6'],tok:L('状态同步','state sync'),paths:[[[s(5),IN,300],[s(5),BP,300],[s(6),BP,300],[s(6),IN,300]]]}]}]}
-function boardFlows(n){if(slotOf(n).type!=='LPU')return[];const Y=412;
-  return [
-  {name:L('报文在接口板内的处理','Inside the line card'),color:DATA,tok:L('以太网帧','Ethernet frame'),foot:L('这几步在硬件里只需要几微秒。','In hardware, all of this takes only a few microseconds.'),steps:[
-    {t:L(`光纤里的光信号进入 GigabitEthernet${n}/0/0 的光模块，被转换成电信号`,`Light from the fiber enters the optical module of GigabitEthernet${n}/0/0 and becomes an electrical signal`),hl:['p:'+portIf(n,0,0)],tok:L('光信号','light'),paths:[[[55,Y+120,35],[55,Y,35]]]},
-    {t:L('子卡上的 PHY/MAC 把比特流组装成以太网帧，检查 FCS 校验，坏帧直接丢弃','The PHY/MAC on the subcard assembles bits into an Ethernet frame and checks the FCS; bad frames are dropped'),hl:['c:pic0'],paths:[[[55,Y,35],[55,380,36],[155,300,36]]]},
-    {t:L('NP 解析报文头，到 TCAM 查 FIB 得到出接口和下一跳；TTL 减 1，重写二层头','The NP parses the headers and looks up the FIB in the TCAM for the outgoing interface and next hop; TTL minus 1, new L2 header'),hl:['c:np','c:tcam'],paths:[[[155,300,36],[155,175,10],[210,120,44]]]},
-    {t:L('TM 按优先级把报文放入队列，带宽不够时按策略调度或丢弃，QoS 就在这里执行','The TM queues the packet by priority and schedules or drops by policy when bandwidth is short — this is where QoS happens'),hl:['c:tm'],paths:[[[210,120,44],[345,125,20]]]},
-    {t:L('报文被切成信元，从背板连接器送往交换网板 SFU','The packet is sliced into cells and sent through the backplane connector to the SFU'),hl:['c:conn'],tok:L('信元','cells'),paths:[[[345,125,20],[345,20,48],[345,-100,48]]]}]},
-  {name:L('转发表下发到接口板','Forwarding table down to the line card'),color:CTRL,tok:L('FIB 表项','FIB entries'),foot:L('接口板 CPU 只管"写表"，逐包转发由 NP 完成。','The line card CPU only writes tables; per-packet forwarding is done by the NP.'),steps:[
-    {t:L('主控板算好的 FIB 经背板管理通道送到本板','The FIB computed by the MPU arrives over the backplane management channel'),hl:['c:conn'],paths:[[[470,-100,48],[470,20,48]]]},
-    {t:L('接口板 CPU 收到表项','The line card CPU receives the entries'),hl:['c:lcpu'],paths:[[[470,20,48],[475,90,16]]]},
-    {t:L('CPU 把表项写进 TCAM 表项存储','The CPU writes them into the TCAM'),hl:['c:tcam'],paths:[[[475,90,16],[475,160,14]]]},
-    {t:L('之后 NP 转发每个报文时直接查这些表项','From now on the NP looks these entries up for every packet'),hl:['c:np'],paths:[[[475,160,14],[270,120,30]]]}]}]}
-/* 路由器「结构」模式的流程已迁移到新引擎（spec 002 第 2 批）：机框 → rchassis，接口板 → rboard(槽位号) */
-function extLesson(){if(DEV!=='router')return null;if(view.k==='chassis')return ['rchassis'];if(view.k==='board'&&slotOf(view.n)?.type==='LPU')return ['rboard',view.n];return null}
+/* 「结构」模式里的流程在机框图、单板图上播放（spec 002 第 2、3 批）：路由器机框 → rchassis，路由器接口板 → rboard(槽位号)，交换机、防火墙机框 → dchassis(设备) */
+function extLesson(){if(DEV!=='router')return view.k==='chassis'?['dchassis',DEV]:null;if(view.k==='chassis')return ['rchassis'];if(view.k==='board'&&slotOf(view.n)?.type==='LPU')return ['rboard',view.n];return null}
 function extFlows(x){const D0=LESSONS[x[0]];const LL=typeof D0==='function'?D0(x[1]):D0;return LL?LL.flows.map((f,i)=>({name:L(f.t[0],f.t[1]),color:i?CTRL:DATA})):[]}
-function startFlow(i){if(Engine.on()){Engine.start(i);return}const x=extLesson();if(!x){playFlow(i,0);return}
-  stopFlow();if(view.k==='chassis')scene.classList.add('xray');Engine.mount(x[0],i,x[1]);Engine.lessonId=x[0];Engine.arg=x[1];Engine.start(i);Cards.title();Cards.rows();
+function startFlow(i){if(Engine.on()){Engine.start(i);return}const x=extLesson();if(!x)return;
+  if(view.k==='chassis')scene.classList.add('xray');Engine.mount(x[0],i,x[1]);Engine.lessonId=x[0];Engine.arg=x[1];Engine.start(i);Cards.title();Cards.rows();
   requestAnimationFrame(()=>{fitView();Engine.redraw()})}
 Engine.onClose=()=>{const v=view;Engine.unmount();Engine.lessonId=null;go(v)};
-function currentFlows(){const x=extLesson();if(x)return extFlows(x);return view.k==='topo'?topoFlows():view.k==='chassis'?(DEV==='router'?chassisFlows():devChassisFlows()):view.k==='board'&&DEV==='router'?boardFlows(view.n):[]}
-const flowsEl=document.getElementById('flows'),cap=document.getElementById('caption');
+function currentFlows(){const x=extLesson();if(x)return extFlows(x);return view.k==='topo'?topoFlows():[]}
+const flowsEl=document.getElementById('flows');
 function flowButtons(){flowsEl.innerHTML='';currentFlows().forEach((f,i)=>{const b=document.createElement('button');b.innerHTML=`<span class="num" style="--fc:${f.color}">${i+1}</span>${esc(f.name)}`;b.onclick=()=>startFlow(i);flowsEl.appendChild(b)})}
-let A=null;const PJ=a=>a.length===2?a:P(...a);
-function stopFlow(){if(A){cancelAnimationFrame(A.raf);clearTimeout(A.to)}A=null;fx.innerHTML='';cap.hidden=true;scene.querySelectorAll('.flash').forEach(n=>n.classList.remove('flash'));flowsEl.querySelectorAll('button').forEach(b=>b.classList.remove('playing'));
-  scene.querySelectorAll('.later.on').forEach(n=>n.classList.remove('on'));scene.querySelectorAll('.hid').forEach(n=>n.classList.remove('hid'));
-  if(view.k==='chassis')scene.classList.toggle('xray',xray)}
-function playFlow(fi,si){const f=currentFlows()[fi];if(!f)return;stopFlow();A={fi,si,f};flowsEl.children[fi]?.classList.add('playing');if(view.k==='chassis')scene.classList.add('xray');runStep()}
-function runStep(){const {f,si}=A;const st=f.steps[si];if(!st){A.to=setTimeout(()=>{if(A)A.done=true},10);return}
-  scene.querySelectorAll('.flash').forEach(n=>n.classList.remove('flash'));(st.hl||[]).forEach(id=>scene.querySelector(`[data-id="${CSS.escape(id)}"]`)?.classList.add('flash'));
-  cap.hidden=false;cap.innerHTML=`<div class="n">${si+1}/${f.steps.length}</div><div class="t">${esc(st.t)}${si===f.steps.length-1?`<small>${esc(f.foot)}</small>`:''}</div><div class="ctl"><button id="cp" aria-label="${L('上一步','Previous')}">‹</button><button id="cn" aria-label="${L('下一步','Next')}">›</button><button id="cx" aria-label="${L('关闭','Close')}">✕</button></div>`;
-  cap.querySelector('#cp').onclick=()=>{if(A.si>0)jump(A.si-1)};cap.querySelector('#cn').onclick=()=>{if(A.si<f.steps.length-1)jump(A.si+1)};cap.querySelector('#cx').onclick=stopFlow;
-  scene.querySelectorAll('[data-show]').forEach(e=>{const [f2,s2,u2]=e.dataset.show.split(':').map(Number);e.classList.toggle('on',A.fi===f2&&si>=s2&&!(u2<si))});
-  scene.querySelectorAll('[data-hide]').forEach(e=>e.classList.toggle('hid',e.dataset.hide.split(',').some(x=>{const [f2,s2]=x.split(':').map(Number);return A.fi===f2&&si<s2})));
-  fx.querySelectorAll('.fx-tok,.fx-pulse,.fx-flow').forEach(n=>n.remove());fx.querySelectorAll('.fx-trail').forEach(n=>n.classList.add('old'));
-  const lab=st.tok??f.tok;
-  if(st.pulse){const q=PJ(st.pulse);const pg=el('g',{class:'fx-pulse'},fx);el('circle',{r:4,class:'pulse',stroke:f.color},pg);el('circle',{r:4,class:'pulse p2',stroke:f.color},pg);const tk=mkTok(f.color,lab);const u=upx();[pg,tk].forEach(g=>g.setAttribute('transform',`translate(${q[0]},${q[1]}) scale(${u})`));A.to=setTimeout(next,st.dur||1800);return}
-  const lines=(st.paths||[]).map((p,pi)=>{const q=p.map(PJ);let LL=0;const seg=[];for(let i=1;i<q.length;i++){const l=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);seg.push(l);LL+=l}
-    const pts=q.map(a=>a.join(',')).join(' ');el('polyline',{points:pts,class:'fx-trail',stroke:f.color},fx);el('polyline',{points:pts,class:'fx-flow'},fx);const dot=mkTok(f.color,pi===0?lab:null);return {q,seg,LL,dot}});
-  if(lines[0])fx.appendChild(lines[0].dot);
-  const dur=st.dur||Math.max(1500,Math.max(...lines.map(l=>l.LL))*7),t0=performance.now();
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tok={};A.cur=tok;const tick=now=>{if(!A||A.cur!==tok)return;const u=upx();const t=reduce?1:Math.min(1,(now-t0)/dur);lines.forEach(l=>{let d=t*l.LL,i=0;while(i<l.seg.length-1&&d>l.seg[i]){d-=l.seg[i];i++}const r=l.seg[i]?d/l.seg[i]:1;const a=l.q[i],b=l.q[i+1]||a;l.dot.setAttribute('transform',`translate(${a[0]+(b[0]-a[0])*r},${a[1]+(b[1]-a[1])*r}) scale(${u})`)});
-    if(t<1)A.raf=requestAnimationFrame(tick);else A.to=setTimeout(next,1500)};A.raf=requestAnimationFrame(tick)}
-/* 报文块：屏幕上大小固定（不随缩放变小），带标签说明当前是什么报文 */
+/* 屏幕上 1 像素对应多少场景单位：外部场景（机框图、单板图）里的报文块、轨迹按它缩放，保持屏幕上大小不变（engine.js 用） */
 function upx(){const vb=svg.viewBox.baseVal,r=svg.getBoundingClientRect();return (vb&&vb.width&&r.width?vb.width/r.width:1)/vt.k}
-function mkTok(color,label){const g=el('g',{class:'fx-tok'},fx);el('circle',{r:17,class:'fx-halo',fill:color},g);el('circle',{r:10,class:'fx-dot',fill:color},g);
-  if(label){const t=el('text',{x:18,y:-16,class:'fx-lab'},g);t.textContent=label;const bb=t.getBBox();g.insertBefore(el('rect',{x:bb.x-7,y:bb.y-4,width:bb.width+14,height:bb.height+8,rx:9,class:'fx-labbg',stroke:color},g),t)}
-  return g}
-function next(){if(!A)return;if(A.si<A.f.steps.length-1){A.si++;runStep()}}
-function jump(i){cancelAnimationFrame(A.raf);clearTimeout(A.to);A.si=i;if(i===0)fx.innerHTML='';runStep()}
 
 /* ============ 命令行 ============ */
 const out=document.getElementById('out'),cmd=document.getElementById('cmd'),promptEl=document.getElementById('prompt');
