@@ -37,6 +37,25 @@ LESSONS.arp={
     pc2:{arp:{t:['PC2 ARP 缓存','PC2 ARP cache'],cols:COLS,rows:[{id:'k1',c:['10.1.1.10',MAC.pc,'dynamic','eth0']}]}},
     r1:{arp:{t:['R1 ARP 表 display arp（节选）','R1: display arp (excerpt)'],cols:R1COLS,rows:[{id:'s1',c:['172.16.1.5',MAC.srv,'GE1/0/1']}]}}},
   flows:[
+  /* ---------- 流程 0：认识 ARP（每课先讲概念，spec 003 第 4 节） ---------- */
+  {id:'intro',t:['认识 ARP：是什么、为什么、怎么做','Meet ARP: what, why and how'],kb:['arp'],start:'pc',
+   init:[{row:['pc.arp','del','p2']},{row:['pc2.arp','del','k1']}],
+   foot:['ARP 只做一件事：已知 IP，问出 MAC。下一个流程一步步看这一问一答。','ARP does one job: given an IP, find the MAC. The next flow walks through the question and answer step by step.'],
+   steps:[
+    {dev:'pc',hl:['pc','pc2','r1'],ops:[],
+     t:['ARP（Address Resolution Protocol，地址解析协议）：已经知道同一网段里某台设备的 IP 地址，用 ARP 问出它的 MAC 地址。','ARP (Address Resolution Protocol): when you know the IP address of a device on your subnet, ARP finds its MAC address.'],
+     pts:[['IP 地址是逻辑地址，管「发给谁」；MAC 地址是网卡的硬件地址，管「这一段链路上交给哪块网卡」。','An IP address is logical and says who the packet is for; a MAC address belongs to the NIC and says which card on this link gets the frame.'],
+          ['ARP 定义在 RFC 826，IPv4 网络都靠它。IPv6 不用 ARP，改用 ND 协议（A7 课讲）。','ARP is defined in RFC 826 and every IPv4 network relies on it. IPv6 uses ND instead (lesson A7).']]},
+    {dev:'pc',hl:['pc'],ops:[{add:['data',ICMP]},{add:['ipv4',IPV4]},{add:['eth',{dmac:V('????-????-????','不知道','unknown'),smac:mac('pc'),type:V('0x0800','IPv4','IPv4')}]}],
+     t:['为什么需要：PC 想 ping PC2，IP 头里的目的地址 10.1.1.20 已经有了，可以太网头的目的 MAC 还是问号。不填 MAC，这个帧就发不出去。','Why it is needed: the PC wants to ping PC2. The IP header already has destination 10.1.1.20, but the Ethernet destination MAC is still a question mark. Without it the frame cannot be sent.'],
+     pts:[['以太网上的网卡只收「目的 MAC 是自己」或广播的帧，所以必须先知道对方的 MAC。','An Ethernet NIC only accepts frames addressed to its own MAC or to broadcast, so the sender must learn the peer\'s MAC first.'],
+          ['这个报文现在只是在 PC 里准备好了，还没有发出去。','This packet is only prepared inside the PC; it has not been sent.']]},
+    {dev:'pc',hl:['pc','sw','pc2','r1'],ops:[{row:['pc.arp','add','p2']},{set:['eth.dmac',mac('pc2')]}],
+     tb:{'pc.arp':{pick:'p2',legend:['「★」：问到的答案存在 ARP 缓存里，下次给 PC2 发报文直接查这一行。','"★": the answer is cached; the next packet to PC2 just looks up this row.']}},
+     t:['怎么做：PC 先广播问一句「谁是 10.1.1.20？请告诉 10.1.1.10」，只有 PC2 单播回答「是我，我的 MAC 是 ……」。PC 把答案存进 ARP 缓存，以后直接用。','How it works: the PC broadcasts "Who has 10.1.1.20? Tell 10.1.1.10", and only PC2 answers by unicast: "That\'s me, my MAC is …". The PC stores the answer in its ARP cache and reuses it.'],
+     pts:[['一问（请求，广播）一答（应答，单播）一记（缓存，有老化时间），这就是 ARP 的全部原理。','Ask (request, broadcast), answer (reply, unicast), remember (cache, with aging): that is all of ARP.'],
+          ['有了答案，以太网头的目的 MAC 就从问号变成了 PC2 的 MAC。下一个流程「同网段解析」把这一问一答拆开，看每个字段怎么填。','With the answer, the Ethernet destination MAC changes from a question mark to PC2\'s MAC. The next flow, "Same subnet", takes the exchange apart and shows how every field is filled.']]}]},
+
   /* ---------- 流程 1：同网段解析（原型，6 步） ---------- */
   {id:'same',t:['同网段解析：问一句「谁是 10.1.1.20」','Same subnet: asking "who has 10.1.1.20?"'],kb:['arp'],start:'pc',
    init:[{row:['pc.arp','del','p2']},{row:['pc2.arp','del','k1']}],

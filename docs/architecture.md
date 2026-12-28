@@ -20,7 +20,7 @@
 | `js/layers.js` | 协议字典 `LAYERS`：每种报文层的中英文名、颜色变量、字段列表和来源（RFC） |
 | `js/engine.js` | 学习引擎 `Engine`：按课程数据画拓扑、分步播放、报文卡片、讲解与表项卡片、课程内命令行；全局只暴露 `Engine` 和 `LESSONS` |
 | `js/app.js` | 设备结构拆解、知识库、风格、语言、缩放平移、演示入口（`DEMOS`、`extLesson`）、设备命令行（见下） |
-| `js/lessons/*.js` | 课程数据，每个文件往 `LESSONS` 里登记一课，只有数据不写绘图代码。现在有 `route.js`（IP 寻址与路由表）、`arp.js`（M2 的 ARP 课，目前是评审原型，只有流程 1，暂时挂在路由器的原理演示里）、`router-inside.js`（路由器机框、接口板内部的 4 个流程）、`switch.js`（MAC 表与 VLAN、Trunk 口、交换机机框）和 `firewall.js`（安全策略与源 NAT、NAT Server、IPsec VPN，以及交换机 / 防火墙共用的机框课程 `dchassis`） |
+| `js/lessons/*.js` | 课程数据，每个文件往 `LESSONS` 里登记一课，只有数据不写绘图代码。现在有 `route.js`（IP 寻址与路由表）、`arp.js`（M2 的 ARP 课，目前是评审原型，有流程 0「认识 ARP」和流程 1，暂时挂在路由器的原理演示里）、`router-inside.js`（路由器机框、接口板内部的 4 个流程）、`switch.js`（MAC 表与 VLAN、Trunk 口、交换机机框）和 `firewall.js`（安全策略与源 NAT、NAT Server、IPsec VPN，以及交换机 / 防火墙共用的机框课程 `dchassis`） |
 | `tools/build-single.js` | 打包在线预览的单文件 |
 
 ### 2.2 `js/app.js` 区块
