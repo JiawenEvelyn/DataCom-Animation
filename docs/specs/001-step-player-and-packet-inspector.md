@@ -120,7 +120,7 @@ const LAYERS = {
 M0 复盘时定下：需要评审的东西先做成可点击的原型。这一节记录原型做了什么、要靠它回答哪些问题。
 
 - 在线试玩：<https://claude.ai/artifact/RkkaNbk61peUD7kS6u5xcT>（单文件版本用 `node prototypes/m1-player/build-single.js 输出路径` 生成）。
-- 代码：[prototypes/m1-player/](../../prototypes/m1-player/)，独立页面，不改主站代码。直接用浏览器打开 `index.html`。
+- 代码：`prototypes/m1-player/`，独立页面，不改主站代码。**已在 M1 第 3 批删除**（主站替代了它），需要时从 git 历史里找。
 - 场景：PC → R1 → R2 → 服务器，一次 HTTP 请求的逐跳转发，共 11 步。
 - 已经实现的部分：
   - 手动分步：上一步 / 下一步 / 重播本步 / 步骤列表跳转 / 可选自动播放，键盘 ←、→、空格。

@@ -9,7 +9,7 @@ const SRCS=[['RFC 791 · Internet Protocol','https://www.rfc-editor.org/rfc/rfc7
 const FIB_COLS=['Destination/Mask','OutInterface'];
 const ETH_IN={dmac:V('0200-0000-1100','本机 GE1/0/0（示意）','this router GE1/0/0 (example)'),smac:V('0200-0000-0a01','上游设备（示意）','upstream device (example)'),type:V('0x0800','IPv4','IPv4')};
 const IP_DATA={src:V('10.0.1.10','示意','example'),dst:V('10.0.13.2','示意','example'),ttl:'64',proto:V('6','TCP','TCP'),chk:V('0x6b2e','示意','example')};
-const DATA_L={body:V('TCP 段与应用数据','示意','example')};
+const DATA_L={body:V('…','TCP 段与应用数据（示意）','TCP segment and application data (example)')};
 const IHDR={inif:'GigabitEthernet1/0/0',outif:'100GE3/1/0',dslot:V('3','3 号槽','slot 3'),prio:V('0','普通数据','normal data')};
 
 /* ---------- 机框：数据报文穿越路由器；协议报文上送 + 转发表下发 ---------- */
@@ -59,7 +59,7 @@ LESSONS.rchassis=()=>{
     {dev:'p:GigabitEthernet1/0/0',hl:['p:GigabitEthernet1/0/0'],ops:[{add:['data',{body:V('OSPF Hello','RFC 2328','RFC 2328')}]},{add:['ipv4',{src:V('10.0.1.1','邻居（示意）','neighbor (example)'),dst:V('224.0.0.5','AllSPFRouters','AllSPFRouters'),ttl:'1',proto:V('89','OSPF','OSPF')}]},{add:['eth',{dmac:V('0100-5e00-0005','组播 MAC','multicast MAC'),smac:V('0200-0000-0a01','邻居（示意）','neighbor (example)'),type:V('0x0800','IPv4','IPv4')}]},{move:['out1','p1']}],
      t:['邻居发来一个 OSPF Hello 报文，从 GigabitEthernet1/0/0 进入','A neighbor sends an OSPF Hello, which arrives on GigabitEthernet1/0/0'],
      pts:[['OSPF 报文直接封装在 IP 里，协议号 89；发往组播地址 224.0.0.5 的报文 TTL 为 1，不会被转发出去（RFC 2328）。','OSPF runs directly over IP with protocol number 89; packets to multicast 224.0.0.5 have TTL 1 and are never forwarded (RFC 2328).']]},
-    {dev:'slot:1',hl:['slot:1'],ops:[{del:'eth'},{add:['ihdr',{inif:'GigabitEthernet1/0/0',outif:V('CPU','上送主控','to the control plane'),dslot:V('5','主用 MPU','active MPU'),prio:V('高','协议报文优先','protocol traffic first')}]},{move:['p1','np1']}],
+    {dev:'slot:1',hl:['slot:1'],ops:[{del:'eth'},{add:['ihdr',{inif:'GigabitEthernet1/0/0',outif:V('CPU','上送主控','to the control plane'),dslot:V('5','主用 MPU','active MPU'),prio:V('7','最高，协议报文优先','highest: protocol traffic first')}]},{move:['p1','np1']}],
      t:['NP 发现它是发给本机的协议报文（目的地址 224.0.0.5），不转发，走上送通道','The NP sees a protocol packet for this device (destination 224.0.0.5): no forwarding, it goes up to the control plane']},
     {dev:'slot:5',hl:['slot:5','backplane'],ops:[{move:['np1','mpu']}],
      t:['报文经背板的管理通道上送到主用主控板 MPU（5 号槽）','It travels over the backplane management channel to the active MPU (slot 5)']},

@@ -76,12 +76,6 @@ button{font:inherit;color:inherit}
 .flows button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;text-align:left}
 .flows button .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .flows button.playing{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-.caption{position:absolute;left:16px;right:16px;bottom:40px;z-index:4;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 6px 20px var(--shadow);max-width:720px}
-.caption .n{font-family:var(--f-mono);font-size:12px;color:var(--muted);white-space:nowrap;padding-top:2px}
-.caption .t{flex:1;min-width:0}
-.caption .t small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.caption .ctl{display:flex;gap:4px}
-.caption .ctl button{border:1px solid var(--line);background:var(--surface-2);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:12px}
 .tip{position:absolute;pointer-events:none;z-index:5;background:var(--fg);color:var(--bg);font-size:12px;padding:3px 8px;border-radius:5px;white-space:nowrap;transform:translate(10px,10px)}
 
 .panel{border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0;min-width:0}
@@ -171,42 +165,20 @@ pre.cfg .c{color:#7f939d}
 .d-arrow{stroke:var(--accent);stroke-width:1.6;fill:none}
 .seg0{fill:var(--accent)} .seg1{fill:var(--hl)} .seg2{fill:var(--ctrl)} .seg3{fill:var(--ok)}
 .st-up{fill:var(--ok)} .st-down{fill:var(--bad)}
-/* 原理演示（2D 拓扑） */
-.t-link{fill:none;stroke:var(--muted);stroke-width:2;stroke-linejoin:round}
-.t-link.dash{stroke-dasharray:6 5}
-.t-link.t-v10{stroke:var(--accent)} .t-link.t-v20{stroke:var(--ctrl)}
+/* 原理演示课程里的设备框：VLAN 颜色、区域虚线框、被丢弃报文的 ✕ */
 .d-box.v10{stroke:var(--accent);stroke-width:2} .d-box.v20{stroke:var(--ctrl);stroke-width:2}
 .d-box.zone{fill:none;stroke-dasharray:8 6;stroke:var(--muted)}
-.t-row{fill:var(--accent-soft)}
-.t-sm{font-size:11.5px}
 .t-drop{fill:var(--bad);font-size:34px;font-weight:700;font-family:var(--f-ui)}
-.later{opacity:0;transition:opacity .35s} .later.on{opacity:1}
-.t-rowg{transition:opacity .35s} .hid{opacity:0!important} .t-rowg.off{opacity:.55} .t-rowg.off .t-row{fill:none;stroke:var(--muted);stroke-dasharray:4 3}
-.t-link.t-v30{stroke:var(--hl)} .d-box.v30{stroke:var(--hl);stroke-width:2} .t-link.t-trunk{stroke:var(--accent);stroke-width:5}
-.d-box.tag{fill:var(--surface);stroke:var(--accent)} .d-box.tag.v20{stroke:var(--ctrl)} .d-box.seg{fill:var(--surface-2)} .d-box.enc{fill:var(--accent-soft);stroke:var(--accent)}
-.d-box.tunnel{fill:var(--accent-soft);stroke:var(--ok);stroke-width:2;stroke-dasharray:6 4;opacity:.85}
+.d-box.v30{stroke:var(--hl);stroke-width:2}
 .demos button{font-size:12px;padding:4px 10px;border-radius:999px}
 .d-panel{fill:var(--panel-f)} .d-cage{fill:var(--cage-f)} .d-opt{fill:var(--optic-f);stroke:var(--optic-s)}
-.fx-trail{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;opacity:.45;vector-effect:non-scaling-stroke;transition:opacity .4s}
-.fx-trail.old{opacity:.16}
-.fx-flow{fill:none;stroke:var(--surface);stroke-width:2;stroke-dasharray:2 12;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.9;animation:fxflow .7s linear infinite}
-@keyframes fxflow{to{stroke-dashoffset:-14}}
-.fx-dot{stroke:var(--surface);stroke-width:2.5}
-.fx-halo{opacity:.28;animation:fxhalo 1s ease-in-out infinite alternate}
-@keyframes fxhalo{from{opacity:.15}to{opacity:.4}}
-.fx-lab{font-family:var(--f-ui);font-size:13px;font-weight:600;fill:var(--fg)}
-.fx-labbg{fill:var(--surface);stroke-width:1.5}
-.pulse{fill:none;stroke-width:3;animation:pulse 1.4s ease-out infinite}
-.pulse.p2{animation-delay:.7s}
-@keyframes pulse{from{r:8;opacity:1}to{r:46;opacity:0}}
-@media (prefers-reduced-motion: reduce){.blink,.flash,.pulse,.fx-flow,.fx-halo{animation:none}.slide,#scene{transition:none}}
+@media (prefers-reduced-motion: reduce){.blink,.flash{animation:none}.slide,#scene{transition:none}}
 
 @media (max-width:860px){
   .app{height:auto;min-height:0;grid-template-rows:auto;grid-template-areas:"stage" "bar" "cards"}
   .app.lesson,.app.cards-min{grid-template-rows:auto}
   .stage{height:62svh;min-height:380px}
   .pane{max-height:none}
-  .caption{bottom:34px}
 }
 
 /* ============ 顶栏：探索进度 + 风格切换 ============ */
@@ -262,8 +234,6 @@ pre.cfg .c{color:#7f939d}
   linear-gradient(90deg,rgba(25,227,255,.07) 1px,transparent 1px) 0 0/40px 40px,var(--bg)}
 [data-skin="neon"] .bx polygon{stroke:rgba(25,227,255,.5);stroke-width:.8}
 [data-skin="neon"] .led.on{filter:drop-shadow(0 0 3px #3dff9a)}
-[data-skin="neon"] .fx-dot{filter:drop-shadow(0 0 7px #fff)}
-[data-skin="neon"] .fx-trail{opacity:.75} [data-skin="neon"] .fx-trail.old{opacity:.2}
 [data-skin="neon"] .trace{stroke:#19e3ff;stroke-opacity:.6}
 [data-skin="neon"] .brand b{color:var(--accent);text-shadow:0 0 12px rgba(25,227,255,.6);letter-spacing:.06em}
 [data-skin="neon"] .pane h2{text-shadow:0 0 14px rgba(25,227,255,.35)}
@@ -302,7 +272,7 @@ pre.cfg .c{color:#7f939d}
 [data-skin="blocks"] .pane h2{font-size:26px;font-weight:400}
 [data-skin="blocks"] .top{border-bottom:3px solid var(--line)}
 [data-skin="blocks"] .card{border-width:2px}
-[data-skin="blocks"] .flows button,[data-skin="blocks"] .tools button,[data-skin="blocks"] .crumbs button,[data-skin="blocks"] .btn,[data-skin="blocks"] .skins button,[data-skin="blocks"] .chips button,[data-skin="blocks"] .caption{border:2px solid #23264a;box-shadow:3px 3px 0 #23264a;border-radius:12px}
+[data-skin="blocks"] .flows button,[data-skin="blocks"] .tools button,[data-skin="blocks"] .crumbs button,[data-skin="blocks"] .btn,[data-skin="blocks"] .skins button,[data-skin="blocks"] .chips button{border:2px solid #23264a;box-shadow:3px 3px 0 #23264a;border-radius:12px}
 [data-skin="blocks"] .flows button:active,[data-skin="blocks"] .tools button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #23264a}
 [data-skin="blocks"] .crumbs button:last-child{background:var(--accent);color:#fff}
 [data-skin="blocks"] .modules button.on{background:var(--accent);color:#fff;border:2px solid #23264a}
@@ -310,7 +280,6 @@ pre.cfg .c{color:#7f939d}
 [data-skin="blocks"] pre.cfg{background:#23264a;color:#fff;border-radius:12px}
 [data-skin="blocks"] .eyebrow{display:inline-block;background:var(--hl);color:#23264a;padding:0 8px;border-radius:6px;font-weight:700}
 [data-skin="blocks"] .xp i{height:10px;border:2px solid #23264a}
-[data-skin="blocks"] .fx-dot{stroke:#23264a;stroke-width:2}
 
 /* ============ 风格：手账笔记 ============ */
 :root[data-skin="notebook"]{color-scheme:light;
@@ -339,7 +308,7 @@ pre.cfg .c{color:#7f939d}
 [data-skin="notebook"] .brand b{font-size:26px;font-weight:400;color:var(--accent)}
 [data-skin="notebook"] .pane h2{font-size:30px;font-weight:400;display:inline;background:linear-gradient(transparent 58%,rgba(255,214,64,.65) 58%,rgba(255,214,64,.65) 90%,transparent 90%)}
 [data-skin="notebook"] .pane{background:repeating-linear-gradient(transparent 0 27px,rgba(43,89,195,.08) 27px 28px)}
-[data-skin="notebook"] .flows button,[data-skin="notebook"] .tools button,[data-skin="notebook"] .crumbs button,[data-skin="notebook"] .caption{border:1.5px solid #1f2a44;border-radius:14px 10px 16px 9px}
+[data-skin="notebook"] .flows button,[data-skin="notebook"] .tools button,[data-skin="notebook"] .crumbs button{border:1.5px solid #1f2a44;border-radius:14px 10px 16px 9px}
 [data-skin="notebook"] .crumbs button:last-child{background:var(--accent);border-color:var(--accent);color:#fff}
 [data-skin="notebook"] pre.cfg{background:#fffefa;color:#1f2a44;border:1.5px dashed #8b97b0}
 [data-skin="notebook"] pre.cfg .c{color:#8b97b0}
@@ -378,7 +347,7 @@ pre.cfg .c{color:#7f939d}
 [data-skin="anatomy"] .eyebrow{font-family:var(--f-en);font-style:italic;font-size:13px;text-transform:none;letter-spacing:.06em}
 [data-skin="anatomy"] .pane h2{font-size:24px;border-bottom:1px solid var(--fg);padding-bottom:6px}
 [data-skin="anatomy"] pre.cfg{background:#f6efe2;color:#3a2418;border:1px solid #3a2418;border-radius:2px}
-[data-skin="anatomy"] .flows button,[data-skin="anatomy"] .tools button,[data-skin="anatomy"] .crumbs button,[data-skin="anatomy"] .caption{border-radius:2px;border-color:#3a2418}
+[data-skin="anatomy"] .flows button,[data-skin="anatomy"] .tools button,[data-skin="anatomy"] .crumbs button{border-radius:2px;border-color:#3a2418}
 [data-skin="anatomy"] .crumbs button:last-child{background:#3a2418;color:#f6efe2}
 [data-skin="anatomy"] .kv{background:none;border-top:1px solid #3a2418;border-bottom:1px solid #3a2418;border-radius:0}
 
@@ -408,7 +377,7 @@ pre.cfg .c{color:#7f939d}
 [data-skin="whiteboard"] .brand b{font-size:30px;font-weight:400}
 [data-skin="whiteboard"] .pane h2{font-size:34px;font-weight:400;color:#e8453c}
 [data-skin="whiteboard"] .pane h3{font-family:"Long Cang",cursive;font-size:20px;font-weight:400;color:#2a6fdb}
-[data-skin="whiteboard"] .flows button,[data-skin="whiteboard"] .tools button,[data-skin="whiteboard"] .crumbs button,[data-skin="whiteboard"] .caption{border:2px solid #1d1d1f;border-radius:18px 6px 14px 8px}
+[data-skin="whiteboard"] .flows button,[data-skin="whiteboard"] .tools button,[data-skin="whiteboard"] .crumbs button{border:2px solid #1d1d1f;border-radius:18px 6px 14px 8px}
 [data-skin="whiteboard"] .crumbs button:last-child{background:#1d1d1f;color:#fff}
 [data-skin="whiteboard"] pre.cfg{background:#fff;color:#1d1d1f;border:2px solid #1d1d1f;border-radius:14px 6px 12px 8px}
 
@@ -440,7 +409,7 @@ pre.cfg .c{color:#7f939d}
 [data-skin="chalk"] .top,[data-skin="chalk"] .card{background:#24402f;border-color:#6b5434}
 [data-skin="chalk"] .top{border-bottom:8px solid #7a5c38}
 [data-skin="chalk"] pre.cfg{background:#1f3a2c;border:1px dashed rgba(255,255,255,.4);color:#f2f0e6}
-[data-skin="chalk"] .flows button,[data-skin="chalk"] .tools button,[data-skin="chalk"] .crumbs button,[data-skin="chalk"] .caption{background:#2e4f3e;border:1.5px dashed rgba(255,255,255,.55)}
+[data-skin="chalk"] .flows button,[data-skin="chalk"] .tools button,[data-skin="chalk"] .crumbs button{background:#2e4f3e;border:1.5px dashed rgba(255,255,255,.55)}
 [data-skin="chalk"] .crumbs button:last-child{background:#f5e27a;color:#24402f}
 [data-skin="chalk"] .go,[data-skin="chalk"] .tools button.on{color:#24402f}
 
@@ -475,19 +444,20 @@ pre.cfg .c{color:#7f939d}
 [data-skin="blueprint"] pre.cfg{background:#082a58;border:1px solid #2d5c9e;color:#dbe9ff}
 [data-skin="blueprint"] .crumbs button:last-child{background:#ffd166;color:#0b3268;border-color:#ffd166}
 [data-skin="blueprint"] .go,[data-skin="blueprint"] .tools button.on{color:#0b3268}
-[data-skin="blueprint"] .flows button,[data-skin="blueprint"] .tools button,[data-skin="blueprint"] .crumbs button,[data-skin="blueprint"] .caption{background:#0b3268;border-radius:0}
+[data-skin="blueprint"] .flows button,[data-skin="blueprint"] .tools button,[data-skin="blueprint"] .crumbs button{background:#0b3268;border-radius:0}
 
 /* 手机：演示视图给舞台更多高度，动画按钮横向滑动，字幕更紧凑 */
 @media (max-width:560px){
   .stage{height:80svh}
   .flows{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px}
   .flows button{flex:0 0 auto;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .caption{padding:8px 10px;gap:8px}
-  .caption .t{font-size:13px;line-height:1.45}
 }
 
 /* ============ 舞台卡片与学习引擎（spec 001、spec 002） ============ */
-:root{--l-eth:var(--accent);--l-ip:var(--ctrl);--l-tcp:var(--ok);--l-data:var(--muted);--l-tag:var(--hl);--l-int:var(--bad);--l-cell:color-mix(in srgb,var(--fg) 55%,var(--bad))}
+:root{--l-eth:var(--accent);--l-ip:var(--ctrl);--l-tcp:var(--ok);--l-data:var(--muted);--l-tag:var(--hl);--l-int:var(--bad);--l-cell:color-mix(in srgb,var(--fg) 55%,var(--bad));--l-esp:color-mix(in srgb,var(--ok) 55%,var(--fg));--l-enc:color-mix(in srgb,var(--fg) 70%,var(--surface))}
+/* 课程里的 VLAN 颜色、Trunk 粗线、被丢弃报文的 ✕（spec 002 第 3 批） */
+.e-lnk.v10{stroke:var(--accent)} .e-lnk.v20{stroke:var(--ctrl)} .e-lnk.v30{stroke:var(--hl)} .e-lnk.trunk{stroke:var(--accent);stroke-width:5}
+.e-lnk.on{stroke-width:5} .e-area .d-t{font-size:15px;fill:var(--muted)} .e-drop{font-size:30px}
 .stage{grid-area:stage;min-height:0}
 .cards{grid-area:cards;display:flex;gap:10px;padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));min-height:0}
 .card{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px var(--shadow)}
