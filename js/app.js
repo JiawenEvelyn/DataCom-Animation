@@ -256,6 +256,13 @@ Object.assign(SRC,{
   natWiki:['华为百科：什么是 NAT','https://info.support.huawei.com/info-finder/encyclopedia/en/NAT.html'],
   ipsecWiki:['华为百科：什么是 IPsec','https://info.support.huawei.com/info-finder/encyclopedia/en/IPsec.html']});
 Object.assign(SRC_EN,{'华为百科：什么是 VLAN':'Huawei IP Encyclopedia: What is VLAN','华为百科：什么是 IP 路由':'Huawei IP Encyclopedia: What is IP routing','华为百科：什么是 NAT':'Huawei IP Encyclopedia: What is NAT','华为百科：什么是 IPsec':'Huawei IP Encyclopedia: What is IPsec'});
+Object.assign(SRC,{arpWiki:['华为百科：什么是 ARP','https://info.support.huawei.com/info-finder/encyclopedia/en/ARP.html']});
+SRC_EN['华为百科：什么是 ARP']='Huawei IP Encyclopedia: What is ARP';
+KB.arp={tag:'概念',title:'ARP 地址解析',en:'Address Resolution Protocol',sum:'已知对方的 IP 地址，问出它的 MAC 地址。以太网上发帧要填目的 MAC，所以同一网段里第一次和谁通信，都要先用 ARP 问一句。',
+  pts:['ARP 请求是广播（目的 MAC 全 F），同网段所有设备都收到；只有目标回应答，应答是单播。','ARP 报文 42 字节：14 字节以太网头 + 28 字节 ARP 信息；以太网类型 0x0806。','动态表项靠 ARP 报文学到，有老化时间；静态表项由管理员手工配置。','跨网段访问时，PC 解析的是默认网关的 MAC，不是远端服务器的 MAC。'],
+  cfg:['display arp'],run:false,src:[SRC.arpWiki,['RFC 826 · ARP','https://www.rfc-editor.org/rfc/rfc826']]};
+KB_EN.arp={title:'ARP Address Resolution',sum:'Given a neighbor\'s IP address, ARP finds its MAC address. An Ethernet frame needs a destination MAC, so the first time a device talks to someone on its subnet it asks with ARP.',
+  pts:['An ARP request is broadcast (destination MAC all F) and reaches every device on the subnet; only the target replies, by unicast.','An ARP packet is 42 bytes: a 14-byte Ethernet header plus 28 bytes of ARP data; EtherType 0x0806.','Dynamic entries are learned from ARP packets and age out; static entries are configured by hand.','For a remote destination, the PC resolves the default gateway\'s MAC, not the remote server\'s.']};
 Object.assign(KB,{
 trunkport:{tag:'接口',title:'Trunk 口',en:'Trunk Port',sum:'能同时承载多个 VLAN 的端口，常用在交换机之间，也用来连接路由器、防火墙、AP 等能识别 VLAN 标签的设备。帧在 Trunk 上带着 802.1Q 标签传，对端靠标签分辨它属于哪个 VLAN。',
   pts:['放行列表：port trunk allow-pass vlan 指定哪些 VLAN 能走这个口，不在列表里的 VLAN 的帧过不去。两端的放行列表要一致。','缺省 VLAN（PVID）：Trunk 口收到不带标签的帧，归入缺省 VLAN；发出时只有缺省 VLAN 的帧不带标签，其他 VLAN 的帧都带标签。有些厂商把它叫 Native VLAN。','对比 Access 口：一般只收发不带标签的帧，接电脑、服务器这类不处理标签的终端。','还有 Hybrid 口：可以按 VLAN 分别指定发出时带不带标签。'],
@@ -534,7 +541,7 @@ function drawPort({name}){
 }
 
 const DEMOS={
-  router:[{id:'route',zh:'IP 寻址与路由',en:'IP & routing',kb:'rtable',lesson:'route'}],
+  router:[{id:'route',zh:'IP 寻址与路由',en:'IP & routing',kb:'rtable',lesson:'route'},{id:'arp',zh:'ARP（M2 原型）',en:'ARP (M2 prototype)',kb:'arp',lesson:'arp'}],
   switch:[{id:'mac',zh:'MAC 表与 VLAN',en:'MAC table & VLAN',kb:'mactable',lesson:'swmac'},{id:'trunk',zh:'Trunk 口',en:'Trunk ports',kb:'trunkport',lesson:'swtrunk'}],
   fw:[{id:'policy',zh:'安全策略与源 NAT',en:'Policy & source NAT',kb:'zone',lesson:'fwpolicy'},{id:'natsrv',zh:'NAT Server',en:'NAT Server',kb:'natserver',lesson:'fwnatsrv'},{id:'ipsec',zh:'IPsec VPN',en:'IPsec VPN',kb:'ipsec',lesson:'fwipsec'}]};
 const demos=()=>DEMOS[DEV]||[],demoOf=v=>demos().find(d=>d.id===v.d)||demos()[0];
