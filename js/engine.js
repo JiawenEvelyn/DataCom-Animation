@@ -50,7 +50,12 @@ function applyOp(st,op,info,i){
 function stateAt(n){const F=LS.flows[fi];const st={pkt:[],at:F.start||null,drop:null,lastDel:{},trail:[],tables:baseTables()};
   (F.init||[]).forEach(op=>applyOp(st,op,null,-1));
   let info=null;for(let i=0;i<=n;i++){info={chg:{},add:new Set(),del:[],rowAdd:new Set(),rowDel:new Set(),cell:{}};F.steps[i].ops.forEach(op=>applyOp(st,op,info,i))}
+  /* 概念页点了某个节点：在本步状态上再叠加 flow.pick[节点] 的操作（例如显示这一层的报文结构） */
+  if(pickId&&F.page&&F.pick&&F.pick[pickId]){info={chg:{},add:new Set(),del:[],rowAdd:new Set(),rowDel:new Set(),cell:{}};st.pkt=[];F.pick[pickId].forEach(op=>applyOp(st,op,info,n))}
   info.del=info.del.filter(d=>!st.pkt.some(l=>l.k===d.k));return {st,info}}
+let pickId=null;
+/* 概念页上点节点：返回 true 表示引擎处理了（app.js 随后照常显示该节点的讲解） */
+function pick(id){if(!isPage())return false;const F=LS.flows[fi];const nid=id&&F.pick&&F.pick[id]?id:null;if(nid===pickId)return true;pickId=nid;showStatic(cur);return true}
 
 /* ---------- 舞台 ---------- */
 const BW=150,BH=78,SH=32;
@@ -361,7 +366,7 @@ function cliInit(){outBuf={};autoRan={};const devs=cliDevs();cliDev=devs[0]||nul
 /* id：LESSONS 里的课程；课程也可以是函数（例如单板课按槽位号生成），arg 传给它 */
 function mount(id,flow=0,arg){const D0=LESSONS[id];LS=typeof D0==='function'?D0(arg):D0;if(!LS)return false;EXT=!!LS.ext;setAuto(ls.get('dc-auto')==='1');document.getElementById('app').classList.add('lesson');$('stepbar').hidden=false;$('card-pkt').hidden=false;
   $('sclose').hidden=!EXT;$('cli-main').hidden=!!LS.cli;$('cli-lesson').hidden=!LS.cli;cliInit();fi=Math.min(flow,LS.flows.length-1);drawScene($('scene'));Cards.title();lkLoop();return true}
-function start(f){if(!LS)return;const was=SC();fi=f;stopAnim();if(!EXT&&SC()!==was){drawScene($('scene'));if(api.onScene)api.onScene()}autoRan={};$('steplist').dataset.k='';showStatic(0);syncFlowButtons()}
+function start(f){if(!LS)return;const was=SC();fi=f;pickId=null;stopAnim();if(!EXT&&SC()!==was){drawScene($('scene'));if(api.onScene)api.onScene()}autoRan={};$('steplist').dataset.k='';showStatic(0);syncFlowButtons()}
 function syncFlowButtons(){[...document.querySelectorAll('#flows button')].forEach((b,i)=>b.classList.toggle('playing',i===fi))}
 function unmount(){stopAnim();if(!LS)return;if(EXT){$('fx').querySelectorAll('.e-ext').forEach(e=>e.remove());$('scene').querySelectorAll('.flash').forEach(e=>e.classList.remove('flash'))}LS=null;EXT=false;$('sclose').hidden=true;document.getElementById('app').classList.remove('lesson');$('stepbar').hidden=true;$('card-pkt').hidden=true;$('cli-main').hidden=false;$('cli-lesson').hidden=true;$('fx').querySelectorAll('.e-pkt,.e-fly').forEach(e=>e.remove());cancelAnimationFrame(lkRaf);lkSig='x';drawLinks();if($('bubble'))$('bubble').hidden=true;Cards.title()}
 /* 外部场景缩放、平移后：只重新摆报文、轨迹和标签，让它们在屏幕上大小不变 */
@@ -382,7 +387,7 @@ document.addEventListener('keydown',e=>{if(!LS||e.target.closest('input,select,t
 $('lcmd').addEventListener('keydown',e=>{if(e.key==='Enter'){exec($('lcmd').value);$('lcmd').value=''}});
 
 const api={mount,unmount,rescale,ext:()=>EXT,start,redraw,lang,next,prev,jump,play,cliAuto,
-  on:()=>!!LS,flows:()=>LS?LS.flows:[],flow:()=>fi,cur:()=>cur,busy:()=>!!anim,notes:()=>LS&&renderNotes(),
+  on:()=>!!LS,flows:()=>LS?LS.flows:[],flow:()=>fi,cur:()=>cur,busy:()=>!!anim,notes:()=>LS&&renderNotes(),pick,
   cli:c=>{exec(c);return $('lout').textContent},
   sig:()=>$('pane-pkt').innerHTML+'|'+$('pane-info').innerHTML+'|'+[...$('fx').querySelectorAll('.e-pkt')].map(e=>e.outerHTML).join('')+'|'+(vpq('.e-trails')||{}).innerHTML+'|'+[...$('scene').querySelectorAll('.flash')].map(e=>e.dataset.id).join(',')+'|'+[...document.querySelectorAll('#scene .e-nd.hl')].map(e=>e.dataset.id).join(',')};
 return api;

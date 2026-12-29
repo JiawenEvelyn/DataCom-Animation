@@ -650,12 +650,13 @@ svg.addEventListener('pointerleave',()=>tip.hidden=true);
 function onPick(e){if(moved>6)return;const hit=document.elementFromPoint(e.clientX,e.clientY);const t=hit&&hit.closest?hit.closest('[data-kb]'):null;
   scene.querySelectorAll('.sel').forEach(n=>n.classList.remove('sel'));
   if(hit&&hit.closest&&hit.closest('.e-pkt')){Cards.ping('card-pkt');return}
-  if(!t){sel=null;if(Engine.on()){Engine.notes();return}const [k,a]=viewKB(view);showInfo(k,a);return}
+  if(!t){sel=null;if(Engine.on()){Engine.pick(null);Engine.notes();return}const [k,a]=viewKB(view);showInfo(k,a);return}
   if(t.dataset.go){const [kind,a,b]=t.dataset.go.split(':');const parts=t.dataset.go.slice(kind.length+1);sel=null;
     if(kind==='board'){const g=t;const v=P(0,140,0);g.style.transform=`translate(${v[0]}px,${v[1]}px)`;setTimeout(()=>go({k:'board',n:+a}),260);showInfo(t.dataset.kb);return}
     if(kind==='lesson'){go({k:'topo',d:a});return}
     if(kind==='sub'){go({k:'sub',n:+a,p:+b});return}
     if(kind==='port'){go({k:'port',name:parts});return}}
+  if(Engine.on()){const nd=t.closest('.e-nd');Engine.pick(nd?nd.dataset.id.replace(/^n:/,''):null)}
   sel=t.dataset.id;t.classList.add('sel');showInfo(t.dataset.kb)}
 document.getElementById('zin').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1.3,r.left+r.width/2,r.top+r.height/2)};
 document.getElementById('zout').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1/1.3,r.left+r.width/2,r.top+r.height/2)};
