@@ -9,6 +9,9 @@ const LAYERS={
     f:{tpid:['TPID 标签类型','TPID'],vid:['VLAN ID','VLAN ID'],pri:['优先级','Priority (PCP)']}},
   arp:{zh:'ARP 报文',en:'ARP packet',short:'ARP',c:'--l-arp',src:'RFC 826',
     f:{op:['操作码','Opcode'],smac:['发送方 MAC','Sender MAC'],sip:['发送方 IP','Sender IP'],tmac:['目标 MAC','Target MAC'],tip:['目标 IP','Target IP']}},
+  /* 以太网帧尾：只有 FCS 一个字段，课程里用 ins 放在数据后面 */
+  fcs:{zh:'帧尾 FCS',en:'Frame trailer (FCS)',short:'FCS',c:'--l-fcs',src:'IEEE 802.3',
+    f:{fcs:['帧校验序列','Frame Check Sequence']}},
   ipv4:{zh:'IPv4 头',en:'IPv4 header',short:'IPv4',c:'--l-ip',src:'RFC 791',
     f:{src:['源 IP','Source IP'],dst:['目的 IP','Destination IP'],ttl:['TTL 生存时间','TTL'],proto:['协议','Protocol'],chk:['首部校验和','Header checksum']}},
   tcp:{zh:'TCP 头',en:'TCP header',short:'TCP',c:'--l-tcp',src:'RFC 9293',

@@ -49,6 +49,13 @@ button{font:inherit;color:inherit}
 .modules button.on{background:var(--accent-soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent);font-weight:500}
 .modules button[disabled]{cursor:default;opacity:.55}
 .modules button small{font-size:10px;margin-left:4px}
+/* M2 课程目录页（SVG） */
+.m-title{fill:var(--fg);font-family:var(--f-ui);font-size:22px;font-weight:600}
+.m-group{fill:var(--accent);font-family:var(--f-ui);font-size:14px;font-weight:600}
+.m-name{fill:var(--fg);font-family:var(--f-ui);font-size:15px;font-weight:500}
+.m-card{cursor:pointer} .m-card.off{cursor:default;opacity:.6}
+.m-card:not(.off):hover .d-box{stroke-width:2.2}
+.m-bar{fill:var(--line);opacity:.5} .m-bar.on{fill:var(--accent);opacity:1}
 
 .app{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;height:calc(100svh - 58px);min-height:600px;padding-bottom:10px;
   grid-template-rows:minmax(0,1fr) minmax(0,34%) auto;grid-template-areas:"stage" "cards" "bar"}
@@ -454,7 +461,7 @@ pre.cfg .c{color:#7f939d}
 }
 
 /* ============ 舞台卡片与学习引擎（spec 001、spec 002） ============ */
-:root{--l-eth:var(--accent);--l-ip:var(--ctrl);--l-tcp:var(--ok);--l-data:var(--muted);--l-tag:var(--hl);--l-int:var(--bad);--l-cell:color-mix(in srgb,var(--fg) 55%,var(--bad));--l-esp:color-mix(in srgb,var(--ok) 55%,var(--fg));--l-enc:color-mix(in srgb,var(--fg) 70%,var(--surface));--l-arp:color-mix(in srgb,var(--ctrl) 50%,var(--ok))}
+:root{--l-eth:var(--accent);--l-ip:var(--ctrl);--l-tcp:var(--ok);--l-data:var(--muted);--l-tag:var(--hl);--l-int:var(--bad);--l-cell:color-mix(in srgb,var(--fg) 55%,var(--bad));--l-esp:color-mix(in srgb,var(--ok) 55%,var(--fg));--l-enc:color-mix(in srgb,var(--fg) 70%,var(--surface));--l-arp:color-mix(in srgb,var(--ctrl) 50%,var(--ok));--l-fcs:color-mix(in srgb,var(--accent) 55%,var(--surface))}
 /* 课程里的 VLAN 颜色、Trunk 粗线、被丢弃报文的 ✕（spec 002 第 3 批） */
 .e-lnk.v10{stroke:var(--accent)} .e-lnk.v20{stroke:var(--ctrl)} .e-lnk.v30{stroke:var(--hl)} .e-lnk.trunk{stroke:var(--accent);stroke-width:5}
 .e-lnk.on{stroke-width:5} .e-area .d-t{font-size:15px;fill:var(--muted)} .e-drop{font-size:30px}

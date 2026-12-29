@@ -256,8 +256,20 @@ Object.assign(SRC,{
   natWiki:['华为百科：什么是 NAT','https://info.support.huawei.com/info-finder/encyclopedia/en/NAT.html'],
   ipsecWiki:['华为百科：什么是 IPsec','https://info.support.huawei.com/info-finder/encyclopedia/en/IPsec.html']});
 Object.assign(SRC_EN,{'华为百科：什么是 VLAN':'Huawei IP Encyclopedia: What is VLAN','华为百科：什么是 IP 路由':'Huawei IP Encyclopedia: What is IP routing','华为百科：什么是 NAT':'Huawei IP Encyclopedia: What is NAT','华为百科：什么是 IPsec':'Huawei IP Encyclopedia: What is IPsec'});
+KB.m2={tag:'模块',title:'网络基础',en:'Network Basics',sum:'M2 模块：数据通信网络的基础知识，包括分层与封装、以太网、IPv4/IPv6 地址、ARP、ICMP、TCP/UDP，以及运营商网络的分层、设备角色和设备的三个平面。',
+  pts:['A 组讲网络基础：一个报文如何封装、在链路上如何寻址、如何在网段之间转发。','B 组讲运营商网络：网络如何分层，CE、PE、P 等设备各承担什么角色，设备内部的控制、转发、管理平面如何分工。','每课先讲概念（定义、作用、原理），再分步演示报文交互；建议按 A1 → B2 的顺序学习。']};
+KB_EN.m2={title:'Network Basics',sum:'Module M2: the foundations of data communication networks: layering and encapsulation, Ethernet, IPv4/IPv6 addressing, ARP, ICMP, TCP/UDP, and the layers, device roles and three planes of carrier networks.',
+  pts:['Group A covers networking fundamentals: how a packet is encapsulated, addressed on a link and forwarded between subnets.','Group B covers carrier networks: how they are layered, which roles CE, PE and P devices play, and how the control, forwarding and management planes divide the work inside a device.','Each lesson starts with the concept (definition, purpose, principle) and then walks through the packet exchange step by step; study from A1 to B2 in order.']};
+TAG_EN['模块']='Module';
 Object.assign(SRC,{arpWiki:['华为百科：什么是 ARP','https://info.support.huawei.com/info-finder/encyclopedia/en/ARP.html']});
 SRC_EN['华为百科：什么是 ARP']='Huawei IP Encyclopedia: What is ARP';
+Object.assign(SRC,{mtuWiki:['华为百科：什么是 MTU','https://info.support.huawei.com/info-finder/encyclopedia/en/MTU.html']});
+Object.assign(SRC_EN,{'华为百科：什么是 MTU':'Huawei IP Encyclopedia: What is MTU'});
+KB.encap={tag:'概念',title:'分层与封装',en:'Layering & Encapsulation',sum:'网络通信按功能分层，每层为上一层提供服务。发送端自上而下逐层添加头部（封装），接收端自下而上逐层去掉头部（解封装）。',
+  pts:['TCP/IP 模型（RFC 1122）：应用层、传输层、网络层、链路层；链路层包含物理传输。','各层的数据单位：数据、段、报文（包）、帧、比特；寻址信息分别为端口号、IP 地址、MAC 地址。','以太网帧头 14 字节、帧尾 FCS 4 字节；帧长 64～1518 字节（不含 VLAN 标签）。','以太网默认 MTU 1500 字节；TCP MSS 通常为 1500 − 20 − 20 = 1460 字节。','主机处理全部各层；路由器转发时只处理到网络层，每段链路重新封装帧头。'],
+  src:[SRC.mtuWiki,['RFC 1122 · Requirements for Internet Hosts','https://www.rfc-editor.org/rfc/rfc1122']]};
+KB_EN.encap={title:'Layering & Encapsulation',sum:'Network communication is divided into layers by function, and each layer serves the one above it. The sender adds a header at each layer from top to bottom (encapsulation); the receiver removes them from bottom to top (decapsulation).',
+  pts:['TCP/IP model (RFC 1122): application, transport, network and link layers; the link layer includes physical transmission.','Data units: data, segment, packet, frame, bits; addressing: port number, IP address, MAC address.','An Ethernet header is 14 bytes and the FCS trailer 4 bytes; frames are 64–1518 bytes (without a VLAN tag).','Default Ethernet MTU is 1500 bytes; TCP MSS is usually 1500 − 20 − 20 = 1460 bytes.','Hosts process every layer; a router processes up to the network layer when forwarding and rebuilds the frame header on each link.']};
 KB.arp={tag:'概念',title:'ARP 地址解析',en:'Address Resolution Protocol',sum:'地址解析协议，用于根据已知的 IPv4 地址获取同一网段内对应设备的 MAC 地址。以太网帧必须填写目的 MAC，因此与同网段设备首次通信前需要先进行 ARP 解析。',
   pts:['ARP 请求以广播发送（目的 MAC 全 F），同网段设备均能收到；只有目标设备回复应答，应答以单播发送。','ARP 报文 42 字节：14 字节以太网头 + 28 字节 ARP 信息；以太网类型 0x0806。','动态表项通过 ARP 报文学习，具有老化时间；静态表项由管理员手工配置。','访问其他网段时，主机解析的是默认网关的 MAC 地址，而非远端目的主机的 MAC 地址。'],
   cfg:['display arp'],run:false,src:[SRC.arpWiki,['RFC 826 · ARP','https://www.rfc-editor.org/rfc/rfc826']]};
@@ -327,22 +339,26 @@ let RT=0;
 function render(v,{fit=true,animate=true}={}){
   /* 同一个视图重画（切语言、命令行 commit）时，正在播放的机框、单板流程保持在原来的步骤 */
   const kx=Engine.on()&&Engine.ext()&&view.k===v.k&&view.n===v.n?{f:Engine.flow(),c:Engine.cur()}:null;
+  if(MOD==='m2'&&v.k!=='topo')v={k:'mod'};if(MOD!=='m2'&&v.k==='mod')v={k:'chassis'};
   if(v.k==='topo'){if(!demos().length)v={k:'chassis'};else if(!demos().some(d=>d.id===v.d))v={k:'topo',d:demos()[0].id}}const tok=++RT;
   const doit=()=>{if(tok!==RT)return;view=v;scene.innerHTML='';fx.innerHTML='';if(!(v.k==='topo'&&demoOf(v).lesson)){Engine.unmount();Engine.lessonId=null}scene.classList.toggle('xray',xray&&v.k==='chassis');
-    ({chassis:drawChassis,board:drawBoard,sub:drawSub,port:drawPort,topo:drawTopo})[v.k](v);
+    ({chassis:drawChassis,board:drawBoard,sub:drawSub,port:drawPort,topo:drawTopo,mod:drawMod})[v.k](v);
     drawCallouts(v);crumbs();flowButtons();if(fit)fitView();
     if(Engine.on()){Engine.start(keepStep?keepStep[0]:0);if(keepStep)Engine.jump(keepStep[1]);keepStep=null}
     else if(kx&&extLesson()){startFlow(kx.f);Engine.jump(kx.c)}
-    document.getElementById('hint').textContent=(LANG==='en'?{chassis:'Scroll or pinch to zoom · drag to pan · click a board, subcard or port to dive in',board:'The board is laid flat so you can see inside · click a chip to learn about it, click a subcard to go deeper',sub:'Click a port to see its interface · yellow is fiber, white is the optical module',port:'Click any block to learn about it · change the interface in the CLI and this view follows after commit',topo:'Press an animation button at top left · click any box to learn about it'}:{chassis:'滚轮或双指缩放 · 拖动平移 · 点击单板、子卡或端口深入查看',board:'单板平放展示，方便观察内部 · 点击芯片看讲解，点击子卡继续深入',sub:'点击端口查看接口 · 黄色的是光纤，白色的是光模块',port:'点击各个方块查看讲解 · 在命令行实验里修改接口，commit 后这里会同步变化',topo:'点左上角的动画按钮播放 · 点击任意方块查看讲解'})[v.k];
+    document.getElementById('hint').textContent=v.k==='mod'?L('点击课程卡片开始学习 · 卡片上显示已看过的知识点','Click a lesson card to start · each card shows the concepts you have opened'):(LANG==='en'?{chassis:'Scroll or pinch to zoom · drag to pan · click a board, subcard or port to dive in',board:'The board is laid flat so you can see inside · click a chip to learn about it, click a subcard to go deeper',sub:'Click a port to see its interface · yellow is fiber, white is the optical module',port:'Click any block to learn about it · change the interface in the CLI and this view follows after commit',topo:'Press an animation button at top left · click any box to learn about it'}:{chassis:'滚轮或双指缩放 · 拖动平移 · 点击单板、子卡或端口深入查看',board:'单板平放展示，方便观察内部 · 点击芯片看讲解，点击子卡继续深入',sub:'点击端口查看接口 · 黄色的是光纤，白色的是光模块',port:'点击各个方块查看讲解 · 在命令行实验里修改接口，commit 后这里会同步变化',topo:'点左上角的动画按钮播放 · 点击任意方块查看讲解'})[v.k];
     document.getElementById('xray').hidden=v.k!=='chassis';
     if(sel){const e=scene.querySelector(`[data-id="${CSS.escape(sel)}"]`);if(e)e.classList.add('sel')}
     requestAnimationFrame(()=>scene.classList.remove('fade'))};
   if(animate&&scene.childNodes.length){scene.classList.add('fade');setTimeout(doit,200)}else doit();
 }
-function viewKB(v){if(v.k==='chassis')return[dv().kb];if(v.k==='topo')return[demoOf(v).kb];if(v.k==='board')return[skb(slotOf(v.n))];if(v.k==='sub')return[PICS[v.p].kb];return['iface',v.name]}
+function viewKB(v){if(v.k==='mod')return['m2'];if(v.k==='chassis')return[dv().kb];if(v.k==='topo')return[demoOf(v).kb];if(v.k==='board')return[skb(slotOf(v.n))];if(v.k==='sub')return[PICS[v.p].kb];return['iface',v.name]}
 const slotOf=n=>dv().slots.find(s=>s.n===n);
 
-function crumbs(){const c=document.getElementById('crumbs');c.innerHTML='';c.hidden=view.k==='topo';c.setAttribute('aria-label',L('当前位置','You are here'));const nm=DEV==='router'?sysname:dv().model;const items=[[L(`机框 ${nm}`,`Chassis ${nm}`),{k:'chassis'}]];
+function crumbs(){const c=document.getElementById('crumbs');c.innerHTML='';
+  if(MOD==='m2'){c.hidden=false;c.setAttribute('aria-label',L('当前位置','You are here'));const items=[[L('网络基础 · 课程目录','Network Basics · lessons'),{k:'mod'}]];if(view.k==='topo'){const d=demoOf(view);items.push([d.code+' '+L(d.zh,d.en),view])}
+    items.forEach(([t,v],idx)=>{if(idx){const i=document.createElement('i');i.textContent='›';c.appendChild(i)}const b=document.createElement('button');b.textContent=t;if(idx<items.length-1)b.onclick=()=>{sel=null;go(v)};c.appendChild(b)});devBar();demoBar();return}
+  c.hidden=view.k==='topo';c.setAttribute('aria-label',L('当前位置','You are here'));const nm=DEV==='router'?sysname:dv().model;const items=[[L(`机框 ${nm}`,`Chassis ${nm}`),{k:'chassis'}]];
   if(view.k!=='chassis'&&view.k!=='topo'){const n=view.n??IF[view.name]?.slot;if(n){items.push([L(`${n} 号槽 · ${slotOf(n).type}`,`Slot ${n} · ${slotOf(n).type}`),{k:'board',n}])}}
   if(view.k==='sub'||(view.k==='port'&&IF[view.name]?.kind==='phy')){const i=IF[view.name];const n=view.n??i.slot,p=view.p??i.pic;items.push([L(`${p} 号子卡`,`Subcard ${p}`),{k:'sub',n,p}])}
   if(view.k==='port')items.push([view.name,view]);
@@ -541,16 +557,16 @@ function drawPort({name}){
 }
 
 const DEMOS={
-  router:[{id:'route',zh:'IP 寻址与路由',en:'IP & routing',kb:'rtable',lesson:'route'},{id:'arp',zh:'ARP（M2 原型）',en:'ARP (M2 prototype)',kb:'arp',lesson:'arp'}],
+  router:[{id:'route',zh:'IP 寻址与路由',en:'IP & routing',kb:'rtable',lesson:'route'}],
   switch:[{id:'mac',zh:'MAC 表与 VLAN',en:'MAC table & VLAN',kb:'mactable',lesson:'swmac'},{id:'trunk',zh:'Trunk 口',en:'Trunk ports',kb:'trunkport',lesson:'swtrunk'}],
   fw:[{id:'policy',zh:'安全策略与源 NAT',en:'Policy & source NAT',kb:'zone',lesson:'fwpolicy'},{id:'natsrv',zh:'NAT Server',en:'NAT Server',kb:'natserver',lesson:'fwnatsrv'},{id:'ipsec',zh:'IPsec VPN',en:'IPsec VPN',kb:'ipsec',lesson:'fwipsec'}]};
-const demos=()=>DEMOS[DEV]||[],demoOf=v=>demos().find(d=>d.id===v.d)||demos()[0];
+const demos=()=>MOD==='m2'?M2.filter(l=>l.lesson&&LESSONS[l.lesson]):(DEMOS[DEV]||[]),demoOf=v=>demos().find(d=>d.id===v.d)||demos()[0];
 /* 原理演示都写成课程数据（demo.lesson，js/lessons/*.js），由 Engine 画和播（spec 002） */
 let keepStep=null;
 function drawTopo(v){const d=demoOf(v);keepStep=Engine.on()&&Engine.lessonId===d.lesson?[Engine.flow(),Engine.cur()]:null;Engine.mount(d.lesson);Engine.lessonId=d.lesson}
 function topoFlows(){const d=demoOf(view);return (LESSONS[d.lesson]?.flows||[]).map(f=>({name:L(f.t[0],f.t[1]),color:DATA}))}
 const demosEl=document.getElementById('demos');
-function demoBar(){demosEl.innerHTML='';demosEl.hidden=view.k!=='topo'||demos().length<2;if(demosEl.hidden)return;demos().forEach(d=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('aria-pressed',String(d.id===view.d));b.onclick=()=>{sel=null;go({k:'topo',d:d.id})};demosEl.appendChild(b)})}
+function demoBar(){demosEl.innerHTML='';demosEl.hidden=MOD==='m2'||view.k!=='topo'||demos().length<2;if(demosEl.hidden)return;demos().forEach(d=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('aria-pressed',String(d.id===view.d));b.onclick=()=>{sel=null;go({k:'topo',d:d.id})};demosEl.appendChild(b)})}
 
 /* ============ 引线标注（解剖图谱等风格显示） ============ */
 const CALLOUTS={
@@ -608,6 +624,7 @@ function onPick(e){if(moved>6)return;const hit=document.elementFromPoint(e.clien
   if(!t){sel=null;if(Engine.on()){Engine.notes();return}const [k,a]=viewKB(view);showInfo(k,a);return}
   if(t.dataset.go){const [kind,a,b]=t.dataset.go.split(':');const parts=t.dataset.go.slice(kind.length+1);sel=null;
     if(kind==='board'){const g=t;const v=P(0,140,0);g.style.transform=`translate(${v[0]}px,${v[1]}px)`;setTimeout(()=>go({k:'board',n:+a}),260);showInfo(t.dataset.kb);return}
+    if(kind==='lesson'){go({k:'topo',d:a});return}
     if(kind==='sub'){go({k:'sub',n:+a,p:+b});return}
     if(kind==='port'){go({k:'port',name:parts});return}}
   sel=t.dataset.id;t.classList.add('sel');showInfo(t.dataset.kb)}
@@ -769,7 +786,7 @@ function updXP(pop){const n=[...seen].filter(k=>KB[k]).length,t=Object.keys(KB).
 /* ============ 设备切换 ============ */
 const devbarEl=document.getElementById('devbar');
 /* 导航三层（spec 002 5.2）：设备标签页 → 结构 | 原理 → 面包屑或流程编号 */
-function devBar(){devbarEl.innerHTML='';const tabs=document.createElement('div');tabs.className='devtabs';tabs.setAttribute('role','tablist');
+function devBar(){devbarEl.innerHTML='';devbarEl.hidden=MOD==='m2';if(MOD==='m2')return;const tabs=document.createElement('div');tabs.className='devtabs';tabs.setAttribute('role','tablist');
   Object.entries(DEVS).forEach(([id,d])=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===DEV));b.onclick=()=>setDev(id);tabs.appendChild(b)});
   devbarEl.appendChild(tabs);
   if(demos().length){const seg=document.createElement('div');seg.className='seg';seg.setAttribute('role','group');seg.setAttribute('aria-label',L('模式','Mode'));
@@ -777,11 +794,46 @@ function devBar(){devbarEl.innerHTML='';const tabs=document.createElement('div')
     devbarEl.appendChild(seg)}}
 function setDev(id){if(!DEVS[id])return;DEV=id;store.set('dc-dev',id);sel=null;go({k:'chassis'})}
 
+/* ============ 模块（spec 003 第 2 节）：顶部模块栏是学习路径，M2 有自己的课程目录页 ============ */
+/* M2 课程清单：有 lesson 的已经上线，batch 表示在第几批开发 */
+const M2=[
+  {g:'A',id:'encap',code:'A1',zh:'分层与封装',en:'Layering & encapsulation',kb:'encap',lesson:'encap',batch:1},
+  {g:'A',id:'eth',code:'A2',zh:'以太网与 MAC',en:'Ethernet & MAC',kb:'ethmac',lesson:'eth',batch:1},
+  {g:'A',id:'ipv4',code:'A3',zh:'IPv4 地址与子网',en:'IPv4 addressing & subnets',kb:'ipaddr',lesson:'route'},
+  {g:'A',id:'arp',code:'A4',zh:'ARP 地址解析',en:'ARP address resolution',kb:'arp',lesson:'arp'},
+  {g:'A',code:'A5',zh:'ICMP：ping 与 traceroute',en:'ICMP: ping & traceroute',batch:2},
+  {g:'A',code:'A6',zh:'TCP 与 UDP',en:'TCP & UDP',batch:2},
+  {g:'A',code:'A7',zh:'IPv6 地址与 ND',en:'IPv6 addressing & ND',batch:2},
+  {g:'B',code:'B1',zh:'网络分层与设备角色',en:'Network layers & device roles',batch:3},
+  {g:'B',code:'B2',zh:'三个平面与 RIB/FIB',en:'Three planes & RIB/FIB',batch:3}];
+let MOD=store.get('dc-mod')==='m2'?'m2':'dev';
+const modEls=()=>[...document.querySelectorAll('#modules button')];
+function modBtns(){modEls().forEach((b,i)=>{const m=['dev','m2'][i];if(!m)return;b.disabled=false;b.classList.toggle('on',m===MOD);b.setAttribute('aria-pressed',String(m===MOD));b.onclick=()=>setMod(m)})}
+function setMod(m){if(m===MOD&&!(m==='m2'&&view.k==='topo'))return;MOD=m;store.set('dc-mod',m);sel=null;modBtns();go({k:m==='m2'?'mod':'chassis'})}
+/* 每课的进度：这课用到的讲解条目里，已经看过几个（沿用「已探索」记录，不新增存储） */
+function lessonKBs(l){const D=LESSONS[l.lesson];if(!D)return[];return [...new Set([D.kb,...D.flows.flatMap(f=>f.kb||[])])].filter(k=>KB[k])}
+function drawMod(){const r=svg.getBoundingClientRect(),one=r.width<640,CW=one?320:340,CH=62,GAP=12,COLX=one?[0,0]:[0,CW+40];
+  el('text',{x:0,y:22,class:'m-title'},scene).textContent=L('网络基础','Network Basics');
+  el('text',{x:0,y:46,class:'d-s'},scene).textContent=L('按顺序学习：后一课会用到前一课的报文和表项。','Study in order: each lesson builds on the packets and tables before it.');
+  let yB=0;
+  [['A',L('A　网络基础','A · Networking fundamentals')],['B',L('B　运营商网络与设备','B · Carrier networks & devices')]].forEach(([g,title],gi)=>{
+    const x0=COLX[gi];let y=one&&gi===1?yB+24:72;
+    el('text',{x:x0,y:y+14,class:'m-group'},scene).textContent=title;y+=28;
+    M2.filter(l=>l.g===g).forEach(l=>{const on=!!(l.lesson&&LESSONS[l.lesson]);
+      const b=grp(scene,{kb:on?l.kb:'m2',id:'ls:'+l.code,go:on?'lesson:'+l.id:null,tip:l.code+' '+L(l.zh,l.en),cls:'m-card'+(on?'':' off')});
+      el('rect',{x:x0,y,width:CW,height:CH,rx:10,class:'d-box'+(on?' l1':' ghost')},b);
+      el('text',{x:x0+16,y:y+26,class:'m-name'},b).textContent=l.code+'  '+L(l.zh,l.en);
+      let sub;if(on){const ks=lessonKBs(l),n=ks.filter(k=>seen.has(k)).length;sub=L(`${LESSONS[l.lesson].flows.length} 个流程 · 已看 ${n}/${ks.length} 个知识点`,`${LESSONS[l.lesson].flows.length} flows · ${n}/${ks.length} concepts opened`);
+        const bw=CW-32;el('rect',{x:x0+16,y:y+CH-12,width:bw,height:3,rx:1.5,class:'m-bar'},b);if(n)el('rect',{x:x0+16,y:y+CH-12,width:bw*n/ks.length,height:3,rx:1.5,class:'m-bar on'},b)}
+      else sub=L(`第 ${l.batch} 批开发中`,`Coming in batch ${l.batch}`);
+      el('text',{x:x0+16,y:y+44,class:'d-s'},b).textContent=sub;y+=CH+GAP});
+    yB=y})}
+
 /* ============ 语言切换 ============ */
 const STATIC_TXT=[ // [选择器, 属性, 中文, English]
   ['.brand b','textContent','数通设备实验室','DataCom Lab'],['.brand span','textContent','DataCom Lab','数通设备实验室'],
   ['#modules','aria-label','课程','Lessons'],['#modules button:nth-child(1)','textContent','设备结构与基础配置','Device Basics'],
-  ['#modules button:nth-child(2)','innerHTML','基础组网<small>下一步</small>','Basic Networking<small>next</small>'],
+  ['#modules button:nth-child(2)','textContent','网络基础','Network Basics'],
   ['#xp','title','点过的部件和概念会被记录','Parts and concepts you open are counted'],['#xp span','textContent','已探索','Explored'],
   ['#skins','aria-label','页面风格','Page style'],
   ['#zin','title','放大','Zoom in'],['#zin','aria-label','放大','Zoom in'],['#zout','title','缩小','Zoom out'],['#zout','aria-label','缩小','Zoom out'],
@@ -804,4 +856,4 @@ document.querySelectorAll('#cards>.card').forEach(c=>{if(!c.querySelector('.fold
 Cards.title();
 setSkin(store.get('dc-skin')||'notebook');
 if(store.get('dc-cli')==='1')Cards.cli(true);
-render({k:'chassis'},{animate:false});showInfo(dv().kb);});
+modBtns();render({k:MOD==='m2'?'mod':'chassis'},{animate:false});{const [k,a]=viewKB(view);showInfo(k,a)}});

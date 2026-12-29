@@ -62,6 +62,9 @@ const below=id=>node(id)&&node(id).pk==='b';  // 节点的 pk:'b'：报文块画
 const ppos=id=>{const [x,y]=npos(id);const [w]=nsize(id);return below(id)?[x,y+BH/2+26]:vert?[x+w/2+105,y-SH/2]:[x,y-BH/2-SH-26]};
 function drawScene(scene){if(EXT){const fx=$('fx');fx.querySelectorAll('.e-ext').forEach(e=>e.remove());fx.insertBefore(mk('g',{class:'e-trails e-ext'}),fx.firstChild);mk('g',{class:'e-looks e-ext'},fx);return}
   scene.innerHTML='';vert=$('svg').clientWidth>0&&$('svg').clientWidth<600;
+  /* scene.pad：宽屏时左右各留出多少空白，给较宽的分层报文块（例如 5 层带 FCS 的帧）留位置，fitView 按 getBBox 计入 */
+  if(LS.scene.pad&&!vert){const P=LS.scene.pad;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;LS.scene.nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);x0=Math.min(x0,x-w/2);x1=Math.max(x1,x+w/2);y0=Math.min(y0,y-h/2);y1=Math.max(y1,y+h/2)});
+    mk('rect',{x:x0-P,y:y0,width:x1-x0+2*P,height:y1-y0,fill:'none',stroke:'none','pointer-events':'none'},scene)}
   /* 区域（安全区域、站点）：虚线框 + 名字，画在最底层。a.v = 手机竖排时的 [x,y,w,h] */
   const AR=(LS.scene.areas||[]).map(a=>{const [x,y,w,h]=vert&&a.v?a.v:[a.x,a.y,a.w,a.h];const g=mk('g',{class:'e-area pick','data-kb':a.kb,'data-tip':T(a.t)},scene);
     mk('rect',{x,y,width:w,height:h,rx:14,class:'d-box zone'},g);mk('text',{x:x+12,y:y+22,class:'d-t'},g,T(a.t));return [x,y,x+w,y+h]});
@@ -131,7 +134,7 @@ function drawFly(f,st,e){const fx=$('fx');fx.querySelectorAll('.e-fly').forEach(
   if(EXT){const u=U(),txt=T(f.t);(f.paths||[f.path]).forEach(pp=>{const [x,y]=along(epath(...pp),e);
       const g=mk('g',{class:'e-fly',style:`opacity:${e>.85?(1-e)/.15:1}`,transform:`translate(${x} ${y}) scale(${u})`},fx);const tx=mk('text',{x:0,y:4,'text-anchor':'middle'},g,txt);
       const w=(tx.getComputedTextLength&&tx.getComputedTextLength())||txt.length*8;g.insertBefore(mk('rect',{x:-w/2-9,y:-11,width:w+18,height:22,rx:11}),tx)});return}
-  const t=tbl(st,f[0]),r=t&&t.rows.find(r=>r.id===f[1]);const txt=r?r.c[0]:f[1];
+  const t=tbl(st,f[0]),r=t&&t.rows.find(r=>r.id===f[1]);const txt=r?T(r.c[0]):f[1];
   const P=flyPath(f);const L0=[];let tot=0;for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);L0.push(l);tot+=l}
   let d=e*tot,i=0;while(i<L0.length-1&&d>L0[i]){d-=L0[i];i++}const r0=L0[i]?d/L0[i]:1,a=P[i],b=P[i+1]||a,x=a[0]+(b[0]-a[0])*r0,y=a[1]+(b[1]-a[1])*r0;
   const g=mk('g',{class:'e-fly',style:`opacity:${e>.85?(1-e)/.15:1}`},fx);const tx=mk('text',{x,y:y+4,'text-anchor':'middle'},g,txt);
@@ -219,12 +222,12 @@ function tblHTML(n,st,info){const s=LS.flows[fi].steps[n],dev=s.dev,T0=LS.tables
     rows.forEach(r=>{const id=key+'#'+r.id,pick=m.pick===r.id,match=(m.match||[]).includes(r.id),add=info.rowAdd.has(id),del=r.delAt===n;
       const mark=pick?['pick',L('★ 选中','★ chosen')]:match?['match',L('匹配','match')]:del?['del',L('删除','removed')]:add?['add',L('新增','new')]:r.off?['off',T(r.off)]:null;
       if(mark)used.add(mark[0]);
-      h+=`<tr data-key="${key}" class="${[pick&&'pick',match&&'match',add&&'add',del&&'del',r.off&&'off'].filter(Boolean).join(' ')}"><td class="mk">${mark?esc(mark[1]):''}</td>${r.c.map((c,ci)=>{const o=info.cell[id+'#'+ci];return `<td>${o!=null?`<s>${esc(o)}</s> → <b>${esc(c)}</b>`:esc(c)}</td>`}).join('')}</tr>`});
+      h+=`<tr data-key="${key}" class="${[pick&&'pick',match&&'match',add&&'add',del&&'del',r.off&&'off'].filter(Boolean).join(' ')}"><td class="mk">${mark?esc(mark[1]):''}</td>${r.c.map((c,ci)=>{const o=info.cell[id+'#'+ci];return `<td>${o!=null?`<s>${esc(T(o))}</s> → <b>${esc(T(c))}</b>`:esc(T(c))}</td>`}).join('')}</tr>`});
     h+='</tbody></table></div>';
     const lg=[];
     if(used.has('add'))lg.push(L('「新增」：这一步才出现的表项。','"new": the entry appears in this step.'));
     if(used.has('del'))lg.push(L('「删除」：这一步被删掉的表项，下一步就不见了。','"removed": the entry is deleted in this step and is gone from the next step.'));
-    if(used.has('match')||used.has('pick'))lg.push(m.legend?T(m.legend):L('「匹配」：网段包含目的地址，能用来转发。「★ 选中」：匹配的路由里掩码最长的一条，实际按它转发（最长匹配）。','"match": the prefix contains the destination, so it could be used. "★ chosen": the matching route with the longest mask, which is actually used (longest match).'));
+    if(used.has('match')||used.has('pick'))lg.push(m.legend?T(m.legend):def.legend?T(def.legend):L('「匹配」：网段包含目的地址，能用来转发。「★ 选中」：匹配的路由里掩码最长的一条，实际按它转发（最长匹配）。','"match": the prefix contains the destination, so it could be used. "★ chosen": the matching route with the longest mask, which is actually used (longest match).'));
     if(used.has('off'))lg.push(L('灰色行：在表里但没有生效。','Grey rows: present but not in use.'));
     if(lg.length)h+=`<p class="legend">${lg.map(esc).join(' ')}</p>`;
     h+='</div>'});
