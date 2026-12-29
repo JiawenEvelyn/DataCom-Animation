@@ -69,8 +69,8 @@ function drawScene(scene){if(EXT){const fx=$('fx');fx.querySelectorAll('.e-ext')
   /* scene.vpad：手机竖排时右侧留出的空白（报文块画在节点右侧、较宽时用） */
   if(SC().vpad&&vert){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;SC().nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);x0=Math.min(x0,x-w/2);x1=Math.max(x1,x+w/2);y0=Math.min(y0,y-h/2);y1=Math.max(y1,y+h/2)});
     mk('rect',{x:x0,y:y0,width:x1-x0+SC().vpad,height:y1-y0,fill:'none',stroke:'none','pointer-events':'none'},scene)}
-  if(SC().pad&&!vert){const P=SC().pad;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;SC().nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);x0=Math.min(x0,x-w/2);x1=Math.max(x1,x+w/2);y0=Math.min(y0,y-h/2);y1=Math.max(y1,y+h/2)});
-    mk('rect',{x:x0-P,y:y0,width:x1-x0+2*P,height:y1-y0,fill:'none',stroke:'none','pointer-events':'none'},scene)}
+  if((SC().pad||SC().rpad)&&!vert){const P=SC().pad||0,PR=SC().rpad||0;/* rpad：只在右侧留空白 */let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;SC().nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);x0=Math.min(x0,x-w/2);x1=Math.max(x1,x+w/2);y0=Math.min(y0,y-h/2);y1=Math.max(y1,y+h/2)});
+    mk('rect',{x:x0-P,y:y0,width:x1-x0+2*P+PR,height:y1-y0,fill:'none',stroke:'none','pointer-events':'none'},scene)}
   /* 区域（安全区域、站点）：虚线框 + 名字，画在最底层。a.v = 手机竖排时的 [x,y,w,h] */
   const AR=(SC().areas||[]).map(a=>{const [x,y,w,h]=vert&&a.v?a.v:[a.x,a.y,a.w,a.h];const g=mk('g',{class:'e-area pick','data-kb':a.kb,'data-tip':T(a.t)},scene);
     mk('rect',{x,y,width:w,height:h,rx:14,class:'d-box zone'},g);mk('text',{x:x+12,y:y+22,class:'d-t'},g,T(a.t));return [x,y,x+w,y+h]});
@@ -241,6 +241,8 @@ function tblHTML(n,st,info){const s=LS.flows[fi].steps[n],dev=s.dev,T0=LS.tables
 function notesHTML(n){const F=LS.flows[fi],s=F.steps[n],{st,info}=stateAt(n);
   let h=`<div class="eyebrow">${esc(T(LS.t))} · ${L('步骤','Step')} ${n+1} / ${F.steps.length}</div><h2>${esc(T(F.t))}</h2><div class="en">${esc(LANG==='en'?F.t[0]:F.t[1])}</div>`;
   if(s.pts)h+=`<ul class="pts">${s.pts.map(p=>`<li>${esc(T(p))}</li>`).join('')}</ul>`;
+  /* sec：分节讲解（每节一个小标题 + 几句话），用于不分步的概念页，例如 A1 流程 0 的各层原理 */
+  if(s.sec)h+=s.sec.map(x=>`<div class="lsec"><h4>${esc(T(x.h))}</h4>${x.p.map(p=>`<p>${esc(T(p))}</p>`).join('')}</div>`).join('');
   if(n===F.steps.length-1&&F.foot)h+=`<p class="foot"><b>${L('小结','Summary')}</b> ${esc(T(F.foot))}</p>`;
   h+=tblHTML(n,st,info);
   h+=`<details class="srcs"><summary>${L('来源与声明','Sources and notice')}</summary><ul class="src">${(LS.src||[]).map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(T(t))}</a></li>`).join('')}</ul>

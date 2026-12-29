@@ -25,7 +25,7 @@ function stackScene(dev,med){
   const nodes=ORDER.map((k,i)=>({id:k,kb:'encap',x:300,y:60+i*90,w:240,h:60,vx:120,vy:60+i*84,vw:190,vh:56,pk:'r',dn:dev,t:LAYER_T[k][0],s:[LAYER_T[k][1]]}));
   const links=ORDER.slice(1).map((k,i)=>({a:ORDER[i],b:k,pa:'',pb:'',ha:'',hb:'',net:''}));
   if(med){nodes.push({id:'med',kb:'encap',x:300,y:520,w:240,h:44,vx:120,vy:490,vw:190,vh:40,pk:'r',dn:dev,t:med});links.push({a:'phy',b:'med',pa:'',pb:'',ha:'',hb:'',net:''})}
-  return {vpad:300,areas:[{t:dev,kb:'encap',x:160,y:-30,w:280,h:med?580:490,v:[10,-30,220,med?548:470]}],nodes,links}}
+  return {vpad:300,rpad:340,areas:[{t:dev,kb:'encap',x:160,y:-30,w:280,h:med?580:490,v:[10,-30,220,med?548:470]}],nodes,links}}
 /* 流程 3：三列协议栈 */
 function threeStacks(){const nodes=[],links=[];
   const col=(p,x,vx,keys,dev)=>keys.forEach((k,i)=>{const y=60+ORDER.indexOf(k)*90;
@@ -46,22 +46,27 @@ LESSONS.encap={
     rnet:{rt:{t:['R1 路由表（节选）','R1 routing table (excerpt)'],cols:['Destination/Mask','Proto','NextHop','Interface'],rows:[
       {id:'d1',c:['10.1.1.0/24','Direct','10.1.1.1','GE1/0/0']},{id:'d2',c:['172.16.1.0/24','Direct','172.16.1.1','GE1/0/1']}]}}},
   flows:[
-  /* ---------- 流程 0：认识分层与封装（不传报文） ---------- */
+  /* ---------- 流程 0：认识分层与封装（2026-12-29 用户评审：不分步，一页讲清各层原理；保留数据链路层的封装动画） ---------- */
   {id:'intro',t:['认识分层与封装','About layering & encapsulation'],kb:['encap'],start:'app',scene:stackScene(['TCP/IP 协议栈','TCP/IP stack']),
-   foot:['网络通信按功能分层，每层只处理本层的头部。发送时自上而下逐层封装，接收时自下而上逐层解封装。','Network communication is divided into layers by function, and each layer processes only its own header. The sender encapsulates from top to bottom; the receiver decapsulates from bottom to top.'],
    steps:[
-    {dev:'app',hl:['app','tr','net','link','phy'],ops:[],
-     t:['定义：分层是将网络通信功能划分为若干层次，每层完成特定功能，并为上一层提供服务。TCP/IP 模型自上而下为应用层、传输层、网络层和链路层。','Definition: layering divides network communication into levels; each layer performs a specific function and serves the layer above. The TCP/IP model has, from top to bottom, the application, transport, network and link layers.'],
-     pts:[['RFC 1122 定义的 TCP/IP 模型为四层，其中链路层包含物理传输；图中将物理层单列。','RFC 1122 defines four TCP/IP layers, with physical transmission inside the link layer; the diagram lists the physical layer separately.'],
-          ['应用层负责具体业务，传输层负责端到端的数据传送，网络层负责跨网段寻址与转发，数据链路层负责在一段链路上传送帧，物理层负责传送比特。','The application layer serves applications, the transport layer delivers data end to end, the network layer addresses and forwards across subnets, the data link layer carries frames over one link and the physical layer transmits bits.'],
-          ['各层使用各自的寻址信息：传输层用端口号，网络层用 IP 地址，数据链路层用 MAC 地址。','Each layer has its own addressing: port numbers at the transport layer, IP addresses at the network layer and MAC addresses at the data link layer.']]},
-    {dev:'net',hl:['net'],ops:[],
-     t:['作用：分层后各层功能相互独立。某一层的技术变化，例如链路由以太网换成其他介质，不影响其他层；设备也只需处理与其功能相关的层次。','Purpose: layering keeps the functions independent. A change in one layer, such as replacing Ethernet with another medium, does not affect the others, and each device processes only the layers related to its function.'],
-     pts:[['主机处理全部各层；路由器转发报文时只处理到网络层；二层交换机只处理到数据链路层。','A host processes all layers; a router processes up to the network layer when forwarding; a Layer 2 switch processes up to the data link layer.']]},
-    {dev:'link',hl:['app','tr','net','link'],ops:[...FRAME('r1a','pc','0x5A3C91E2'),{at:'link'}],
-     t:['原理：发送时，每层在上一层交下来的数据前加上本层头部，这一过程称为封装；接收时，每层读取并去掉本层头部，再交给上一层，称为解封装。','How it works: when sending, each layer adds its own header in front of the data from the layer above; this is encapsulation. When receiving, each layer reads and removes its header and passes the rest up; this is decapsulation.'],
-     pts:[['报文块自左向右依次为以太网头、IP 头、TCP 头、数据和帧尾 FCS，最外层在左。','The packet block shows, from left to right, the Ethernet header, IP header, TCP header, payload and FCS trailer, outermost on the left.'],
-          ['数据单位随层次变化：数据、段、报文（包）、帧、比特。','The data unit changes with the layer: data, segment, packet, frame, bits.']]}]},
+    {dev:'link',hl:['link'],ops:[...FRAME('r1a','pc','0x5A3C91E2'),{at:'link'}],
+     t:['分层将网络通信功能划分为若干层次，每层完成特定功能并为上一层提供服务。发送时各层依次在数据前添加本层头部（封装），图中的以太网帧即封装完成的结果；接收时各层依次去掉本层头部（解封装）。','Layering divides network communication into levels; each performs a specific function and serves the layer above. When sending, each layer adds its own header in front of the data (encapsulation), producing the Ethernet frame shown; when receiving, each layer removes its header (decapsulation).'],
+     sec:[
+      {h:['应用层 · 数据','Application layer · data'],p:[
+        ['为应用程序提供网络服务，定义应用之间交换的报文格式和交互规则，例如 HTTP（网页）、DNS（域名解析）、SSH（远程登录）。','Provides network services to applications and defines the message formats and exchange rules between them, e.g. HTTP (web), DNS (name resolution) and SSH (remote login).'],
+        ['应用层协议由传输层端口号标识，例如 HTTP 使用 TCP 80，DNS 使用 UDP 53。','Application protocols are identified by transport-layer port numbers, e.g. HTTP on TCP 80 and DNS on UDP 53.']]},
+      {h:['传输层 · 段 / 数据报','Transport layer · segment / datagram'],p:[
+        ['在两台主机的进程之间提供端到端的数据传输，用源端口号和目的端口号区分同一主机上的不同进程。','Provides end-to-end data transfer between processes on two hosts; source and destination port numbers distinguish processes on the same host.'],
+        ['TCP 面向连接，通过序号、确认和重传保证可靠传输，并进行流量控制和拥塞控制；UDP 无连接，不保证可靠，开销小、时延低。','TCP is connection-oriented and provides reliable delivery through sequence numbers, acknowledgments and retransmission, with flow and congestion control; UDP is connectionless and unreliable, with low overhead and delay.']]},
+      {h:['网络层 · 报文（包）','Network layer · packet'],p:[
+        ['负责把报文从源主机送到目的主机，可跨越多个网段。IP 地址标识网络中的接口，在整条路径上保持不变。','Delivers packets from the source host to the destination host across multiple subnets. IP addresses identify interfaces and stay the same along the path.'],
+        ['IP 提供无连接、尽力而为的转发：路由器根据目的 IP 查路由表，逐跳转发；TTL 每经过一台路由器减 1，用于防止环路。','IP provides connectionless, best-effort forwarding: routers look up the destination IP in their routing tables and forward hop by hop; the TTL is decremented at each router to prevent loops.']]},
+      {h:['数据链路层 · 帧','Data link layer · frame'],p:[
+        ['在直接相连的两个节点之间传送帧。以太网用 MAC 地址标识接口，类型字段标识上层协议（0x0800 为 IPv4）。','Carries frames between directly connected nodes. Ethernet identifies interfaces by MAC address, and the type field identifies the upper-layer protocol (0x0800 for IPv4).'],
+        ['帧尾的 FCS 用于检测传输错误，出错的帧被丢弃，链路层不重传。帧头只在一段链路内有效，每一跳重新封装。','The FCS trailer detects transmission errors; errored frames are discarded and not retransmitted at this layer. The header is valid on one link only and is rebuilt at each hop.']]},
+      {h:['物理层 · 比特','Physical layer · bits'],p:[
+        ['将帧转换为电信号或光信号，在传输介质上传送比特流。','Converts frames into electrical or optical signals and transmits the bit stream over the medium.'],
+        ['规定接口、线缆、速率和编码方式，例如双绞线、光纤，GE、10GE、100GE 等速率。','Specifies interfaces, cabling, rates and encoding, such as twisted pair or fiber at GE, 10GE or 100GE.']]}]}]},
 
   /* ---------- 流程 1：发送端逐层封装 ---------- */
   {id:'send',t:['发送端逐层封装','Encapsulation at the sender'],kb:['encap'],start:'app',scene:stackScene(['发送端 PC','Sender: PC'],['传输介质 → R1','Medium → R1']),
