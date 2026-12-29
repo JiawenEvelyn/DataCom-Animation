@@ -252,7 +252,7 @@ function renderBar(n){const F=LS.flows[fi];$('stepn').textContent=`${n+1} / ${F.
 function showStatic(n){stopAnim();cur=n;const {st}=stateAt(n);const sc=$('scene');if(EXT?!vpq('.e-trails'):!sc.querySelector('.e-nd'))drawScene(sc);markScene(n);
   drawTrails(st.trail,n);placePkt(full(st.pkt),st.at,null,null);dropMark(st);$('fx').querySelectorAll('.e-fly').forEach(x=>x.remove());renderPanels(n);drawLooks(n,stateAt(n).info);renderBar(n);cliStep();
   if(n===LS.flows[fi].steps.length-1){markSeen(LS.kb);(LS.flows[fi].kb||[]).forEach(markSeen)}}
-function stopAnim(){if(anim){cancelAnimationFrame(anim.raf);anim=null}clearTimeout(autoTimer)}
+function stopAnim(){if(anim){cancelAnimationFrame(anim.raf);anim=null}clearAuto()}
 /* 让本步的重点闪一下：高亮设备、改动的报文字段、表项标记行。重播和每一步开始时都用，减少动态效果时也保留（只变颜色不移动） */
 function flashStep(){const els=[...document.querySelectorAll('#scene .e-nd.hl .d-box,#pane-pkt .fd.chg,#pane-pkt .ly.add,#pane-info tr.pick,#pane-info tr.add,#pane-info tr.del')];
   els.forEach(e=>e.animate&&e.animate([{outline:'3px solid var(--hl)',outlineOffset:'2px'},{outline:'3px solid transparent',outlineOffset:'2px'}],{duration:1100,easing:'ease-out'}))}
@@ -284,9 +284,15 @@ function play(n){stopAnim();cur=n;renderBar(n);renderPanels(n);markScene(n);cliS
 let auto=false;
 function setAuto(v){auto=v;ls.set('dc-auto',v?'1':'0');const b=$('sauto');b.setAttribute('aria-pressed',String(v));b.classList.toggle('on',v);b.textContent=v?L('❚❚ 暂停自动','❚❚ Pause'):L('▶ 自动播放','▶ Autoplay');
   b.title=v?L('停止自动播放','Stop autoplay'):L('每一步播完自动进入下一步','Go to the next step automatically')}
-/* 自动播放的停顿：报文移动的步骤短停，像连续流过去；查表、改字段的步骤按文字长度留阅读时间（spec 002 5.1） */
-function afterStep(){if(!auto||cur>=LS.flows[fi].steps.length-1)return;const s=LS.flows[fi].steps[cur],txt=T(s.t);
-  const wait=s.ops.some(o=>o.move)?1200:Math.min(6000,Math.max(2000,txt.length*(LANG==='en'?28:110)));autoTimer=setTimeout(next,wait)}
+/* 自动播放的停顿：按这一步要读的文字量（气泡 + 要点）留阅读时间，约每秒 4 个汉字 / 15 个英文字母，4～25 秒；
+   报文移动的步骤也一样（2026-12-28 ARP 原型评审：原来移动步骤只停 1.2 秒，来不及读）。停留时自动播放按钮上显示倒计时。 */
+let autoTick=null;
+function autoLabel(sec){const b=$('sauto');if(!auto)return;b.textContent=sec!=null?L(`❚❚ 暂停 · ${sec} 秒`,`❚❚ Pause · ${sec}s`):L('❚❚ 暂停自动','❚❚ Pause')}
+function clearAuto(){clearTimeout(autoTimer);clearInterval(autoTick);autoTick=null;autoLabel(null)}
+function readMs(s){const txt=[T(s.t),...(s.pts||[]).map(T)].join('');const n=txt.length;return Math.min(25000,Math.max(4000,n*(LANG==='en'?67:250)))}
+function afterStep(){clearAuto();if(!auto||cur>=LS.flows[fi].steps.length-1)return;const wait=readMs(LS.flows[fi].steps[cur]),end=Date.now()+wait;
+  autoLabel(Math.ceil(wait/1000));autoTick=setInterval(()=>autoLabel(Math.max(0,Math.ceil((end-Date.now())/1000))),500);
+  autoTimer=setTimeout(()=>{clearAuto();next()},wait)}
 /* 动画进行中点下一步：只把这一步播完，再点才进入下一步（2026-12-12 评审决定） */
 function next(){if(!LS)return;if(anim){showStatic(cur);return afterStep()}if(cur>=LS.flows[fi].steps.length-1){play(0);return}play(cur+1)}
 function prev(){if(LS&&cur>0)showStatic(cur-1)}
@@ -355,7 +361,7 @@ $('slist').onclick=e=>{e.stopPropagation();const l=$('steplist');l.hidden=!l.hid
 document.addEventListener('click',e=>{const l=$('steplist');if(!l.hidden&&!l.contains(e.target)){l.hidden=true;$('slist').setAttribute('aria-expanded','false')}});
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 打开自动播放：立刻进入下一步（在最后一步时从头开始）；关闭：停在当前画面 */
-$('sauto').onclick=()=>{setAuto(!auto);if(!LS)return;if(auto){if(!anim){clearTimeout(autoTimer);next()}}else clearTimeout(autoTimer)};
+$('sauto').onclick=()=>{setAuto(!auto);if(!LS)return;if(auto){if(!anim){clearAuto();next()}}else clearAuto()};
 document.addEventListener('keydown',e=>{if(!LS||e.target.closest('input,select,textarea,button'))return;
   if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowLeft'){e.preventDefault();prev()}});
 $('lcmd').addEventListener('keydown',e=>{if(e.key==='Enter'){exec($('lcmd').value);$('lcmd').value=''}});
