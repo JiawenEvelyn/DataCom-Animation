@@ -170,7 +170,7 @@ function lkLoop(){cancelAnimationFrame(lkRaf);const t=()=>{drawLinks();placeBubb
 /* 步骤说明气泡（spec 002 5.3）：宽屏上放进图里，跟着报文（没有报文时跟着本步设备）走；在上下左右四个位置里选遮挡最少的 */
 function bubble(){let b=$('bubble');if(!b){b=document.createElement('div');b.id='bubble';b.className='bubble';b.setAttribute('aria-hidden','true');b.hidden=true;$('stage').appendChild(b)}return b}
 let bubPos=null;
-function placeBubble(){const b=$('bubble');if(!b)return;if(!LS||innerWidth<=860){b.hidden=true;return}b.hidden=false;
+function placeBubble(){const b=$('bubble');if(!b)return;if(!LS||innerWidth<=860||isPage()){b.hidden=true;return}b.hidden=false;
   const st=$('stage').getBoundingClientRect(),ov=document.querySelector('.ovl').getBoundingClientRect();
   const sp=LS.flows[fi]&&LS.flows[fi].steps[cur];if(!sp)return;const pk=$('fx').querySelector('.e-pkt'),nd=EXT?devEl(sp.dev):$('scene').querySelector(`.e-nd[data-id="n:${sp.dev}"]`);const an=(pk||nd);if(!an)return;
   const a=an.getBoundingClientRect(),W=b.offsetWidth,H=b.offsetHeight,G=16;
@@ -239,7 +239,8 @@ function tblHTML(n,st,info){const s=LS.flows[fi].steps[n],dev=s.dev,T0=LS.tables
     h+='</div>'});
   return h?`<p class="dev">${L('当前设备：','Device: ')}${esc(T(node(dev)?.dn||node(dev)?.t||dev))}</p>`+h:''}
 function notesHTML(n){const F=LS.flows[fi],s=F.steps[n],{st,info}=stateAt(n);
-  let h=`<div class="eyebrow">${esc(T(LS.t))} · ${L('步骤','Step')} ${n+1} / ${F.steps.length}</div><h2>${esc(T(F.t))}</h2><div class="en">${esc(LANG==='en'?F.t[0]:F.t[1])}</div>`;
+  let h=`<div class="eyebrow">${esc(T(LS.t))}${F.page?'':` · ${L('步骤','Step')} ${n+1} / ${F.steps.length}`}</div><h2>${esc(T(F.t))}</h2><div class="en">${esc(LANG==='en'?F.t[0]:F.t[1])}</div>`;
+  if(F.page)h+=`<p class="lead">${esc(T(s.t))}</p>`;
   if(s.pts)h+=`<ul class="pts">${s.pts.map(p=>`<li>${esc(T(p))}</li>`).join('')}</ul>`;
   if(s.tip)h+=`<p class="ltip">👆 ${esc(T(s.tip))}</p>`;  /* tip：操作提示，例如「点击某一层查看介绍」 */
   /* sec：分节讲解（每节一个小标题 + 几句话），用于不分步的概念页，例如 A1 流程 0 的各层原理 */
@@ -254,8 +255,10 @@ function focusIn(box,sel){if(!box||box.scrollHeight<=box.clientHeight+1)return;c
   const y=t.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop;box.scrollTop=Math.max(0,y-box.clientHeight/3)}
 function renderNotes(){const pi=$('pane-info');const open=pi.querySelector('details.srcs[open]');pi.innerHTML=notesHTML(cur);if(open)pi.querySelector('details.srcs').open=true;focusIn($('card-info').querySelector('.card-b'),'tr.pick,tr.add,tr.del')}
 function renderPanels(n){$('pane-pkt').innerHTML=pktHTML(n);renderNotes();focusIn($('card-pkt').querySelector('.card-b'),'.fd.chg,.ly.add,.ly.ghost')}
-function renderBar(n){const F=LS.flows[fi];$('stepn').textContent=`${n+1} / ${F.steps.length}`;$('steptext').textContent=T(F.steps[n].t);
-  const bb=bubble();bb.innerHTML=`<b>${n+1} / ${F.steps.length}</b>${esc(T(F.steps[n].t))}`;bb.hidden=false;bb.classList.remove('in');void bb.offsetWidth;bb.classList.add('in');
+/* 概念页（flow.page）：只有一页，不显示步骤条和气泡，步骤说明写在右侧讲解里（2026-12-29 用户评审 A1） */
+const isPage=()=>!!(LS&&!EXT&&LS.flows[fi]&&LS.flows[fi].page);
+function renderBar(n){const F=LS.flows[fi];$('stepbar').hidden=isPage();$('stepn').textContent=`${n+1} / ${F.steps.length}`;$('steptext').textContent=T(F.steps[n].t);
+  const bb=bubble();bb.innerHTML=`<b>${n+1} / ${F.steps.length}</b>${esc(T(F.steps[n].t))}`;bb.hidden=isPage();bb.classList.remove('in');void bb.offsetWidth;bb.classList.add('in');
   $('sprev').disabled=n===0;$('snext').textContent=n===F.steps.length-1?L('从头再来 ⟲','Start over ⟲'):L('下一步 ›','Next ›');
   const sl=$('steplist');if(sl.dataset.k!==LS.id+fi+LANG){sl.dataset.k=LS.id+fi+LANG;sl.innerHTML='';F.steps.forEach((s,i)=>{const li=document.createElement('li');li.textContent=T(s.t).split(/[。.：:]/)[0];li.onclick=e=>{e.stopPropagation();sl.hidden=true;jump(i)};sl.appendChild(li)})}
   [...sl.children].forEach((li,i)=>li.classList.toggle('cur',i===n))}

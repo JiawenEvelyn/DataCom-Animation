@@ -47,7 +47,7 @@ LESSONS.encap={
       {id:'d1',c:['10.1.1.0/24','Direct','10.1.1.1','GE1/0/0']},{id:'d2',c:['172.16.1.0/24','Direct','172.16.1.1','GE1/0/1']}]}}},
   flows:[
   /* ---------- 流程 0：认识分层与封装（2026-12-29 用户评审：不分步，一页讲清各层原理；保留数据链路层的封装动画） ---------- */
-  {id:'intro',t:['认识分层与封装','About layering & encapsulation'],kb:['encap'],start:'app',scene:stackScene(['TCP/IP 协议栈','TCP/IP stack']),
+  {id:'intro',t:['认识分层与封装','About layering & encapsulation'],kb:['encap'],start:'app',page:true,scene:stackScene(['TCP/IP 协议栈','TCP/IP stack']),
    steps:[
     {dev:'link',hl:['link'],ops:[...FRAME('r1a','pc','0x5A3C91E2'),{at:'link'}],
      t:['分层将网络通信功能划分为若干层次，每层完成特定功能并为上一层提供服务。发送时各层依次在数据前添加本层头部（封装），图中的以太网帧即封装完成的结果；接收时各层依次去掉本层头部（解封装）。','Layering divides network communication into levels; each performs a specific function and serves the layer above. When sending, each layer adds its own header in front of the data (encapsulation), producing the Ethernet frame shown; when receiving, each layer removes its header (decapsulation).'],
