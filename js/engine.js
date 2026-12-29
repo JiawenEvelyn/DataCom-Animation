@@ -54,21 +54,27 @@ function stateAt(n){const F=LS.flows[fi];const st={pkt:[],at:F.start||null,drop:
 
 /* ---------- 舞台 ---------- */
 const BW=150,BH=78,SH=32;
-const node=id=>LS.scene.nodes.find(n=>n.id===id);
+/* 流程可以有自己的场景（flow.scene），没有时用课程的 scene。例如 A1 的流程 0～2 只画一台设备的协议栈 */
+const SC=()=>(LS.flows[fi]&&LS.flows[fi].scene)||LS.scene;
+const node=id=>SC().nodes.find(n=>n.id===id);
 const npos=id=>{const n=node(id);return vert?[n.vx??120,n.vy??n.y]:[n.x,n.y]};
-const nsize=id=>{const n=node(id);return vert?[n.vw||n.w||BW,BH]:[n.w||BW,BH]};
+const nsize=id=>{const n=node(id);return vert?[n.vw||n.w||BW,n.vh||n.h||BH]:[n.w||BW,n.h||BH]};  // 节点可写 h / vh 改高度（如 A1 协议栈的层）
 const segW=()=>vert?44:58;
 const below=id=>node(id)&&node(id).pk==='b';  // 节点的 pk:'b'：报文块画在节点下方（上方有链路时用）
-const ppos=id=>{const [x,y]=npos(id);const [w]=nsize(id);return below(id)?[x,y+BH/2+26]:vert?[x+w/2+105,y-SH/2]:[x,y-BH/2-SH-26]};
+const right=id=>node(id)&&node(id).pk==='r';  // pk:'r'：报文块画在节点右侧（上下都有节点时用，如协议栈）
+const ppos=id=>{const [x,y]=npos(id);const [w,h]=nsize(id);return below(id)?[x,y+h/2+26]:right(id)?[x+w/2+40,y-SH/2]:vert?[x+w/2+105,y-SH/2]:[x,y-h/2-SH-26]};
 function drawScene(scene){if(EXT){const fx=$('fx');fx.querySelectorAll('.e-ext').forEach(e=>e.remove());fx.insertBefore(mk('g',{class:'e-trails e-ext'}),fx.firstChild);mk('g',{class:'e-looks e-ext'},fx);return}
   scene.innerHTML='';vert=$('svg').clientWidth>0&&$('svg').clientWidth<600;
   /* scene.pad：宽屏时左右各留出多少空白，给较宽的分层报文块（例如 5 层带 FCS 的帧）留位置，fitView 按 getBBox 计入 */
-  if(LS.scene.pad&&!vert){const P=LS.scene.pad;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;LS.scene.nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);x0=Math.min(x0,x-w/2);x1=Math.max(x1,x+w/2);y0=Math.min(y0,y-h/2);y1=Math.max(y1,y+h/2)});
+  /* scene.vpad：手机竖排时右侧留出的空白（报文块画在节点右侧、较宽时用） */
+  if(SC().vpad&&vert){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;SC().nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);x0=Math.min(x0,x-w/2);x1=Math.max(x1,x+w/2);y0=Math.min(y0,y-h/2);y1=Math.max(y1,y+h/2)});
+    mk('rect',{x:x0,y:y0,width:x1-x0+SC().vpad,height:y1-y0,fill:'none',stroke:'none','pointer-events':'none'},scene)}
+  if(SC().pad&&!vert){const P=SC().pad;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;SC().nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);x0=Math.min(x0,x-w/2);x1=Math.max(x1,x+w/2);y0=Math.min(y0,y-h/2);y1=Math.max(y1,y+h/2)});
     mk('rect',{x:x0-P,y:y0,width:x1-x0+2*P,height:y1-y0,fill:'none',stroke:'none','pointer-events':'none'},scene)}
   /* 区域（安全区域、站点）：虚线框 + 名字，画在最底层。a.v = 手机竖排时的 [x,y,w,h] */
-  const AR=(LS.scene.areas||[]).map(a=>{const [x,y,w,h]=vert&&a.v?a.v:[a.x,a.y,a.w,a.h];const g=mk('g',{class:'e-area pick','data-kb':a.kb,'data-tip':T(a.t)},scene);
+  const AR=(SC().areas||[]).map(a=>{const [x,y,w,h]=vert&&a.v?a.v:[a.x,a.y,a.w,a.h];const g=mk('g',{class:'e-area pick','data-kb':a.kb,'data-tip':T(a.t)},scene);
     mk('rect',{x,y,width:w,height:h,rx:14,class:'d-box zone'},g);mk('text',{x:x+12,y:y+22,class:'d-t'},g,T(a.t));return [x,y,x+w,y+h]});
-  LS.scene.links.forEach((l,i)=>{const lc='e-lnk'+(l.cls?' '+l.cls:'');if(vert&&l.vlab===false){const [ax,ay]=npos(l.a),[bx,by]=npos(l.b),[aw]=nsize(l.a),[bw]=nsize(l.b);mk('line',{x1:ax+aw/2,y1:ay,x2:bx-bw/2,y2:by,class:lc,'data-l':i},scene);return}
+  SC().links.forEach((l,i)=>{const lc='e-lnk'+(l.cls?' '+l.cls:'');if(vert&&l.vlab===false){const [ax,ay]=npos(l.a),[bx,by]=npos(l.b),[aw]=nsize(l.a),[bw]=nsize(l.b);mk('line',{x1:ax+aw/2,y1:ay,x2:bx-bw/2,y2:by,class:lc,'data-l':i},scene);return}
     const [ax,ay]=npos(l.a),[bx,by]=npos(l.b),[aw,ah]=nsize(l.a),[bw,bh]=nsize(l.b);
     /* oa / ob：链路在 a、b 端沿设备边偏移多少（竖线偏 x，横线偏 y），用于一台设备接多条链路；手机竖排用 voa / vob。偏移为 0 的那条（如 C）也要写 dir:'v' */
     const oa=(vert&&l.voa!=null?l.voa:l.oa)||0,ob=(vert&&l.vob!=null?l.vob:l.ob)||0;
@@ -86,12 +92,12 @@ function drawScene(scene){if(EXT){const fx=$('fx');fx.querySelectorAll('.e-ext')
       mk('text',{x:(x1+x2)/2+8,y:(y1+y2)/2+5,class:'d-m'},scene,T(l.net))}});
   mk('g',{class:'e-trails'},scene);  // 报文轨迹（spec 002 5.1），画在链路之上、设备之下
   /* 透明的外框：让 fitView 把报文块的位置也算进去 */
-  const xs=LS.scene.nodes.map(n=>npos(n.id)[0]),ys=LS.scene.nodes.map(n=>npos(n.id)[1]);
-  const pb=LS.scene.nodes.some(n=>n.pk==='b')?70:0;
-  let x0=Math.min(...xs)-BW/2-8,x1=vert?Math.max(...LS.scene.nodes.map(n=>npos(n.id)[0]+nsize(n.id)[0]/2+(n.vx==null?105+2*segW()+8:8))):Math.max(...xs)+BW/2+8,y0=Math.min(...ys)-BH/2-(vert?8:SH+34),y1=Math.max(...ys)+BH/2+Math.max(pb,vert?8:52);
+  const xs=SC().nodes.map(n=>npos(n.id)[0]),ys=SC().nodes.map(n=>npos(n.id)[1]);
+  const pb=SC().nodes.some(n=>n.pk==='b')?70:0;
+  let x0=Math.min(...xs)-BW/2-8,x1=vert?Math.max(...SC().nodes.map(n=>npos(n.id)[0]+nsize(n.id)[0]/2+(n.vx==null?105+2*segW()+8:8))):Math.max(...xs)+BW/2+8,y0=Math.min(...ys)-BH/2-(vert?8:SH+34),y1=Math.max(...ys)+BH/2+Math.max(pb,vert?8:52);
   AR.forEach(a=>{x0=Math.min(x0,a[0]-8);y0=Math.min(y0,a[1]-8);x1=Math.max(x1,a[2]+8);y1=Math.max(y1,a[3]+8)});
   mk('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,class:'e-bb'},scene);
-  LS.scene.nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);const s=(n.s||[]).map(T).filter(Boolean);
+  SC().nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);const s=(n.s||[]).map(T).filter(Boolean);
     const g=mk('g',{class:'e-nd pick','data-id':'n:'+n.id,'data-kb':n.kb,'data-tip':T(n.t)},scene);
     mk('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:12,class:'d-box l1'+(n.cls?' '+n.cls:'')},g);
     mk('text',{x,y:s.length?y-12:y+6,class:'d-t','text-anchor':'middle'},g,T(n.t));
@@ -102,12 +108,12 @@ function markScene(n,moving){const s=LS.flows[fi].steps[n],scene=$('scene');
   if(EXT){scene.querySelectorAll('.flash').forEach(e=>e.classList.remove('flash'));(s.hl||[]).forEach(id=>devEl(id)?.classList.add('flash'));return}
   scene.querySelectorAll('.e-nd').forEach(g=>g.classList.toggle('hl',(s.hl||[]).includes(g.dataset.id.slice(2))));
   const mv=moving?(Array.isArray(moving[0])?moving:[moving]):[];
-  scene.querySelectorAll('.e-lnk').forEach(e=>{const l=LS.scene.links[+e.dataset.l];e.classList.toggle('on',mv.some(m=>(m[0]===l.a&&m[1]===l.b)||(m[0]===l.b&&m[1]===l.a)))})}
+  scene.querySelectorAll('.e-lnk').forEach(e=>{const l=SC().links[+e.dataset.l];e.classList.toggle('on',mv.some(m=>(m[0]===l.a&&m[1]===l.b)||(m[0]===l.b&&m[1]===l.a)))})}
 /* 报文轨迹：走过的链路留下彩色轨迹，本步的最深并带流动虚线，之前的变淡（spec 002 5.1）。
    trail 来自状态（第 1～N 步的 move），所以跳步和顺序播放一致；grow = {a,b,e} 是动画中正在走的一段 */
-function linkSeg(a,b){const i=LS.scene.links.findIndex(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));if(i<0)return null;
+function linkSeg(a,b){const i=SC().links.findIndex(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));if(i<0)return null;
   const e=$('scene').querySelector(`.e-lnk[data-l="${i}"]`);if(!e)return null;const g=k=>+e.getAttribute(k);
-  return LS.scene.links[i].a===a?[g('x1'),g('y1'),g('x2'),g('y2')]:[g('x2'),g('y2'),g('x1'),g('y1')]}
+  return SC().links[i].a===a?[g('x1'),g('y1'),g('x2'),g('y2')]:[g('x2'),g('y2'),g('x1'),g('y1')]}
 function arrow(box,q,cls){const [x1,y1,x2,y2]=q,a=Math.atan2(y2-y1,x2-x1)*180/Math.PI,mx=(x1+x2)/2,my=(y1+y2)/2;
   mk('path',{d:'M-6 -6 L6 0 L-6 6 Z',class:'e-arw '+cls,transform:`translate(${mx} ${my}) rotate(${a})`},box)}
 function drawTrails(trail,n,grow){const box=vpq('.e-trails');if(!box)return;box.innerHTML='';
@@ -179,7 +185,7 @@ function placeBubble(){const b=$('bubble');if(!b)return;if(!LS||innerWidth<=860)
   bubPos=best.i;b.style.transform=`translate(${Math.round(best.x-st.left)}px,${Math.round(best.y-st.top)}px)`;b.dataset.side=['b','t','r','l'][best.i]}
 /* layers: [{k,s:0..1}]，外层在左；pt = [报文块中心 x, 顶边 y] */
 function drawPkt(layers,pt,flash,anchor){const fx=$('fx');fx.querySelectorAll('.e-pkt').forEach(e=>e.remove());if(!pt)return;
-  const SEG=segW(),total=layers.reduce((a,l)=>a+SEG*l.s,0);if(total<1)return;const [x,y]=pt;
+  const SEG=segW(),total=layers.reduce((a,l)=>a+SEG*l.s,0);if(total<1)return;let [x,y]=pt;if(anchor&&right(anchor))x+=total/2;  // 右侧放置时 pt 是块的左边
   const g=mk('g',{class:'e-pkt pick','data-tip':L('报文：点我看报文卡片','Packet: click to see the packet card')},fx);
   mk('rect',{x:x-total/2-5,y:y-5,width:total+10,height:SH+10,rx:8,class:'e-halo'},g);
   let cx=x-total/2;layers.forEach(l=>{const w=SEG*l.s;if(w<.5)return;const d=LAYERS[l.k];
@@ -188,7 +194,7 @@ function drawPkt(layers,pt,flash,anchor){const fx=$('fx');fx.querySelectorAll('.
     if(flash===l.k)mk('rect',{x:cx-3,y:y-3,width:w+6,height:SH+6,rx:5,class:'e-flash'},g);
     cx+=w});
   if(anchor){const [nx,ny]=npos(anchor),[nw,nh]=nsize(anchor);const cs={class:'e-lnk',style:'stroke-dasharray:3 4;stroke-width:1.5'};
-    if(below(anchor))mk('line',{...cs,x1:x,y1:y-4,x2:x,y2:ny+nh/2+4},g);else if(vert)mk('line',{...cs,x1:x-total/2-4,y1:y+SH/2,x2:nx+nw/2+4,y2:y+SH/2},g);else mk('line',{...cs,x1:x,y1:y+SH+4,x2:x,y2:ny-nh/2-4},g)}}
+    if(below(anchor))mk('line',{...cs,x1:x,y1:y-4,x2:x,y2:ny+nh/2+4},g);else if(vert||right(anchor))mk('line',{...cs,x1:x-total/2-4,y1:y+SH/2,x2:nx+nw/2+4,y2:y+SH/2},g);else mk('line',{...cs,x1:x,y1:y+SH+4,x2:x,y2:ny-nh/2-4},g)}}
 const full=pkt=>pkt.map(l=>({k:l.k,s:1}));
 function dropMark(st){if(!st.drop||EXT||!node(st.drop))return;const [x,y]=ppos(st.drop);mk('text',{x,y:y+SH-2,class:'e-pkt e-drop t-drop','text-anchor':'middle','data-tip':L('报文被丢弃','Packet dropped')},$('fx'),'✕')}
 /* 放报文：停在某处（at）画完整分层块；移动中（pt）画贴着路径走的小色块。外部场景里按 upx() 缩放 */
@@ -231,7 +237,7 @@ function tblHTML(n,st,info){const s=LS.flows[fi].steps[n],dev=s.dev,T0=LS.tables
     if(used.has('off'))lg.push(L('灰色行：在表里但没有生效。','Grey rows: present but not in use.'));
     if(lg.length)h+=`<p class="legend">${lg.map(esc).join(' ')}</p>`;
     h+='</div>'});
-  return h?`<p class="dev">${L('当前设备：','Device: ')}${esc(T(node(dev)?.t||dev))}</p>`+h:''}
+  return h?`<p class="dev">${L('当前设备：','Device: ')}${esc(T(node(dev)?.dn||node(dev)?.t||dev))}</p>`+h:''}
 function notesHTML(n){const F=LS.flows[fi],s=F.steps[n],{st,info}=stateAt(n);
   let h=`<div class="eyebrow">${esc(T(LS.t))} · ${L('步骤','Step')} ${n+1} / ${F.steps.length}</div><h2>${esc(T(F.t))}</h2><div class="en">${esc(LANG==='en'?F.t[0]:F.t[1])}</div>`;
   if(s.pts)h+=`<ul class="pts">${s.pts.map(p=>`<li>${esc(T(p))}</li>`).join('')}</ul>`;
@@ -349,7 +355,7 @@ function cliInit(){outBuf={};autoRan={};const devs=cliDevs();cliDev=devs[0]||nul
 /* id：LESSONS 里的课程；课程也可以是函数（例如单板课按槽位号生成），arg 传给它 */
 function mount(id,flow=0,arg){const D0=LESSONS[id];LS=typeof D0==='function'?D0(arg):D0;if(!LS)return false;EXT=!!LS.ext;setAuto(ls.get('dc-auto')==='1');document.getElementById('app').classList.add('lesson');$('stepbar').hidden=false;$('card-pkt').hidden=false;
   $('sclose').hidden=!EXT;$('cli-main').hidden=!!LS.cli;$('cli-lesson').hidden=!LS.cli;cliInit();fi=Math.min(flow,LS.flows.length-1);drawScene($('scene'));Cards.title();lkLoop();return true}
-function start(f){if(!LS)return;fi=f;stopAnim();autoRan={};$('steplist').dataset.k='';showStatic(0);syncFlowButtons()}
+function start(f){if(!LS)return;const was=SC();fi=f;stopAnim();if(!EXT&&SC()!==was){drawScene($('scene'));if(api.onScene)api.onScene()}autoRan={};$('steplist').dataset.k='';showStatic(0);syncFlowButtons()}
 function syncFlowButtons(){[...document.querySelectorAll('#flows button')].forEach((b,i)=>b.classList.toggle('playing',i===fi))}
 function unmount(){stopAnim();if(!LS)return;if(EXT){$('fx').querySelectorAll('.e-ext').forEach(e=>e.remove());$('scene').querySelectorAll('.flash').forEach(e=>e.classList.remove('flash'))}LS=null;EXT=false;$('sclose').hidden=true;document.getElementById('app').classList.remove('lesson');$('stepbar').hidden=true;$('card-pkt').hidden=true;$('cli-main').hidden=false;$('cli-lesson').hidden=true;$('fx').querySelectorAll('.e-pkt,.e-fly').forEach(e=>e.remove());cancelAnimationFrame(lkRaf);lkSig='x';drawLinks();if($('bubble'))$('bubble').hidden=true;Cards.title()}
 /* 外部场景缩放、平移后：只重新摆报文、轨迹和标签，让它们在屏幕上大小不变 */

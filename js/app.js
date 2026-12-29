@@ -683,6 +683,7 @@ function extFlows(x){const D0=LESSONS[x[0]];const LL=typeof D0==='function'?D0(x
 function startFlow(i){if(Engine.on()){Engine.start(i);return}const x=extLesson();if(!x)return;
   if(view.k==='chassis')scene.classList.add('xray');Engine.mount(x[0],i,x[1]);Engine.lessonId=x[0];Engine.arg=x[1];Engine.start(i);Cards.title();Cards.rows();
   requestAnimationFrame(()=>{fitView();Engine.redraw()})}
+Engine.onScene=()=>fitView();  // 切到场景不同的流程后重新适配视图
 Engine.onClose=()=>{const v=view;Engine.unmount();Engine.lessonId=null;go(v)};
 function currentFlows(){const x=extLesson();if(x)return extFlows(x);return view.k==='topo'?topoFlows():[]}
 const flowsEl=document.getElementById('flows');
