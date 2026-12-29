@@ -555,6 +555,7 @@ pre.cfg .c{color:#7f939d}
 
 /* 讲解与表项卡片 */
 .pane .pts{margin:10px 0 12px;padding-left:18px;display:grid;gap:6px;font-size:13.5px}
+.pane .ltip{margin:10px 0;padding:8px 10px;border:1px dashed var(--accent);border-radius:6px;font-size:13px;color:var(--accent)}
 .pane .lsec{margin:10px 0;padding:8px 10px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 6px 6px 0}
 .pane .lsec h4{margin:0 0 4px;font-size:13.5px;color:var(--accent)}
 .pane .lsec p{margin:2px 0;font-size:13px}

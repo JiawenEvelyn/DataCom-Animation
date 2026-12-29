@@ -275,6 +275,30 @@ KB.ethmac={tag:'概念',title:'以太网与 MAC 地址',en:'Ethernet & MAC Addre
   src:[SRC.mtuWiki,['RFC 9542 · IANA Considerations for IEEE 802 Parameters','https://www.rfc-editor.org/rfc/rfc9542']]};
 KB_EN.ethmac={title:'Ethernet & MAC Address',sum:'Ethernet is the LAN technology defined by IEEE 802.3; it carries data over one link in frames. A MAC address is a 48-bit data-link-layer address, one per Ethernet interface.',
   pts:['Frame: destination MAC, source MAC, type (14-byte header) + payload + FCS (4-byte trailer); 64–1518 bytes without a VLAN tag.','Type field: 0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6.','The first 24 bits are the vendor OUI; the lowest bit of the first byte set to 1 means multicast, and all 48 bits set means broadcast.','An interface accepts frames addressed to its own MAC, the broadcast address or a joined multicast group; frames that fail the FCS check are discarded.','Routers do not forward broadcasts; each Layer 3 interface bounds a broadcast domain.']};
+/* A1 协议栈各层（点击协议栈中的层时显示） */
+Object.assign(KB,{
+'layer-app':{tag:'协议分层',title:'应用层',en:'Application layer',sum:'为应用程序提供网络服务，定义应用之间交换的报文格式和交互规则。数据单位为数据（报文）。',
+  pts:['常见协议：HTTP（网页）、DNS（域名解析）、SSH（远程登录）、SNMP（网络管理）。','应用层协议由传输层端口号标识，例如 HTTP 使用 TCP 80，DNS 使用 UDP 53。','应用层数据的格式由应用协议定义，下层协议不解析其内容。']},
+'layer-tr':{tag:'协议分层',title:'传输层',en:'Transport layer',sum:'在两台主机的进程之间提供端到端的数据传输。数据单位为段（TCP）或数据报（UDP）。',
+  pts:['源端口号和目的端口号用于区分同一主机上的不同进程。','TCP 面向连接，通过序号、确认和重传保证可靠传输，并进行流量控制和拥塞控制。','UDP 无连接，不保证可靠，开销小、时延低。','TCP 头和 UDP 头只由通信两端的主机处理，路由器转发时不读取。']},
+'layer-net':{tag:'协议分层',title:'网络层',en:'Network layer',sum:'负责把报文从源主机送到目的主机，可跨越多个网段。数据单位为报文（包）。',
+  pts:['IP 地址标识网络中的接口，源、目的 IP 地址在整条路径上保持不变。','IP 提供无连接、尽力而为的转发：路由器根据目的 IP 查路由表，逐跳转发。','TTL 每经过一台路由器减 1，减为 0 时报文被丢弃，用于防止环路。','路由器转发报文时处理到网络层为止。']},
+'layer-link':{tag:'协议分层',title:'数据链路层',en:'Data link layer',sum:'在直接相连的两个节点之间传送帧。数据单位为帧。',
+  pts:['以太网用 48 位 MAC 地址标识接口，类型字段标识上层协议（0x0800 为 IPv4，0x0806 为 ARP）。','帧尾的 FCS 用于检测传输错误，出错的帧被丢弃，数据链路层不重传。','帧头只在一段链路内有效，每经过一台路由器重新封装。','以太网默认 MTU 为 1500 字节，即一个帧可承载的 IP 报文最大长度。']},
+'layer-phy':{tag:'协议分层',title:'物理层',en:'Physical layer',sum:'将帧转换为电信号或光信号，在传输介质上传送比特流。数据单位为比特。',
+  pts:['规定接口、线缆、速率和编码方式。','常见介质为双绞线和光纤；常见以太网速率有 GE、10GE、100GE 等。','RFC 1122 的 TCP/IP 模型把物理传输归入链路层，这里单列一层便于说明。']}});
+Object.assign(KB_EN,{
+'layer-app':{title:'Application layer',sum:'Provides network services to applications and defines the message formats and exchange rules between them. Data unit: data (message).',
+  pts:['Common protocols: HTTP (web), DNS (name resolution), SSH (remote login), SNMP (network management).','Application protocols are identified by transport-layer port numbers, e.g. HTTP on TCP 80 and DNS on UDP 53.','The format of application data is defined by the application protocol; lower layers do not interpret it.']},
+'layer-tr':{title:'Transport layer',sum:'Provides end-to-end data transfer between processes on two hosts. Data unit: segment (TCP) or datagram (UDP).',
+  pts:['Source and destination port numbers distinguish processes on the same host.','TCP is connection-oriented and provides reliable delivery through sequence numbers, acknowledgments and retransmission, with flow and congestion control.','UDP is connectionless and unreliable, with low overhead and delay.','TCP and UDP headers are processed only by the two end hosts; routers do not read them when forwarding.']},
+'layer-net':{title:'Network layer',sum:'Delivers packets from the source host to the destination host across multiple subnets. Data unit: packet.',
+  pts:['IP addresses identify interfaces; the source and destination IP addresses stay the same along the path.','IP provides connectionless, best-effort forwarding: routers look up the destination IP in their routing tables and forward hop by hop.','The TTL is decremented at each router and the packet is discarded at 0, preventing loops.','A router processes up to the network layer when forwarding.']},
+'layer-link':{title:'Data link layer',sum:'Carries frames between directly connected nodes. Data unit: frame.',
+  pts:['Ethernet identifies interfaces by 48-bit MAC addresses; the type field identifies the upper-layer protocol (0x0800 IPv4, 0x0806 ARP).','The FCS trailer detects transmission errors; errored frames are discarded and not retransmitted at this layer.','The frame header is valid on one link only and is rebuilt at each router.','The default Ethernet MTU is 1500 bytes, the largest IP packet a frame can carry.']},
+'layer-phy':{title:'Physical layer',sum:'Converts frames into electrical or optical signals and transmits the bit stream over the medium. Data unit: bits.',
+  pts:['Specifies interfaces, cabling, rates and encoding.','Common media are twisted pair and fiber; common Ethernet rates include GE, 10GE and 100GE.','The RFC 1122 TCP/IP model places physical transmission in the link layer; it is shown as a separate layer here for clarity.']}});
+TAG_EN['协议分层']='Protocol layer';
 KB.arp={tag:'概念',title:'ARP 地址解析',en:'Address Resolution Protocol',sum:'地址解析协议，用于根据已知的 IPv4 地址获取同一网段内对应设备的 MAC 地址。以太网帧必须填写目的 MAC，因此与同网段设备首次通信前需要先进行 ARP 解析。',
   pts:['ARP 请求以广播发送（目的 MAC 全 F），同网段设备均能收到；只有目标设备回复应答，应答以单播发送。','ARP 报文 42 字节：14 字节以太网头 + 28 字节 ARP 信息；以太网类型 0x0806。','动态表项通过 ARP 报文学习，具有老化时间；静态表项由管理员手工配置。','访问其他网段时，主机解析的是默认网关的 MAC 地址，而非远端目的主机的 MAC 地址。'],
   cfg:['display arp'],run:false,src:[SRC.arpWiki,['RFC 826 · ARP','https://www.rfc-editor.org/rfc/rfc826']]};

@@ -241,6 +241,7 @@ function tblHTML(n,st,info){const s=LS.flows[fi].steps[n],dev=s.dev,T0=LS.tables
 function notesHTML(n){const F=LS.flows[fi],s=F.steps[n],{st,info}=stateAt(n);
   let h=`<div class="eyebrow">${esc(T(LS.t))} · ${L('步骤','Step')} ${n+1} / ${F.steps.length}</div><h2>${esc(T(F.t))}</h2><div class="en">${esc(LANG==='en'?F.t[0]:F.t[1])}</div>`;
   if(s.pts)h+=`<ul class="pts">${s.pts.map(p=>`<li>${esc(T(p))}</li>`).join('')}</ul>`;
+  if(s.tip)h+=`<p class="ltip">👆 ${esc(T(s.tip))}</p>`;  /* tip：操作提示，例如「点击某一层查看介绍」 */
   /* sec：分节讲解（每节一个小标题 + 几句话），用于不分步的概念页，例如 A1 流程 0 的各层原理 */
   if(s.sec)h+=s.sec.map(x=>`<div class="lsec"><h4>${esc(T(x.h))}</h4>${x.p.map(p=>`<p>${esc(T(p))}</p>`).join('')}</div>`).join('');
   if(n===F.steps.length-1&&F.foot)h+=`<p class="foot"><b>${L('小结','Summary')}</b> ${esc(T(F.foot))}</p>`;

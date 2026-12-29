@@ -22,14 +22,14 @@ const LAYER_T={app:[['应用层','Application'],'HTTP、DNS'],tr:[['传输层','
 const ORDER=['app','tr','net','link','phy'];
 /* 一台设备的协议栈：dev 设备名，med 底部传输介质的说明（可省略） */
 function stackScene(dev,med){
-  const nodes=ORDER.map((k,i)=>({id:k,kb:'encap',x:300,y:60+i*90,w:240,h:60,vx:120,vy:60+i*84,vw:190,vh:56,pk:'r',dn:dev,t:LAYER_T[k][0],s:[LAYER_T[k][1]]}));
+  const nodes=ORDER.map((k,i)=>({id:k,kb:'layer-'+k,x:300,y:60+i*90,w:240,h:60,vx:120,vy:60+i*84,vw:190,vh:56,pk:'r',dn:dev,t:LAYER_T[k][0],s:[LAYER_T[k][1]]}));
   const links=ORDER.slice(1).map((k,i)=>({a:ORDER[i],b:k,pa:'',pb:'',ha:'',hb:'',net:''}));
   if(med){nodes.push({id:'med',kb:'encap',x:300,y:520,w:240,h:44,vx:120,vy:490,vw:190,vh:40,pk:'r',dn:dev,t:med});links.push({a:'phy',b:'med',pa:'',pb:'',ha:'',hb:'',net:''})}
   return {vpad:300,rpad:340,areas:[{t:dev,kb:'encap',x:160,y:-30,w:280,h:med?580:490,v:[10,-30,220,med?548:470]}],nodes,links}}
 /* 流程 3：三列协议栈 */
 function threeStacks(){const nodes=[],links=[];
   const col=(p,x,vx,keys,dev)=>keys.forEach((k,i)=>{const y=60+ORDER.indexOf(k)*90;
-    nodes.push({id:p+k,kb:'encap',x,y,w:150,h:54,vx,vy:60+ORDER.indexOf(k)*84,vw:110,vh:50,dn:dev,pk:k==='phy'&&p!=='r'?'b':undefined,t:LAYER_T[k][0]});
+    nodes.push({id:p+k,kb:'layer-'+k,x,y,w:150,h:54,vx,vy:60+ORDER.indexOf(k)*84,vw:110,vh:50,dn:dev,pk:k==='phy'&&p!=='r'?'b':undefined,t:LAYER_T[k][0]});
     if(i)links.push({a:p+keys[i-1],b:p+k,pa:'',pb:'',ha:'',hb:'',net:''})});
   col('p',110,65,ORDER,['PC','PC']);col('r',450,195,['net','link','phy'],['路由器 R1','Router R1']);col('s',790,500,ORDER,['服务器','Server']);
   links.push({a:'pphy',b:'rphy',pa:'eth0',pb:'GE1/0/0',ha:'',hb:'',net:'10.1.1.0/24',vlab:false},{a:'rphy',b:'sphy',pa:'GE1/0/1',pb:'eth0',ha:'',hb:'',net:'172.16.1.0/24',vlab:false});
@@ -51,22 +51,7 @@ LESSONS.encap={
    steps:[
     {dev:'link',hl:['link'],ops:[...FRAME('r1a','pc','0x5A3C91E2'),{at:'link'}],
      t:['分层将网络通信功能划分为若干层次，每层完成特定功能并为上一层提供服务。发送时各层依次在数据前添加本层头部（封装），图中的以太网帧即封装完成的结果；接收时各层依次去掉本层头部（解封装）。','Layering divides network communication into levels; each performs a specific function and serves the layer above. When sending, each layer adds its own header in front of the data (encapsulation), producing the Ethernet frame shown; when receiving, each layer removes its header (decapsulation).'],
-     sec:[
-      {h:['应用层 · 数据','Application layer · data'],p:[
-        ['为应用程序提供网络服务，定义应用之间交换的报文格式和交互规则，例如 HTTP（网页）、DNS（域名解析）、SSH（远程登录）。','Provides network services to applications and defines the message formats and exchange rules between them, e.g. HTTP (web), DNS (name resolution) and SSH (remote login).'],
-        ['应用层协议由传输层端口号标识，例如 HTTP 使用 TCP 80，DNS 使用 UDP 53。','Application protocols are identified by transport-layer port numbers, e.g. HTTP on TCP 80 and DNS on UDP 53.']]},
-      {h:['传输层 · 段 / 数据报','Transport layer · segment / datagram'],p:[
-        ['在两台主机的进程之间提供端到端的数据传输，用源端口号和目的端口号区分同一主机上的不同进程。','Provides end-to-end data transfer between processes on two hosts; source and destination port numbers distinguish processes on the same host.'],
-        ['TCP 面向连接，通过序号、确认和重传保证可靠传输，并进行流量控制和拥塞控制；UDP 无连接，不保证可靠，开销小、时延低。','TCP is connection-oriented and provides reliable delivery through sequence numbers, acknowledgments and retransmission, with flow and congestion control; UDP is connectionless and unreliable, with low overhead and delay.']]},
-      {h:['网络层 · 报文（包）','Network layer · packet'],p:[
-        ['负责把报文从源主机送到目的主机，可跨越多个网段。IP 地址标识网络中的接口，在整条路径上保持不变。','Delivers packets from the source host to the destination host across multiple subnets. IP addresses identify interfaces and stay the same along the path.'],
-        ['IP 提供无连接、尽力而为的转发：路由器根据目的 IP 查路由表，逐跳转发；TTL 每经过一台路由器减 1，用于防止环路。','IP provides connectionless, best-effort forwarding: routers look up the destination IP in their routing tables and forward hop by hop; the TTL is decremented at each router to prevent loops.']]},
-      {h:['数据链路层 · 帧','Data link layer · frame'],p:[
-        ['在直接相连的两个节点之间传送帧。以太网用 MAC 地址标识接口，类型字段标识上层协议（0x0800 为 IPv4）。','Carries frames between directly connected nodes. Ethernet identifies interfaces by MAC address, and the type field identifies the upper-layer protocol (0x0800 for IPv4).'],
-        ['帧尾的 FCS 用于检测传输错误，出错的帧被丢弃，链路层不重传。帧头只在一段链路内有效，每一跳重新封装。','The FCS trailer detects transmission errors; errored frames are discarded and not retransmitted at this layer. The header is valid on one link only and is rebuilt at each hop.']]},
-      {h:['物理层 · 比特','Physical layer · bits'],p:[
-        ['将帧转换为电信号或光信号，在传输介质上传送比特流。','Converts frames into electrical or optical signals and transmits the bit stream over the medium.'],
-        ['规定接口、线缆、速率和编码方式，例如双绞线、光纤，GE、10GE、100GE 等速率。','Specifies interfaces, cabling, rates and encoding, such as twisted pair or fiber at GE, 10GE or 100GE.']]}]}]},
+     tip:['点击左侧协议栈中的某一层，右侧显示该层的原理介绍。','Click a layer in the stack on the left to see how that layer works.']}]},
 
   /* ---------- 流程 1：发送端逐层封装 ---------- */
   {id:'send',t:['发送端逐层封装','Encapsulation at the sender'],kb:['encap'],start:'app',scene:stackScene(['发送端 PC','Sender: PC'],['传输介质 → R1','Medium → R1']),
