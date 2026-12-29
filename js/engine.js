@@ -78,12 +78,12 @@ function drawScene(scene){if(EXT){const fx=$('fx');fx.querySelectorAll('.e-ext')
       const st=s>0?'start':'end',en=s>0?'end':'start';
       mk('text',{x:x1+s*5,y:y1-8,class:'d-s','text-anchor':st},scene,l.pa);mk('text',{x:x2-s*5,y:y2-8,class:'d-s','text-anchor':en},scene,l.pb);
       mk('text',{x:x1+s*5,y:y1+18,class:'d-m','text-anchor':st},scene,l.ha);mk('text',{x:x2-s*5,y:y2+18,class:'d-m','text-anchor':en},scene,l.hb);
-      mk('text',{x:(x1+x2)/2,y:(y1+y2)/2+42,class:'d-m','text-anchor':'middle'},scene,l.net)}
+      mk('text',{x:(x1+x2)/2,y:(y1+y2)/2+42,class:'d-m','text-anchor':'middle'},scene,T(l.net))}
     else{const s=Math.sign(by-ay)||1,y1=ay+s*ah/2,y2=by-s*bh/2,x1=ax+oa,x2=bx+ob;
       mk('line',{x1,y1,x2,y2,class:lc,'data-l':i},scene);
       mk('text',{x:x1-8,y:y1+s*16+(s<0?6:0),class:'d-s','text-anchor':'end'},scene,l.pa);mk('text',{x:x2-8,y:y2-s*6+(s<0?10:0),class:'d-s','text-anchor':'end'},scene,l.pb);
       mk('text',{x:x1+8,y:y1+s*16+(s<0?6:0),class:'d-m'},scene,l.ha);mk('text',{x:x2+8,y:y2-s*6+(s<0?10:0),class:'d-m'},scene,l.hb);
-      mk('text',{x:(x1+x2)/2+8,y:(y1+y2)/2+5,class:'d-m'},scene,l.net)}});
+      mk('text',{x:(x1+x2)/2+8,y:(y1+y2)/2+5,class:'d-m'},scene,T(l.net))}});
   mk('g',{class:'e-trails'},scene);  // 报文轨迹（spec 002 5.1），画在链路之上、设备之下
   /* 透明的外框：让 fitView 把报文块的位置也算进去 */
   const xs=LS.scene.nodes.map(n=>npos(n.id)[0]),ys=LS.scene.nodes.map(n=>npos(n.id)[1]);
@@ -215,7 +215,7 @@ function pktHTML(n){const {st,info}=stateAt(n);
 
 /* ---------- 卡片：讲解与表项 ---------- */
 function tblHTML(n,st,info){const s=LS.flows[fi].steps[n],dev=s.dev,T0=LS.tables&&LS.tables[dev];
-  if(!T0)return '';const want=s.tbls||LS.flows[fi].tbls||Object.keys(T0);let h='';
+  if(!T0)return '';const want=(s.tbls||LS.flows[fi].tbls||Object.keys(T0)).filter(k=>T0[k]);/* 流程级 tbls 可列多台设备的表名，只显示当前设备有的 */let h='';
   want.forEach(k=>{const def=T0[k],key=dev+'.'+k,rows=st.tables[dev][k].rows.filter(r=>r.delAt==null||r.delAt>=n),m=(s.tb||{})[key]||{};const used=new Set();
     h+=`<div class="tb"><h3>${esc(T(def.t))}</h3><div class="tbw"><table><thead><tr><th></th>${def.cols.map(c=>`<th>${esc(T(c))}</th>`).join('')}</tr></thead><tbody>`;
     if(!rows.length)h+=`<tr><td></td><td colspan="${def.cols.length}" class="empty">${L('（空）','(empty)')}</td></tr>`;

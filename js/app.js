@@ -270,6 +270,11 @@ KB.encap={tag:'概念',title:'分层与封装',en:'Layering & Encapsulation',sum
   src:[SRC.mtuWiki,['RFC 1122 · Requirements for Internet Hosts','https://www.rfc-editor.org/rfc/rfc1122']]};
 KB_EN.encap={title:'Layering & Encapsulation',sum:'Network communication is divided into layers by function, and each layer serves the one above it. The sender adds a header at each layer from top to bottom (encapsulation); the receiver removes them from bottom to top (decapsulation).',
   pts:['TCP/IP model (RFC 1122): application, transport, network and link layers; the link layer includes physical transmission.','Data units: data, segment, packet, frame, bits; addressing: port number, IP address, MAC address.','An Ethernet header is 14 bytes and the FCS trailer 4 bytes; frames are 64–1518 bytes (without a VLAN tag).','Default Ethernet MTU is 1500 bytes; TCP MSS is usually 1500 − 20 − 20 = 1460 bytes.','Hosts process every layer; a router processes up to the network layer when forwarding and rebuilds the frame header on each link.']};
+KB.ethmac={tag:'概念',title:'以太网与 MAC 地址',en:'Ethernet & MAC Address',sum:'以太网是 IEEE 802.3 定义的局域网技术，以帧为单位在一段链路上传送数据。MAC 地址是 48 位的数据链路层地址，每个以太网接口各有一个。',
+  pts:['帧结构：目的 MAC、源 MAC、类型（14 字节帧头）+ 载荷 + FCS（4 字节帧尾）；帧长 64～1518 字节（不含 VLAN 标签）。','类型字段：0x0800 IPv4，0x0806 ARP，0x86DD IPv6。','MAC 地址前 24 位为厂商标识 OUI；第一个字节最低位为 1 表示组播，48 位全 1 为广播。','接口接收目的 MAC 为本接口、广播或已加入组播地址的帧；FCS 校验失败的帧直接丢弃。','路由器不转发广播帧，每个三层接口隔离一个广播域。'],
+  src:[SRC.mtuWiki,['RFC 9542 · IANA Considerations for IEEE 802 Parameters','https://www.rfc-editor.org/rfc/rfc9542']]};
+KB_EN.ethmac={title:'Ethernet & MAC Address',sum:'Ethernet is the LAN technology defined by IEEE 802.3; it carries data over one link in frames. A MAC address is a 48-bit data-link-layer address, one per Ethernet interface.',
+  pts:['Frame: destination MAC, source MAC, type (14-byte header) + payload + FCS (4-byte trailer); 64–1518 bytes without a VLAN tag.','Type field: 0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6.','The first 24 bits are the vendor OUI; the lowest bit of the first byte set to 1 means multicast, and all 48 bits set means broadcast.','An interface accepts frames addressed to its own MAC, the broadcast address or a joined multicast group; frames that fail the FCS check are discarded.','Routers do not forward broadcasts; each Layer 3 interface bounds a broadcast domain.']};
 KB.arp={tag:'概念',title:'ARP 地址解析',en:'Address Resolution Protocol',sum:'地址解析协议，用于根据已知的 IPv4 地址获取同一网段内对应设备的 MAC 地址。以太网帧必须填写目的 MAC，因此与同网段设备首次通信前需要先进行 ARP 解析。',
   pts:['ARP 请求以广播发送（目的 MAC 全 F），同网段设备均能收到；只有目标设备回复应答，应答以单播发送。','ARP 报文 42 字节：14 字节以太网头 + 28 字节 ARP 信息；以太网类型 0x0806。','动态表项通过 ARP 报文学习，具有老化时间；静态表项由管理员手工配置。','访问其他网段时，主机解析的是默认网关的 MAC 地址，而非远端目的主机的 MAC 地址。'],
   cfg:['display arp'],run:false,src:[SRC.arpWiki,['RFC 826 · ARP','https://www.rfc-editor.org/rfc/rfc826']]};
@@ -797,9 +802,9 @@ function setDev(id){if(!DEVS[id])return;DEV=id;store.set('dc-dev',id);sel=null;g
 /* ============ 模块（spec 003 第 2 节）：顶部模块栏是学习路径，M2 有自己的课程目录页 ============ */
 /* M2 课程清单：有 lesson 的已经上线，batch 表示在第几批开发 */
 const M2=[
-  {g:'A',id:'encap',code:'A1',zh:'分层与封装',en:'Layering & encapsulation',kb:'encap',lesson:'encap',batch:1},
-  {g:'A',id:'eth',code:'A2',zh:'以太网与 MAC',en:'Ethernet & MAC',kb:'ethmac',lesson:'eth',batch:1},
-  {g:'A',id:'ipv4',code:'A3',zh:'IPv4 地址与子网',en:'IPv4 addressing & subnets',kb:'ipaddr',lesson:'route'},
+  {g:'A',id:'encap',code:'A1',zh:'分层与封装',en:'Layering & encapsulation',kb:'encap',lesson:'encap'},
+  {g:'A',id:'eth',code:'A2',zh:'以太网与 MAC',en:'Ethernet & MAC',kb:'ethmac',lesson:'eth'},
+  {g:'A',id:'ipv4',code:'A3',zh:'IPv4 地址与子网',en:'IPv4 addressing & subnets',kb:'ipaddr',lesson:'ipv4'},
   {g:'A',id:'arp',code:'A4',zh:'ARP 地址解析',en:'ARP address resolution',kb:'arp',lesson:'arp'},
   {g:'A',code:'A5',zh:'ICMP：ping 与 traceroute',en:'ICMP: ping & traceroute',batch:2},
   {g:'A',code:'A6',zh:'TCP 与 UDP',en:'TCP & UDP',batch:2},
@@ -811,7 +816,7 @@ const modEls=()=>[...document.querySelectorAll('#modules button')];
 function modBtns(){modEls().forEach((b,i)=>{const m=['dev','m2'][i];if(!m)return;b.disabled=false;b.classList.toggle('on',m===MOD);b.setAttribute('aria-pressed',String(m===MOD));b.onclick=()=>setMod(m)})}
 function setMod(m){if(m===MOD&&!(m==='m2'&&view.k==='topo'))return;MOD=m;store.set('dc-mod',m);sel=null;modBtns();go({k:m==='m2'?'mod':'chassis'})}
 /* 每课的进度：这课用到的讲解条目里，已经看过几个（沿用「已探索」记录，不新增存储） */
-function lessonKBs(l){const D=LESSONS[l.lesson];if(!D)return[];return [...new Set([D.kb,...D.flows.flatMap(f=>f.kb||[])])].filter(k=>KB[k])}
+function lessonKBs(l){const D=LESSONS[l.lesson];if(!D)return[];return [...new Set([D.kb,...D.flows.flatMap(f=>f.kb||[]),...((D.scene&&D.scene.nodes)||[]).map(n=>n.kb)])].filter(k=>KB[k])}
 function drawMod(){const r=svg.getBoundingClientRect(),one=r.width<640,CW=one?320:340,CH=62,GAP=12,COLX=one?[0,0]:[0,CW+40];
   el('text',{x:0,y:22,class:'m-title'},scene).textContent=L('网络基础','Network Basics');
   el('text',{x:0,y:46,class:'d-s'},scene).textContent=L('按顺序学习：后一课会用到前一课的报文和表项。','Study in order: each lesson builds on the packets and tables before it.');

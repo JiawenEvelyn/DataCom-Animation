@@ -20,7 +20,7 @@
 | `js/layers.js` | 协议字典 `LAYERS`：每种报文层的中英文名、颜色变量、字段列表和来源（RFC） |
 | `js/engine.js` | 学习引擎 `Engine`：按课程数据画拓扑、分步播放、报文卡片、讲解与表项卡片、课程内命令行；全局只暴露 `Engine` 和 `LESSONS` |
 | `js/app.js` | 设备结构拆解、知识库、风格、语言、缩放平移、演示入口（`DEMOS`、`extLesson`）、设备命令行（见下） |
-| `js/lessons/*.js` | 课程数据，每个文件往 `LESSONS` 里登记一课，只有数据不写绘图代码。现在有 `route.js`（IP 寻址与路由表）、`arp.js`（M2 的 ARP 课，目前是评审原型，有流程 0「认识 ARP」和流程 1，暂时挂在路由器的原理演示里）、`router-inside.js`（路由器机框、接口板内部的 4 个流程）、`switch.js`（MAC 表与 VLAN、Trunk 口、交换机机框）和 `firewall.js`（安全策略与源 NAT、NAT Server、IPsec VPN，以及交换机 / 防火墙共用的机框课程 `dchassis`） |
+| `js/lessons/*.js` | 课程数据，每个文件往 `LESSONS` 里登记一课，只有数据不写绘图代码。现在有 `route.js`（IP 寻址与路由表，路由器的原理演示）；M2 网络基础模块的 `encap.js`（A1 分层与封装）、`eth.js`（A2 以太网与 MAC）、`ipv4.js`（A3 IPv4 地址与子网，复用 route.js 的场景和 3 个流程，必须在它之后加载）、`arp.js`（A4 ARP）；`router-inside.js`（路由器机框、接口板内部的 4 个流程）、`switch.js`（MAC 表与 VLAN、Trunk 口、交换机机框）和 `firewall.js`（安全策略与源 NAT、NAT Server、IPsec VPN，以及交换机 / 防火墙共用的机框课程 `dchassis`） |
 | `tools/build-single.js` | 打包在线预览的单文件 |
 
 ### 2.2 `js/app.js` 区块
@@ -118,3 +118,5 @@ LESSONS.route = {
 - 舞台上的流动效果由状态算出：全程预览（流程里所有 `move` 的路径）、轨迹（第 1～N 步的 `move`）、查表标签（本步的「★ 选中」或新增行）；宽屏上查表标签到右侧表项行的连线画在整页固定的 `#lkovl` 上。
 - `tb` 给表项行加标记：新增、删除、匹配、★ 选中、未生效（灰）；卡片下方只显示用到的标记的图例。
 - 播放中点「下一步」只把本步播完（`Engine.next`）。
+- M2 起新增（第 1 批）：`scene.pad` 宽屏时在拓扑左右各留空白，给较宽的报文块留位置；表定义可写 `look:[选中时, 新增时]` 作为舞台上查表标签的文字、`legend` 作为该表默认图例；表格单元格可写 `[中文, English]`；流程级 `tbls` 可以列多台设备的表名，只显示当前设备有的表；链路 `net` 可写 `[中文, English]`。帧尾 FCS 是独立的报文层 `fcs`，用 `ins:['fcs', 字段, 'data']` 放在最后。
+- **模块**（spec 003 第 2 节）：顶部模块栏的第 1 个按钮是设备结构（`MOD='dev'`，原来的设备标签页、结构 | 原理），第 2 个是网络基础（`MOD='m2'`，存 localStorage `dc-mod`）。M2 的课程清单是 app.js 里的 `M2` 数组（`{g, id, code, zh, en, kb, lesson, batch}`，没有 `lesson` 的课显示为「第 N 批开发中」）；`MOD==='m2'` 时 `demos()` 返回这份清单，视图 `{k:'mod'}` 由 `drawMod` 画课程目录卡片，卡片上的进度 = 这课用到的讲解条目中已看过的个数（沿用「已探索」记录）。
