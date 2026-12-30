@@ -837,7 +837,7 @@ Engine.onScene=()=>fitView();  // 切到场景不同的流程后重新适配视�
 Engine.onClose=()=>{const v=view;Engine.unmount();Engine.lessonId=null;go(v)};
 function currentFlows(){const x=extLesson();if(x)return extFlows(x);return view.k==='topo'?topoFlows():[]}
 const flowsEl=document.getElementById('flows');
-function flowButtons(){flowsEl.innerHTML='';currentFlows().forEach((f,i)=>{const b=document.createElement('button');b.innerHTML=`<span class="num" style="--fc:${f.color}">${i+1}</span>${esc(f.name)}`;b.onclick=()=>startFlow(i);flowsEl.appendChild(b)})}
+function flowButtons(){flowsEl.innerHTML='';currentFlows().forEach((f,i)=>{const b=document.createElement('button');b.innerHTML=`<span class="num" style="--fc:${f.color}">${i+1}</span><span class="nm">${esc(f.name)}</span>`;b.title=`${i+1}. ${f.name}`;b.setAttribute('aria-label',`${i+1}. ${f.name}`);b.onclick=()=>startFlow(i);flowsEl.appendChild(b)})}
 /* 屏幕上 1 像素对应多少场景单位：外部场景（机框图、单板图）里的报文块、轨迹按它缩放，保持屏幕上大小不变（engine.js 用） */
 function upx(){const vb=svg.viewBox.baseVal,r=svg.getBoundingClientRect();return (vb&&vb.width&&r.width?vb.width/r.width:1)/vt.k}
 
@@ -1001,7 +1001,7 @@ const langBtn=document.getElementById('langbtn');
 function applyStatic(){document.documentElement.lang=L('zh-CN','en');document.title=L('数通设备实验室','DataCom Lab');
   STATIC_TXT.forEach(([sel,prop,zh,en])=>{const e=document.querySelector(sel);if(!e)return;const v=L(zh,en);if(prop==='textContent'||prop==='innerHTML')e[prop]=v;else e.setAttribute(prop,v)});
   langBtn.textContent=L('EN','中文');langBtn.title=L('Switch to English','切换到中文');langBtn.setAttribute('aria-label',langBtn.title)}
-function setLang(l){LANG=l==='en'?'en':'zh';store.set('dc-lang',LANG);applyStatic();buildSkinMenu();setSkin(document.documentElement.dataset.skin);
+function setLang(l){LANG=l==='en'?'en':'zh';store.set('dc-lang',LANG);applyStatic();if(window.splitterLabel)splitterLabel();buildSkinMenu();setSkin(document.documentElement.dataset.skin);
   Engine.lang();Cards.title();const keepVT={...vt};render(view,{fit:false,animate:false});vt=keepVT;applyVT();if(infoKey&&!Engine.on())showInfo(infoKey[0],infoKey[1]);welcome()}
 langBtn.onclick=e=>{e.stopPropagation();setLang(LANG==='en'?'zh':'en')};
 /* 启动放在 DOMContentLoaded：课程数据文件在 app.js 之后加载（ADR 0004） */
@@ -1013,3 +1013,18 @@ Cards.title();
 setSkin(store.get('dc-skin')||'notebook');
 if(store.get('dc-cli')==='1')Cards.cli(true);
 modBtns();render({k:MOD==='m2'?'mod':'chassis'},{animate:false});{const [k,a]=viewKB(view);showInfo(k,a)}});
+/* 舞台与右栏之间的分隔条：拖动调整右栏宽度，记在 localStorage dc-cardsw；双击恢复默认（2026-12-30 用户要求） */
+(()=>{const app=document.getElementById('app'),cards=document.getElementById('cards');const sp=document.createElement('div');sp.className='splitter';sp.id='splitter';
+  sp.setAttribute('role','separator');sp.setAttribute('aria-orientation','vertical');sp.tabIndex=0;cards.prepend(sp);
+  const lab=()=>{const t=L('拖动调整舞台和讲解栏的宽度，双击恢复默认','Drag to resize the stage and the side panel; double-click to reset');sp.title=t;sp.setAttribute('aria-label',t)};lab();window.splitterLabel=lab;
+  const clampW=w=>Math.round(Math.max(300,Math.min(app.clientWidth-420,w)));
+  const setW=(w,save)=>{if(w==null){app.style.removeProperty('--cardsw');if(save)store.set('dc-cardsw','')}else{w=clampW(w);app.style.setProperty('--cardsw',w+'px');if(save)store.set('dc-cardsw',String(w))}};
+  const done=()=>{if(Engine.on())Engine.redraw();fitView()};
+  const saved=+store.get('dc-cardsw');if(saved)setW(saved);
+  sp.addEventListener('pointerdown',e=>{e.preventDefault();sp.setPointerCapture(e.pointerId);app.classList.add('dragging');
+    const right=app.getBoundingClientRect().right-(parseFloat(getComputedStyle(cards).paddingRight)||0);
+    const mv=ev=>setW(right-ev.clientX-4,false),up=ev=>{sp.removeEventListener('pointermove',mv);sp.removeEventListener('pointerup',up);app.classList.remove('dragging');setW(right-ev.clientX-4,true);done()};
+    sp.addEventListener('pointermove',mv);sp.addEventListener('pointerup',up)});
+  sp.addEventListener('dblclick',()=>{setW(null,true);setTimeout(done,320)});
+  sp.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();setW(cards.offsetWidth+(e.key==='ArrowLeft'?24:-24),true);done()});
+})();

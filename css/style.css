@@ -624,6 +624,10 @@ pre.cfg .c{color:#7f939d}
 .ovl .flows button:hover{border-color:var(--line)}
 .ovl .flows button .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11.5px;font-weight:700;font-family:var(--f-mono);color:var(--fc,var(--accent));border:1.5px solid var(--fc,var(--accent));flex:none}
 .ovl .flows button.playing{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+/* 2026-12-30 用户要求更简洁：只有当前流程显示标题，其他流程只显示编号，悬停时显示标题 */
+.ovl .flows{flex-wrap:nowrap}
+.ovl .flows button:not(.playing){padding:3px}
+.ovl .flows button:not(.playing) .nm{display:none}
 .ovl .flows button.playing .num{background:var(--fc,var(--accent));color:var(--surface);border-color:var(--fc,var(--accent))}
 [data-skin="neon"] .ovl .flows button{background:rgba(17,26,61,.85)}
 [data-skin="blocks"] .ovl .flows button{border:2px solid transparent;box-shadow:none}
@@ -632,7 +636,7 @@ pre.cfg .c{color:#7f939d}
 
 /* 宽屏：左边舞台 + 步骤条，右边一栏卡片同时展开 */
 @media (min-width:861px){
-  .app,.app.lesson,.app.cards-min{grid-template-columns:minmax(0,1fr) clamp(340px,34vw,540px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"stage cards" "bar cards"}
+  .app,.app.lesson,.app.cards-min{grid-template-columns:minmax(0,1fr) var(--cardsw,clamp(340px,34vw,540px));grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"stage cards" "bar cards"}
   .cards{flex-direction:column;padding-inline:0 max(12px,env(safe-area-inset-right,0px))}
   .card{flex:1 1 0}
   #card-info{flex-grow:3}
@@ -676,7 +680,7 @@ pre.cfg .c{color:#7f939d}
 @keyframes bubin{from{opacity:0}to{opacity:1}}
 [data-skin="neon"] .bubble{box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent)}
 @media (min-width:861px){.app.lesson .steptext{display:none}}
-@media (max-width:860px){.bubble{display:none}}
+@media (max-width:860px){.bubble{display:none}.splitter{display:none}}
 @media (prefers-reduced-motion: reduce){.bubble{transition:none}.bubble.in{animation:none}}
 
 /* 命令行卡片只有关闭按钮，开关在舞台右上角的 ⌨（spec 002 5.4） */
@@ -686,6 +690,12 @@ pre.cfg .c{color:#7f939d}
 @media (min-width:861px){
   .app{position:relative;transition:grid-template-columns .3s ease}
   .app.cards-min,.app.lesson.cards-min{grid-template-columns:minmax(0,1fr) 0px;column-gap:0}
+  .app.dragging{transition:none;user-select:none;cursor:col-resize}
+  .cards{position:relative}
+  .splitter{position:absolute;left:-9px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:5;border-radius:4px;touch-action:none}
+  .splitter::after{content:'';position:absolute;left:3px;top:50%;width:2px;height:44px;margin-top:-22px;border-radius:2px;background:var(--line)}
+  .splitter:hover::after,.splitter:focus-visible::after,.app.dragging .splitter::after{background:var(--accent);height:72px;margin-top:-36px}
+  .app.cards-min .splitter{display:none}
   .app.cards-min .stage{margin-right:max(12px,env(safe-area-inset-right,0px))}
   .app.cards-min .stepbar{margin-right:max(12px,env(safe-area-inset-right,0px))}
   .app.cards-min .cards{position:absolute;top:12px;right:calc(max(12px,env(safe-area-inset-right,0px)) + 64px);flex-direction:row;gap:6px;padding:0;z-index:6;width:max-content}

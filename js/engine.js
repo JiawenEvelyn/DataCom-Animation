@@ -184,14 +184,21 @@ function placeBubble(){const b=$('bubble');if(!b)return;if(!LS||innerWidth<=860|
   const sp=LS.flows[fi]&&LS.flows[fi].steps[cur];if(!sp)return;const pk=$('fx').querySelector('.e-pkt'),nd=EXT?devEl(sp.dev):$('scene').querySelector(`.e-nd[data-id="n:${sp.dev}"]`);const an=(pk||nd);if(!an)return;
   const a=an.getBoundingClientRect(),W=b.offsetWidth,H=b.offsetHeight,G=16;
   const box={l:st.left+10,t:Math.max(st.top+10,ov.bottom+8),r:st.right-64,b:st.bottom-10};
-  const obs=[...$('scene').querySelectorAll('.e-nd'),...document.querySelectorAll('#vp .e-look'),...$('fx').querySelectorAll('.e-pkt')].map(e=>e.getBoundingClientRect());
+  /* 2026-12-30 用户要求气泡不遮挡核心内容：候选位置 = 锚点四周 + 舞台内的网格位置；
+     代价 = 与节点、报文块、查表标签、链路的重叠面积（加权）+ 离锚点的距离，取代价最小的位置 */
+  const R=e=>e.getBoundingClientRect();
+  const obs=[...[...$('scene').querySelectorAll('.e-nd:not(.e-off)'),...document.querySelectorAll('#vp .e-look'),...$('fx').querySelectorAll('.e-pkt')].map(e=>[R(e),3]),
+    ...[...$('scene').querySelectorAll('.e-area text,.e-lnk:not(.e-off)')].map(e=>[R(e),1])];
   const cands=[[a.left+a.width/2-W/2,a.bottom+G],[a.left+a.width/2-W/2,a.top-G-H],[a.right+G,a.top+a.height/2-H/2],[a.left-G-W,a.top+a.height/2-H/2]];
+  for(let gx=0;gx<=6;gx++)for(let gy=0;gy<=6;gy++)cands.push([box.l+(box.r-box.l-W)*gx/6,box.t+(box.b-box.t-H)*gy/6]);
+  const ax=a.left+a.width/2,ay=a.top+a.height/2;
   let best=null;cands.forEach(([x,y],i)=>{x=Math.max(box.l,Math.min(box.r-W,x));y=Math.max(box.t,Math.min(box.b-H,y));
-    let c=0;obs.forEach(o=>{const w=Math.min(x+W,o.right)-Math.max(x,o.left),h=Math.min(y+H,o.bottom)-Math.max(y,o.top);if(w>0&&h>0)c+=w*h});
-    const ia=Math.min(x+W,a.right)-Math.max(x,a.left),ib=Math.min(y+H,a.bottom)-Math.max(y,a.top);if(ia>0&&ib>0)c+=ia*ib*4;
-    if(bubPos===i)c-=400;  // 稍微偏向上一次的位置，避免来回跳
-    if(!best||c<best.c)best={x,y,c,i}});
-  bubPos=best.i;b.style.transform=`translate(${Math.round(best.x-st.left)}px,${Math.round(best.y-st.top)}px)`;b.dataset.side=['b','t','r','l'][best.i]}
+    let c=0;obs.forEach(([o,w8])=>{const w=Math.min(x+W,o.right)-Math.max(x,o.left),h=Math.min(y+H,o.bottom)-Math.max(y,o.top);if(w>0&&h>0)c+=w8*Math.max(w,4)*Math.max(h,4)});
+    const ia=Math.min(x+W,a.right)-Math.max(x,a.left),ib=Math.min(y+H,a.bottom)-Math.max(y,a.top);if(ia>0&&ib>0)c+=ia*ib*6;
+    const cx=Math.max(x,Math.min(x+W,ax)),cy=Math.max(y,Math.min(y+H,ay));c+=Math.hypot(cx-ax,cy-ay)*6;  /* 离锚点越近越好 */
+    if(bubPos&&Math.abs(bubPos[0]-x)<30&&Math.abs(bubPos[1]-y)<30)c-=600;  // 稍微偏向上一次的位置，避免来回跳
+    if(!best||c<best.c)best={x,y,c,i:i<4?i:(y+H/2<ay?1:3)}});
+  bubPos=[best.x,best.y];b.style.transform=`translate(${Math.round(best.x-st.left)}px,${Math.round(best.y-st.top)}px)`;b.dataset.side=['b','t','r','l'][best.i]}
 /* layers: [{k,s:0..1}]，外层在左；pt = [报文块中心 x, 顶边 y] */
 function drawPkt(layers,pt,flash,anchor){const fx=$('fx');fx.querySelectorAll('.e-pkt').forEach(e=>e.remove());if(!pt)return;
   const SEG=segW(),total=layers.reduce((a,l)=>a+SEG*l.s,0);if(total<1)return;let [x,y]=pt;if(anchor&&right(anchor))x+=total/2;  // 右侧放置时 pt 是块的左边
