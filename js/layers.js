@@ -15,9 +15,16 @@ const LAYERS={
   ipv4:{zh:'IPv4 头',en:'IPv4 header',short:'IPv4',c:'--l-ip',src:'RFC 791',
     f:{src:['源 IP','Source IP'],dst:['目的 IP','Destination IP'],ttl:['TTL 生存时间','TTL'],proto:['协议','Protocol'],chk:['首部校验和','Header checksum']}},
   tcp:{zh:'TCP 头',en:'TCP header',short:'TCP',c:'--l-tcp',src:'RFC 9293',
-    f:{sport:['源端口','Source port'],dport:['目的端口','Destination port'],flags:['标志','Flags']}},
+    f:{sport:['源端口','Source port'],dport:['目的端口','Destination port'],seq:['序号','Sequence number'],ack:['确认号','Acknowledgment number'],flags:['标志','Flags'],win:['窗口','Window']}},
   udp:{zh:'UDP 头',en:'UDP header',short:'UDP',c:'--l-tcp',src:'RFC 768',
-    f:{sport:['源端口','Source port'],dport:['目的端口','Destination port']}},
+    f:{sport:['源端口','Source port'],dport:['目的端口','Destination port'],len:['长度','Length'],chk:['校验和','Checksum']}},
+  /* ICMP（RFC 792）与 ICMPv6（RFC 4443、ND RFC 4861）；IPv6 基本头（RFC 8200） */
+  icmp:{zh:'ICMP 报文',en:'ICMP message',short:'ICMP',c:'--l-icmp',src:'RFC 792',
+    f:{type:['类型','Type'],code:['代码','Code'],id:['标识符','Identifier'],seq:['序号','Sequence number'],orig:['原始报文','Original datagram']}},
+  ipv6:{zh:'IPv6 头',en:'IPv6 header',short:'IPv6',c:'--l-ip',src:'RFC 8200',
+    f:{src:['源地址','Source address'],dst:['目的地址','Destination address'],nh:['下一个头','Next header'],hlim:['跳数限制','Hop limit']}},
+  icmp6:{zh:'ICMPv6 报文',en:'ICMPv6 message',short:'ICMPv6',c:'--l-icmp',src:'RFC 4861',
+    f:{type:['类型','Type'],flags:['标志','Flags'],target:['目标地址','Target address'],lla:['链路层地址选项','Link-layer address option']}},
   /* IPsec ESP（RFC 4303）：ESP 头、被加密的部分、ESP 尾与完整性校验值 */
   esp:{zh:'ESP 头',en:'ESP header',short:'ESP',c:'--l-esp',src:'RFC 4303',
     f:{spi:['SPI 安全参数索引','Security Parameters Index'],seq:['序列号','Sequence number']}},
