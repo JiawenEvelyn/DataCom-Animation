@@ -50,22 +50,36 @@ function applyOp(st,op,info,i){
 function stateAt(n){const F=LS.flows[fi];const st={pkt:[],at:F.start||null,drop:null,lastDel:{},trail:[],tables:baseTables()};
   (F.init||[]).forEach(op=>applyOp(st,op,null,-1));
   let info=null;for(let i=0;i<=n;i++){info={chg:{},add:new Set(),del:[],rowAdd:new Set(),rowDel:new Set(),cell:{}};F.steps[i].ops.forEach(op=>applyOp(st,op,info,i))}
+  /* 概念页点了某个节点：在本步状态上再叠加 flow.pick[节点] 的操作（例如显示这一层的报文结构） */
+  if(pickId&&F.page&&F.pick&&F.pick[pickId]){info={chg:{},add:new Set(),del:[],rowAdd:new Set(),rowDel:new Set(),cell:{}};st.pkt=[];F.pick[pickId].forEach(op=>applyOp(st,op,info,n))}
   info.del=info.del.filter(d=>!st.pkt.some(l=>l.k===d.k));return {st,info}}
+let pickId=null;
+/* 概念页上点节点：返回 true 表示引擎处理了（app.js 随后照常显示该节点的讲解） */
+function pick(id){if(!isPage())return false;const F=LS.flows[fi];const nd=id&&SC().nodes.find(n=>n.id===id);if(nd&&nd.when)return true;/* 点的是展开出来的细节框：保持当前展开 */const nid=id&&F.pick&&F.pick[id]?id:null;if(nid===pickId)return true;pickId=nid;showStatic(cur);return true}
 
 /* ---------- 舞台 ---------- */
 const BW=150,BH=78,SH=32;
-const node=id=>LS.scene.nodes.find(n=>n.id===id);
+/* 流程可以有自己的场景（flow.scene），没有时用课程的 scene。例如 A1 的流程 0～2 只画一台设备的协议栈 */
+const SC=()=>(LS.flows[fi]&&LS.flows[fi].scene)||LS.scene;
+const node=id=>SC().nodes.find(n=>n.id===id);
 const npos=id=>{const n=node(id);return vert?[n.vx??120,n.vy??n.y]:[n.x,n.y]};
-const nsize=id=>{const n=node(id);return vert?[n.vw||n.w||BW,BH]:[n.w||BW,BH]};
+const nsize=id=>{const n=node(id);return vert?[n.vw||n.w||BW,n.vh||n.h||BH]:[n.w||BW,n.h||BH]};  // 节点可写 h / vh 改高度（如 A1 协议栈的层）
 const segW=()=>vert?44:58;
 const below=id=>node(id)&&node(id).pk==='b';  // 节点的 pk:'b'：报文块画在节点下方（上方有链路时用）
-const ppos=id=>{const [x,y]=npos(id);const [w]=nsize(id);return below(id)?[x,y+BH/2+26]:vert?[x+w/2+105,y-SH/2]:[x,y-BH/2-SH-26]};
+const right=id=>node(id)&&node(id).pk==='r';  // pk:'r'：报文块画在节点右侧（上下都有节点时用，如协议栈）
+const ppos=id=>{const [x,y]=npos(id);const [w,h]=nsize(id);return below(id)?[x,y+h/2+26]:right(id)?[x+w/2+40,y-SH/2]:vert?[x+w/2+105,y-SH/2]:[x,y-h/2-SH-26]};
 function drawScene(scene){if(EXT){const fx=$('fx');fx.querySelectorAll('.e-ext').forEach(e=>e.remove());fx.insertBefore(mk('g',{class:'e-trails e-ext'}),fx.firstChild);mk('g',{class:'e-looks e-ext'},fx);return}
   scene.innerHTML='';vert=$('svg').clientWidth>0&&$('svg').clientWidth<600;
+  /* scene.pad：宽屏时左右各留出多少空白，给较宽的分层报文块（例如 5 层带 FCS 的帧）留位置，fitView 按 getBBox 计入 */
+  /* scene.vpad：手机竖排时右侧留出的空白（报文块画在节点右侧、较宽时用） */
+  if(SC().vpad&&vert){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;SC().nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);x0=Math.min(x0,x-w/2);x1=Math.max(x1,x+w/2);y0=Math.min(y0,y-h/2);y1=Math.max(y1,y+h/2)});
+    mk('rect',{x:x0,y:y0,width:x1-x0+SC().vpad,height:y1-y0,fill:'none',stroke:'none','pointer-events':'none'},scene)}
+  if((SC().pad||SC().rpad)&&!vert){const P=SC().pad||0,PR=SC().rpad||0;/* rpad：只在右侧留空白 */let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;SC().nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);x0=Math.min(x0,x-w/2);x1=Math.max(x1,x+w/2);y0=Math.min(y0,y-h/2);y1=Math.max(y1,y+h/2)});
+    mk('rect',{x:x0-P,y:y0,width:x1-x0+2*P+PR,height:y1-y0,fill:'none',stroke:'none','pointer-events':'none'},scene)}
   /* 区域（安全区域、站点）：虚线框 + 名字，画在最底层。a.v = 手机竖排时的 [x,y,w,h] */
-  const AR=(LS.scene.areas||[]).map(a=>{const [x,y,w,h]=vert&&a.v?a.v:[a.x,a.y,a.w,a.h];const g=mk('g',{class:'e-area pick','data-kb':a.kb,'data-tip':T(a.t)},scene);
+  const AR=(SC().areas||[]).map(a=>{const [x,y,w,h]=vert&&a.v?a.v:[a.x,a.y,a.w,a.h];const g=mk('g',{class:'e-area pick','data-kb':a.kb,'data-tip':T(a.t)},scene);
     mk('rect',{x,y,width:w,height:h,rx:14,class:'d-box zone'},g);mk('text',{x:x+12,y:y+22,class:'d-t'},g,T(a.t));return [x,y,x+w,y+h]});
-  LS.scene.links.forEach((l,i)=>{const lc='e-lnk'+(l.cls?' '+l.cls:'');if(vert&&l.vlab===false){const [ax,ay]=npos(l.a),[bx,by]=npos(l.b),[aw]=nsize(l.a),[bw]=nsize(l.b);mk('line',{x1:ax+aw/2,y1:ay,x2:bx-bw/2,y2:by,class:lc,'data-l':i},scene);return}
+  SC().links.forEach((l,i)=>{const lc='e-lnk'+(l.cls?' '+l.cls:'');if(vert&&l.vlab===false){const [ax,ay]=npos(l.a),[bx,by]=npos(l.b),[aw]=nsize(l.a),[bw]=nsize(l.b);mk('line',{x1:ax+aw/2,y1:ay,x2:bx-bw/2,y2:by,class:lc,'data-l':i},scene);return}
     const [ax,ay]=npos(l.a),[bx,by]=npos(l.b),[aw,ah]=nsize(l.a),[bw,bh]=nsize(l.b);
     /* oa / ob：链路在 a、b 端沿设备边偏移多少（竖线偏 x，横线偏 y），用于一台设备接多条链路；手机竖排用 voa / vob。偏移为 0 的那条（如 C）也要写 dir:'v' */
     const oa=(vert&&l.voa!=null?l.voa:l.oa)||0,ob=(vert&&l.vob!=null?l.vob:l.ob)||0;
@@ -75,20 +89,20 @@ function drawScene(scene){if(EXT){const fx=$('fx');fx.querySelectorAll('.e-ext')
       const st=s>0?'start':'end',en=s>0?'end':'start';
       mk('text',{x:x1+s*5,y:y1-8,class:'d-s','text-anchor':st},scene,l.pa);mk('text',{x:x2-s*5,y:y2-8,class:'d-s','text-anchor':en},scene,l.pb);
       mk('text',{x:x1+s*5,y:y1+18,class:'d-m','text-anchor':st},scene,l.ha);mk('text',{x:x2-s*5,y:y2+18,class:'d-m','text-anchor':en},scene,l.hb);
-      mk('text',{x:(x1+x2)/2,y:(y1+y2)/2+42,class:'d-m','text-anchor':'middle'},scene,l.net)}
+      mk('text',{x:(x1+x2)/2,y:(y1+y2)/2+42,class:'d-m','text-anchor':'middle'},scene,T(l.net))}
     else{const s=Math.sign(by-ay)||1,y1=ay+s*ah/2,y2=by-s*bh/2,x1=ax+oa,x2=bx+ob;
       mk('line',{x1,y1,x2,y2,class:lc,'data-l':i},scene);
       mk('text',{x:x1-8,y:y1+s*16+(s<0?6:0),class:'d-s','text-anchor':'end'},scene,l.pa);mk('text',{x:x2-8,y:y2-s*6+(s<0?10:0),class:'d-s','text-anchor':'end'},scene,l.pb);
       mk('text',{x:x1+8,y:y1+s*16+(s<0?6:0),class:'d-m'},scene,l.ha);mk('text',{x:x2+8,y:y2-s*6+(s<0?10:0),class:'d-m'},scene,l.hb);
-      mk('text',{x:(x1+x2)/2+8,y:(y1+y2)/2+5,class:'d-m'},scene,l.net)}});
+      mk('text',{x:(x1+x2)/2+8,y:(y1+y2)/2+5,class:'d-m'},scene,T(l.net))}});
   mk('g',{class:'e-trails'},scene);  // 报文轨迹（spec 002 5.1），画在链路之上、设备之下
   /* 透明的外框：让 fitView 把报文块的位置也算进去 */
-  const xs=LS.scene.nodes.map(n=>npos(n.id)[0]),ys=LS.scene.nodes.map(n=>npos(n.id)[1]);
-  const pb=LS.scene.nodes.some(n=>n.pk==='b')?70:0;
-  let x0=Math.min(...xs)-BW/2-8,x1=vert?Math.max(...LS.scene.nodes.map(n=>npos(n.id)[0]+nsize(n.id)[0]/2+(n.vx==null?105+2*segW()+8:8))):Math.max(...xs)+BW/2+8,y0=Math.min(...ys)-BH/2-(vert?8:SH+34),y1=Math.max(...ys)+BH/2+Math.max(pb,vert?8:52);
+  const xs=SC().nodes.map(n=>npos(n.id)[0]),ys=SC().nodes.map(n=>npos(n.id)[1]);
+  const pb=SC().nodes.some(n=>n.pk==='b')?70:0;
+  let x0=Math.min(...xs)-BW/2-8,x1=vert?Math.max(...SC().nodes.map(n=>npos(n.id)[0]+nsize(n.id)[0]/2+(n.vx==null?105+2*segW()+8:8))):Math.max(...xs)+BW/2+8,y0=Math.min(...ys)-BH/2-(vert?8:SH+34),y1=Math.max(...ys)+BH/2+Math.max(pb,vert?8:52);
   AR.forEach(a=>{x0=Math.min(x0,a[0]-8);y0=Math.min(y0,a[1]-8);x1=Math.max(x1,a[2]+8);y1=Math.max(y1,a[3]+8)});
   mk('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,class:'e-bb'},scene);
-  LS.scene.nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);const s=(n.s||[]).map(T).filter(Boolean);
+  SC().nodes.forEach(n=>{const [x,y]=npos(n.id),[w,h]=nsize(n.id);const s=(n.s||[]).map(T).filter(Boolean);
     const g=mk('g',{class:'e-nd pick','data-id':'n:'+n.id,'data-kb':n.kb,'data-tip':T(n.t)},scene);
     mk('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:12,class:'d-box l1'+(n.cls?' '+n.cls:'')},g);
     mk('text',{x,y:s.length?y-12:y+6,class:'d-t','text-anchor':'middle'},g,T(n.t));
@@ -98,13 +112,17 @@ function drawScene(scene){if(EXT){const fx=$('fx');fx.querySelectorAll('.e-ext')
 function markScene(n,moving){const s=LS.flows[fi].steps[n],scene=$('scene');
   if(EXT){scene.querySelectorAll('.flash').forEach(e=>e.classList.remove('flash'));(s.hl||[]).forEach(id=>devEl(id)?.classList.add('flash'));return}
   scene.querySelectorAll('.e-nd').forEach(g=>g.classList.toggle('hl',(s.hl||[]).includes(g.dataset.id.slice(2))));
+  /* 按条件显示的节点和链路：when = 概念页点了这些节点之一时才显示；from = 从第 from 步起显示 */
+  const off=o=>(o.when&&!o.when.includes(pickId))||(o.from!=null&&n<o.from);
+  scene.querySelectorAll('.e-nd').forEach(g=>{const o=SC().nodes.find(x=>x.id===g.dataset.id.slice(2));g.classList.toggle('e-off',!!o&&off(o))});
+  scene.querySelectorAll('.e-lnk').forEach(e=>{const l=SC().links[+e.dataset.l];if(l.when||l.from!=null)e.classList.toggle('e-off',off(l))});
   const mv=moving?(Array.isArray(moving[0])?moving:[moving]):[];
-  scene.querySelectorAll('.e-lnk').forEach(e=>{const l=LS.scene.links[+e.dataset.l];e.classList.toggle('on',mv.some(m=>(m[0]===l.a&&m[1]===l.b)||(m[0]===l.b&&m[1]===l.a)))})}
+  scene.querySelectorAll('.e-lnk').forEach(e=>{const l=SC().links[+e.dataset.l];e.classList.toggle('on',mv.some(m=>(m[0]===l.a&&m[1]===l.b)||(m[0]===l.b&&m[1]===l.a)))})}
 /* 报文轨迹：走过的链路留下彩色轨迹，本步的最深并带流动虚线，之前的变淡（spec 002 5.1）。
    trail 来自状态（第 1～N 步的 move），所以跳步和顺序播放一致；grow = {a,b,e} 是动画中正在走的一段 */
-function linkSeg(a,b){const i=LS.scene.links.findIndex(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));if(i<0)return null;
+function linkSeg(a,b){const i=SC().links.findIndex(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));if(i<0)return null;
   const e=$('scene').querySelector(`.e-lnk[data-l="${i}"]`);if(!e)return null;const g=k=>+e.getAttribute(k);
-  return LS.scene.links[i].a===a?[g('x1'),g('y1'),g('x2'),g('y2')]:[g('x2'),g('y2'),g('x1'),g('y1')]}
+  return SC().links[i].a===a?[g('x1'),g('y1'),g('x2'),g('y2')]:[g('x2'),g('y2'),g('x1'),g('y1')]}
 function arrow(box,q,cls){const [x1,y1,x2,y2]=q,a=Math.atan2(y2-y1,x2-x1)*180/Math.PI,mx=(x1+x2)/2,my=(y1+y2)/2;
   mk('path',{d:'M-6 -6 L6 0 L-6 6 Z',class:'e-arw '+cls,transform:`translate(${mx} ${my}) rotate(${a})`},box)}
 function drawTrails(trail,n,grow){const box=vpq('.e-trails');if(!box)return;box.innerHTML='';
@@ -131,7 +149,7 @@ function drawFly(f,st,e){const fx=$('fx');fx.querySelectorAll('.e-fly').forEach(
   if(EXT){const u=U(),txt=T(f.t);(f.paths||[f.path]).forEach(pp=>{const [x,y]=along(epath(...pp),e);
       const g=mk('g',{class:'e-fly',style:`opacity:${e>.85?(1-e)/.15:1}`,transform:`translate(${x} ${y}) scale(${u})`},fx);const tx=mk('text',{x:0,y:4,'text-anchor':'middle'},g,txt);
       const w=(tx.getComputedTextLength&&tx.getComputedTextLength())||txt.length*8;g.insertBefore(mk('rect',{x:-w/2-9,y:-11,width:w+18,height:22,rx:11}),tx)});return}
-  const t=tbl(st,f[0]),r=t&&t.rows.find(r=>r.id===f[1]);const txt=r?r.c[0]:f[1];
+  const t=tbl(st,f[0]),r=t&&t.rows.find(r=>r.id===f[1]);const txt=r?T(r.c[0]):f[1];
   const P=flyPath(f);const L0=[];let tot=0;for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);L0.push(l);tot+=l}
   let d=e*tot,i=0;while(i<L0.length-1&&d>L0[i]){d-=L0[i];i++}const r0=L0[i]?d/L0[i]:1,a=P[i],b=P[i+1]||a,x=a[0]+(b[0]-a[0])*r0,y=a[1]+(b[1]-a[1])*r0;
   const g=mk('g',{class:'e-fly',style:`opacity:${e>.85?(1-e)/.15:1}`},fx);const tx=mk('text',{x,y:y+4,'text-anchor':'middle'},g,txt);
@@ -161,22 +179,29 @@ function lkLoop(){cancelAnimationFrame(lkRaf);const t=()=>{drawLinks();placeBubb
 /* 步骤说明气泡（spec 002 5.3）：宽屏上放进图里，跟着报文（没有报文时跟着本步设备）走；在上下左右四个位置里选遮挡最少的 */
 function bubble(){let b=$('bubble');if(!b){b=document.createElement('div');b.id='bubble';b.className='bubble';b.setAttribute('aria-hidden','true');b.hidden=true;$('stage').appendChild(b)}return b}
 let bubPos=null;
-function placeBubble(){const b=$('bubble');if(!b)return;if(!LS||innerWidth<=860){b.hidden=true;return}b.hidden=false;
+function placeBubble(){const b=$('bubble');if(!b)return;if(!LS||innerWidth<=860||isPage()){b.hidden=true;return}b.hidden=false;
   const st=$('stage').getBoundingClientRect(),ov=document.querySelector('.ovl').getBoundingClientRect();
   const sp=LS.flows[fi]&&LS.flows[fi].steps[cur];if(!sp)return;const pk=$('fx').querySelector('.e-pkt'),nd=EXT?devEl(sp.dev):$('scene').querySelector(`.e-nd[data-id="n:${sp.dev}"]`);const an=(pk||nd);if(!an)return;
   const a=an.getBoundingClientRect(),W=b.offsetWidth,H=b.offsetHeight,G=16;
   const box={l:st.left+10,t:Math.max(st.top+10,ov.bottom+8),r:st.right-64,b:st.bottom-10};
-  const obs=[...$('scene').querySelectorAll('.e-nd'),...document.querySelectorAll('#vp .e-look'),...$('fx').querySelectorAll('.e-pkt')].map(e=>e.getBoundingClientRect());
+  /* 2026-12-30 用户要求气泡不遮挡核心内容：候选位置 = 锚点四周 + 舞台内的网格位置；
+     代价 = 与节点、报文块、查表标签、链路的重叠面积（加权）+ 离锚点的距离，取代价最小的位置 */
+  const R=e=>e.getBoundingClientRect();
+  const obs=[...[...$('scene').querySelectorAll('.e-nd:not(.e-off)'),...document.querySelectorAll('#vp .e-look'),...$('fx').querySelectorAll('.e-pkt')].map(e=>[R(e),3]),
+    ...[...$('scene').querySelectorAll('.e-area text,.e-lnk:not(.e-off)')].map(e=>[R(e),1])];
   const cands=[[a.left+a.width/2-W/2,a.bottom+G],[a.left+a.width/2-W/2,a.top-G-H],[a.right+G,a.top+a.height/2-H/2],[a.left-G-W,a.top+a.height/2-H/2]];
+  for(let gx=0;gx<=6;gx++)for(let gy=0;gy<=6;gy++)cands.push([box.l+(box.r-box.l-W)*gx/6,box.t+(box.b-box.t-H)*gy/6]);
+  const ax=a.left+a.width/2,ay=a.top+a.height/2;
   let best=null;cands.forEach(([x,y],i)=>{x=Math.max(box.l,Math.min(box.r-W,x));y=Math.max(box.t,Math.min(box.b-H,y));
-    let c=0;obs.forEach(o=>{const w=Math.min(x+W,o.right)-Math.max(x,o.left),h=Math.min(y+H,o.bottom)-Math.max(y,o.top);if(w>0&&h>0)c+=w*h});
-    const ia=Math.min(x+W,a.right)-Math.max(x,a.left),ib=Math.min(y+H,a.bottom)-Math.max(y,a.top);if(ia>0&&ib>0)c+=ia*ib*4;
-    if(bubPos===i)c-=400;  // 稍微偏向上一次的位置，避免来回跳
-    if(!best||c<best.c)best={x,y,c,i}});
-  bubPos=best.i;b.style.transform=`translate(${Math.round(best.x-st.left)}px,${Math.round(best.y-st.top)}px)`;b.dataset.side=['b','t','r','l'][best.i]}
+    let c=0;obs.forEach(([o,w8])=>{const w=Math.min(x+W,o.right)-Math.max(x,o.left),h=Math.min(y+H,o.bottom)-Math.max(y,o.top);if(w>0&&h>0)c+=w8*Math.max(w,4)*Math.max(h,4)});
+    const ia=Math.min(x+W,a.right)-Math.max(x,a.left),ib=Math.min(y+H,a.bottom)-Math.max(y,a.top);if(ia>0&&ib>0)c+=ia*ib*6;
+    const cx=Math.max(x,Math.min(x+W,ax)),cy=Math.max(y,Math.min(y+H,ay));c+=Math.hypot(cx-ax,cy-ay)*6;  /* 离锚点越近越好 */
+    if(bubPos&&Math.abs(bubPos[0]-x)<30&&Math.abs(bubPos[1]-y)<30)c-=600;  // 稍微偏向上一次的位置，避免来回跳
+    if(!best||c<best.c)best={x,y,c,i:i<4?i:(y+H/2<ay?1:3)}});
+  bubPos=[best.x,best.y];b.style.transform=`translate(${Math.round(best.x-st.left)}px,${Math.round(best.y-st.top)}px)`;b.dataset.side=['b','t','r','l'][best.i]}
 /* layers: [{k,s:0..1}]，外层在左；pt = [报文块中心 x, 顶边 y] */
 function drawPkt(layers,pt,flash,anchor){const fx=$('fx');fx.querySelectorAll('.e-pkt').forEach(e=>e.remove());if(!pt)return;
-  const SEG=segW(),total=layers.reduce((a,l)=>a+SEG*l.s,0);if(total<1)return;const [x,y]=pt;
+  const SEG=segW(),total=layers.reduce((a,l)=>a+SEG*l.s,0);if(total<1)return;let [x,y]=pt;if(anchor&&right(anchor))x+=total/2;  // 右侧放置时 pt 是块的左边
   const g=mk('g',{class:'e-pkt pick','data-tip':L('报文：点我看报文卡片','Packet: click to see the packet card')},fx);
   mk('rect',{x:x-total/2-5,y:y-5,width:total+10,height:SH+10,rx:8,class:'e-halo'},g);
   let cx=x-total/2;layers.forEach(l=>{const w=SEG*l.s;if(w<.5)return;const d=LAYERS[l.k];
@@ -185,7 +210,7 @@ function drawPkt(layers,pt,flash,anchor){const fx=$('fx');fx.querySelectorAll('.
     if(flash===l.k)mk('rect',{x:cx-3,y:y-3,width:w+6,height:SH+6,rx:5,class:'e-flash'},g);
     cx+=w});
   if(anchor){const [nx,ny]=npos(anchor),[nw,nh]=nsize(anchor);const cs={class:'e-lnk',style:'stroke-dasharray:3 4;stroke-width:1.5'};
-    if(below(anchor))mk('line',{...cs,x1:x,y1:y-4,x2:x,y2:ny+nh/2+4},g);else if(vert)mk('line',{...cs,x1:x-total/2-4,y1:y+SH/2,x2:nx+nw/2+4,y2:y+SH/2},g);else mk('line',{...cs,x1:x,y1:y+SH+4,x2:x,y2:ny-nh/2-4},g)}}
+    if(below(anchor))mk('line',{...cs,x1:x,y1:y-4,x2:x,y2:ny+nh/2+4},g);else if(vert||right(anchor))mk('line',{...cs,x1:x-total/2-4,y1:y+SH/2,x2:nx+nw/2+4,y2:y+SH/2},g);else mk('line',{...cs,x1:x,y1:y+SH+4,x2:x,y2:ny-nh/2-4},g)}}
 const full=pkt=>pkt.map(l=>({k:l.k,s:1}));
 function dropMark(st){if(!st.drop||EXT||!node(st.drop))return;const [x,y]=ppos(st.drop);mk('text',{x,y:y+SH-2,class:'e-pkt e-drop t-drop','text-anchor':'middle','data-tip':L('报文被丢弃','Packet dropped')},$('fx'),'✕')}
 /* 放报文：停在某处（at）画完整分层块；移动中（pt）画贴着路径走的小色块。外部场景里按 upx() 缩放 */
@@ -212,26 +237,30 @@ function pktHTML(n){const {st,info}=stateAt(n);
 
 /* ---------- 卡片：讲解与表项 ---------- */
 function tblHTML(n,st,info){const s=LS.flows[fi].steps[n],dev=s.dev,T0=LS.tables&&LS.tables[dev];
-  if(!T0)return '';const want=s.tbls||LS.flows[fi].tbls||Object.keys(T0);let h='';
+  if(!T0)return '';const want=(s.tbls||LS.flows[fi].tbls||Object.keys(T0)).filter(k=>T0[k]);/* 流程级 tbls 可列多台设备的表名，只显示当前设备有的 */let h='';
   want.forEach(k=>{const def=T0[k],key=dev+'.'+k,rows=st.tables[dev][k].rows.filter(r=>r.delAt==null||r.delAt>=n),m=(s.tb||{})[key]||{};const used=new Set();
     h+=`<div class="tb"><h3>${esc(T(def.t))}</h3><div class="tbw"><table><thead><tr><th></th>${def.cols.map(c=>`<th>${esc(T(c))}</th>`).join('')}</tr></thead><tbody>`;
     if(!rows.length)h+=`<tr><td></td><td colspan="${def.cols.length}" class="empty">${L('（空）','(empty)')}</td></tr>`;
     rows.forEach(r=>{const id=key+'#'+r.id,pick=m.pick===r.id,match=(m.match||[]).includes(r.id),add=info.rowAdd.has(id),del=r.delAt===n;
       const mark=pick?['pick',L('★ 选中','★ chosen')]:match?['match',L('匹配','match')]:del?['del',L('删除','removed')]:add?['add',L('新增','new')]:r.off?['off',T(r.off)]:null;
       if(mark)used.add(mark[0]);
-      h+=`<tr data-key="${key}" class="${[pick&&'pick',match&&'match',add&&'add',del&&'del',r.off&&'off'].filter(Boolean).join(' ')}"><td class="mk">${mark?esc(mark[1]):''}</td>${r.c.map((c,ci)=>{const o=info.cell[id+'#'+ci];return `<td>${o!=null?`<s>${esc(o)}</s> → <b>${esc(c)}</b>`:esc(c)}</td>`}).join('')}</tr>`});
+      h+=`<tr data-key="${key}" class="${[pick&&'pick',match&&'match',add&&'add',del&&'del',r.off&&'off'].filter(Boolean).join(' ')}"><td class="mk">${mark?esc(mark[1]):''}</td>${r.c.map((c,ci)=>{const o=info.cell[id+'#'+ci];return `<td>${o!=null?`<s>${esc(T(o))}</s> → <b>${esc(T(c))}</b>`:esc(T(c))}</td>`}).join('')}</tr>`});
     h+='</tbody></table></div>';
     const lg=[];
     if(used.has('add'))lg.push(L('「新增」：这一步才出现的表项。','"new": the entry appears in this step.'));
     if(used.has('del'))lg.push(L('「删除」：这一步被删掉的表项，下一步就不见了。','"removed": the entry is deleted in this step and is gone from the next step.'));
-    if(used.has('match')||used.has('pick'))lg.push(m.legend?T(m.legend):L('「匹配」：网段包含目的地址，能用来转发。「★ 选中」：匹配的路由里掩码最长的一条，实际按它转发（最长匹配）。','"match": the prefix contains the destination, so it could be used. "★ chosen": the matching route with the longest mask, which is actually used (longest match).'));
+    if(used.has('match')||used.has('pick'))lg.push(m.legend?T(m.legend):def.legend?T(def.legend):L('「匹配」：网段包含目的地址，能用来转发。「★ 选中」：匹配的路由里掩码最长的一条，实际按它转发（最长匹配）。','"match": the prefix contains the destination, so it could be used. "★ chosen": the matching route with the longest mask, which is actually used (longest match).'));
     if(used.has('off'))lg.push(L('灰色行：在表里但没有生效。','Grey rows: present but not in use.'));
     if(lg.length)h+=`<p class="legend">${lg.map(esc).join(' ')}</p>`;
     h+='</div>'});
-  return h?`<p class="dev">${L('当前设备：','Device: ')}${esc(T(node(dev)?.t||dev))}</p>`+h:''}
+  return h?`<p class="dev">${L('当前设备：','Device: ')}${esc(T(node(dev)?.dn||node(dev)?.t||dev))}</p>`+h:''}
 function notesHTML(n){const F=LS.flows[fi],s=F.steps[n],{st,info}=stateAt(n);
-  let h=`<div class="eyebrow">${esc(T(LS.t))} · ${L('步骤','Step')} ${n+1} / ${F.steps.length}</div><h2>${esc(T(F.t))}</h2><div class="en">${esc(LANG==='en'?F.t[0]:F.t[1])}</div>`;
+  let h=`<div class="eyebrow">${esc(T(LS.t))}${F.page?'':` · ${L('步骤','Step')} ${n+1} / ${F.steps.length}`}</div><h2>${esc(T(F.t))}</h2><div class="en">${esc(LANG==='en'?F.t[0]:F.t[1])}</div>`;
+  if(F.page)h+=`<p class="lead">${esc(T(s.t))}</p>`;
   if(s.pts)h+=`<ul class="pts">${s.pts.map(p=>`<li>${esc(T(p))}</li>`).join('')}</ul>`;
+  if(s.tip)h+=`<p class="ltip">👆 ${esc(T(s.tip))}</p>`;  /* tip：操作提示，例如「点击某一层查看介绍」 */
+  /* sec：分节讲解（每节一个小标题 + 几句话），用于不分步的概念页，例如 A1 流程 0 的各层原理 */
+  if(s.sec)h+=s.sec.map(x=>`<div class="lsec"><h4>${esc(T(x.h))}</h4>${x.p.map(p=>`<p>${esc(T(p))}</p>`).join('')}</div>`).join('');
   if(n===F.steps.length-1&&F.foot)h+=`<p class="foot"><b>${L('小结','Summary')}</b> ${esc(T(F.foot))}</p>`;
   h+=tblHTML(n,st,info);
   h+=`<details class="srcs"><summary>${L('来源与声明','Sources and notice')}</summary><ul class="src">${(LS.src||[]).map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(T(t))}</a></li>`).join('')}</ul>
@@ -242,8 +271,10 @@ function focusIn(box,sel){if(!box||box.scrollHeight<=box.clientHeight+1)return;c
   const y=t.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop;box.scrollTop=Math.max(0,y-box.clientHeight/3)}
 function renderNotes(){const pi=$('pane-info');const open=pi.querySelector('details.srcs[open]');pi.innerHTML=notesHTML(cur);if(open)pi.querySelector('details.srcs').open=true;focusIn($('card-info').querySelector('.card-b'),'tr.pick,tr.add,tr.del')}
 function renderPanels(n){$('pane-pkt').innerHTML=pktHTML(n);renderNotes();focusIn($('card-pkt').querySelector('.card-b'),'.fd.chg,.ly.add,.ly.ghost')}
-function renderBar(n){const F=LS.flows[fi];$('stepn').textContent=`${n+1} / ${F.steps.length}`;$('steptext').textContent=T(F.steps[n].t);
-  const bb=bubble();bb.innerHTML=`<b>${n+1} / ${F.steps.length}</b>${esc(T(F.steps[n].t))}`;bb.hidden=false;bb.classList.remove('in');void bb.offsetWidth;bb.classList.add('in');
+/* 概念页（flow.page）：只有一页，不显示步骤条和气泡，步骤说明写在右侧讲解里（2026-12-29 用户评审 A1） */
+const isPage=()=>!!(LS&&!EXT&&LS.flows[fi]&&LS.flows[fi].page);
+function renderBar(n){const F=LS.flows[fi];$('stepbar').hidden=isPage();$('stepn').textContent=`${n+1} / ${F.steps.length}`;$('steptext').textContent=T(F.steps[n].t);
+  const bb=bubble();bb.innerHTML=`<b>${n+1} / ${F.steps.length}</b>${esc(T(F.steps[n].t))}`;bb.hidden=isPage();bb.classList.remove('in');void bb.offsetWidth;bb.classList.add('in');
   $('sprev').disabled=n===0;$('snext').textContent=n===F.steps.length-1?L('从头再来 ⟲','Start over ⟲'):L('下一步 ›','Next ›');
   const sl=$('steplist');if(sl.dataset.k!==LS.id+fi+LANG){sl.dataset.k=LS.id+fi+LANG;sl.innerHTML='';F.steps.forEach((s,i)=>{const li=document.createElement('li');li.textContent=T(s.t).split(/[。.：:]/)[0];li.onclick=e=>{e.stopPropagation();sl.hidden=true;jump(i)};sl.appendChild(li)})}
   [...sl.children].forEach((li,i)=>li.classList.toggle('cur',i===n))}
@@ -346,7 +377,7 @@ function cliInit(){outBuf={};autoRan={};const devs=cliDevs();cliDev=devs[0]||nul
 /* id：LESSONS 里的课程；课程也可以是函数（例如单板课按槽位号生成），arg 传给它 */
 function mount(id,flow=0,arg){const D0=LESSONS[id];LS=typeof D0==='function'?D0(arg):D0;if(!LS)return false;EXT=!!LS.ext;setAuto(ls.get('dc-auto')==='1');document.getElementById('app').classList.add('lesson');$('stepbar').hidden=false;$('card-pkt').hidden=false;
   $('sclose').hidden=!EXT;$('cli-main').hidden=!!LS.cli;$('cli-lesson').hidden=!LS.cli;cliInit();fi=Math.min(flow,LS.flows.length-1);drawScene($('scene'));Cards.title();lkLoop();return true}
-function start(f){if(!LS)return;fi=f;stopAnim();autoRan={};$('steplist').dataset.k='';showStatic(0);syncFlowButtons()}
+function start(f){if(!LS)return;const was=SC();fi=f;pickId=null;stopAnim();if(!EXT&&SC()!==was){drawScene($('scene'));if(api.onScene)api.onScene()}autoRan={};$('steplist').dataset.k='';showStatic(0);syncFlowButtons()}
 function syncFlowButtons(){[...document.querySelectorAll('#flows button')].forEach((b,i)=>b.classList.toggle('playing',i===fi))}
 function unmount(){stopAnim();if(!LS)return;if(EXT){$('fx').querySelectorAll('.e-ext').forEach(e=>e.remove());$('scene').querySelectorAll('.flash').forEach(e=>e.classList.remove('flash'))}LS=null;EXT=false;$('sclose').hidden=true;document.getElementById('app').classList.remove('lesson');$('stepbar').hidden=true;$('card-pkt').hidden=true;$('cli-main').hidden=false;$('cli-lesson').hidden=true;$('fx').querySelectorAll('.e-pkt,.e-fly').forEach(e=>e.remove());cancelAnimationFrame(lkRaf);lkSig='x';drawLinks();if($('bubble'))$('bubble').hidden=true;Cards.title()}
 /* 外部场景缩放、平移后：只重新摆报文、轨迹和标签，让它们在屏幕上大小不变 */
@@ -367,7 +398,7 @@ document.addEventListener('keydown',e=>{if(!LS||e.target.closest('input,select,t
 $('lcmd').addEventListener('keydown',e=>{if(e.key==='Enter'){exec($('lcmd').value);$('lcmd').value=''}});
 
 const api={mount,unmount,rescale,ext:()=>EXT,start,redraw,lang,next,prev,jump,play,cliAuto,
-  on:()=>!!LS,flows:()=>LS?LS.flows:[],flow:()=>fi,cur:()=>cur,busy:()=>!!anim,notes:()=>LS&&renderNotes(),
+  on:()=>!!LS,flows:()=>LS?LS.flows:[],flow:()=>fi,cur:()=>cur,busy:()=>!!anim,notes:()=>LS&&renderNotes(),pick,
   cli:c=>{exec(c);return $('lout').textContent},
   sig:()=>$('pane-pkt').innerHTML+'|'+$('pane-info').innerHTML+'|'+[...$('fx').querySelectorAll('.e-pkt')].map(e=>e.outerHTML).join('')+'|'+(vpq('.e-trails')||{}).innerHTML+'|'+[...$('scene').querySelectorAll('.flash')].map(e=>e.dataset.id).join(',')+'|'+[...document.querySelectorAll('#scene .e-nd.hl')].map(e=>e.dataset.id).join(',')};
 return api;

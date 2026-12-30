@@ -35,7 +35,7 @@
 - **所有开发文档都要合入仓库（2026-11-07 用户要求）**：在 Claude 文档里写的规划、大纲、规格，定稿后导出到 docs/；以后修改时，在线版和仓库版在同一个 PR 里同步。
 - 文档和代码在同一个 PR 里改；代码结构变了要同步 docs/architecture.md。
 - 用户想借这个项目学习软件开发流程：每份文档开头写「这份文档是什么 / 什么时候用」，PR 描述里说明这次走了流程的哪几步。
-- 当前进度：M0 已完成（0.5.0），M1 学习引擎已完成（0.6.0，2026-12-28 复盘），**M2 进行中**：内容大纲 [spec 003](docs/specs/003-m2-content-outline.md) 已确认（2026-12-28），下一步做 ARP 动效原型，再分三批实现。路线图见下面第 8 节。
+- 当前进度：M0 已完成（0.5.0），M1 学习引擎已完成（0.6.0，2026-12-28 复盘），**M2 进行中**：内容大纲 [spec 003](docs/specs/003-m2-content-outline.md) 已确认（2026-12-28），ARP 原型已通过；第 1 批（模块入口、A1～A4）已完成，下一步第 2 批 A5～A7。路线图见下面第 8 节。
 
 ## 4. 视觉风格规则
 
@@ -53,6 +53,7 @@
 - 以上两条在 M1 实现（[spec 001](docs/specs/001-step-player-and-packet-inspector.md)），之后所有课程都按这个标准做。
 - **舞台布局（2026-12-12 用户评审原型后确定）**：拓扑、步骤说明、报文卡片、讲解与表项卡片、可展开的命令行卡片全部放在舞台上，不用右侧标签页。动画播放中点「下一步」只把本步播完，再点才进入下一步。（评审原型 `prototypes/m1-player/` 已在 M1 第 3 批删除，主站替代它。）
 - **布局与演示规范（2026-12-15 用户第二轮试用后确定，spec 002 5.2）**：导航分三层（设备标签页 → 「结构 | 原理」开关 → 面包屑或流程编号）；宽屏（>860px）左边舞台 + 步骤条、右边一栏讲解与表项 / 报文 / 命令行同时展开，手机上下排。演示要看得见流动：报文贴着链路走并留轨迹、流程开始就画出全程路径、查表时设备旁出现标签并连线到表项行、路由条目沿链路飞进设备（`fly` 操作）；宽屏上步骤说明是图里的气泡，跟着报文走（5.3）。新课程都按这个标准做。
+- **演示形式跟着知识点走（2026-12-29 用户评审 A1 后确定）**：不是每个知识点都要用「PC—路由器—服务器」的报文传输拓扑来讲，要选适合它自身的画法。例如分层与封装以协议栈图为舞台中心，发送端流程只画发送端的逐层处理；拓扑在帮不上忙时去掉，或缩成舞台边上的一小块。引擎支持每个流程用自己的场景（`flow.scene`）。
 - 逐层拆解：机框 → 单板 → 子卡 → 端口 → 接口，支持缩放、拖动平移，点击深入（点击判定用 `elementFromPoint`，不能让平移逻辑吞掉点击）。
 - 每个部件配讲解面板：一句话说明 + 要点 + 配置示例（可一键在模拟命令行中运行）。
 - 模拟命令行与图形联动：配置改动要反映到设备图上。命令风格参考华为配置指南（如提示符 `[~HUAWEI]`、commit 两阶段生效），界面标注「教学模拟」。
@@ -63,7 +64,7 @@
 
 - 纯静态页面，无构建、无依赖，直接用浏览器打开（[ADR 0001](docs/adr/0001-static-no-build.md)）。脚本按顺序加载 `js/layers.js` → `js/engine.js` → `js/app.js` → `js/lessons/*.js`（[ADR 0004](docs/adr/0004-split-scripts-no-build.md)）。代码结构见 [docs/architecture.md](docs/architecture.md)。
 - 在线预览以 claude.ai Artifact 发布，单文件用 `node tools/build-single.js` 生成（输出 `dist/`，不提交）。外部脚本只能来自允许的 CDN，字体只能用 Google Fonts。当前地址：<https://claude.ai/artifact/9eCab3Y6jbtesBV7WcuiYU>。
-- **测试**：提交 PR 前运行 `node tests/smoke.js`（全量）或 `--quick`，必须 PASS；需要人眼确认的画面再用 Playwright 截图检查。见 [docs/test-plan.md](docs/test-plan.md)。
+- **测试**：提交前先跑 `node tests/i18n.js`（几秒钟的漏翻检查），PR 前再运行 `node tests/smoke.js`（全量）或 `--quick`，必须 PASS；需要人眼确认的画面再用 Playwright 截图检查。见 [docs/test-plan.md](docs/test-plan.md)。
 - Git：仓库 JiawenEvelyn/DataCom-Animation，在功能分支上提交，通过 PR 合并到 main，不直接推 main。
 
 ## 7. 沟通约定
@@ -77,7 +78,7 @@
 - ✅ v0.1～v0.4：路由器结构拆解、命令行两阶段生效、中英文、多设备与基本功能演示（建立流程前完成）。
 - ✅ M0 开发流程与文档（0.5.0）：产品规划书、docs/、tests/smoke.js、本文件更新。
 - ✅ M1 学习引擎（0.6.0）：手动分步播放器、报文透视、表项面板、新布局、课程数据驱动、现有演示迁移到新引擎。
-- 🔄 **M2 网络基础 + 运营商网络与设备**（进行中：spec 003 已确认，下一步 ARP 原型）。
+- 🔄 **M2 网络基础 + 运营商网络与设备**（进行中：第 1 批 A1～A4 已完成，下一步第 2 批 A5～A7）。
 - ⬜ M3 链路与基础组网 + IGP → M4 BGP → M5 MPLS、L3VPN 与隧道 → M6 SRv6、SRv6 Policy、PCEP → M7 BGP EVPN。
 - ⬜ M8–M11 专题：QoS、可靠性、管理与自动化、网络安全。
 
@@ -87,5 +88,6 @@
 - 命令行已实现两阶段生效（`[~HUAWEI]`/`[*HUAWEI]`、commit、display/clear configuration candidate）。quit/return 时有未提交配置的真机行为查不到公开说明，演示版只做提示、保留候选配置。
 - 多设备约定：设备档案在 `DEVS`（槽位、型号、机框 KB 键），切换栏 `devBar()`，当前设备存 localStorage `dc-dev`。原理演示放在 `topo` 视图，每台设备可以有多个演示，登记在 `DEMOS[设备]`，视图写作 `{k:'topo',d:id}`，演示切换条是 `demoBar()`。新增 KB 条目必须同时补 `KB_EN`，来源链接登记到 `SRC`/`SRC_EN`。旧版播放器（`playFlow`、`later`、`data-hide`）已在 M1 第 3 批删除。
 - **新演示一律写成课程数据（M1 起）**：在 `js/lessons/` 新建文件往 `LESSONS` 登记，`DEMOS[设备]` 里写 `{id, zh, en, kb, lesson}` 交给 `Engine` 播放，不写绘图函数。数据格式见 [docs/architecture.md](docs/architecture.md) 3.5 节和 spec 002；报文层在 `js/layers.js` 的 `LAYERS`。手机竖排坐标写在节点的 `vx`/`vy`。
+- **M2 起的课程放进模块，不挂在设备下**：网络基础（M2）的课在 `js/lessons/` 写好后，登记到 `js/app.js` 的 `M2` 数组（组别、课号、中英文名、kb、lesson）；以后的模块（IGP、BGP……）照这个方式加自己的清单。每课流程 0 是「认识 X」。
 - 两款非路由器设备的参考来源：S12700E 产品页与单板类型文档、USG12000 产品页与配置指南（安全区域、会话表）。槽位布局是示意，界面已标注。
 - 基本功能演示的参考来源：华为百科（info.support.huawei.com/info-finder）的 VLAN、IP 路由、NAT、IPsec 词条。support.huawei.com 的很多配置指南页面当前抓取失败，不绕过，只用能正常打开的公开页面。

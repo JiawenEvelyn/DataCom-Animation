@@ -117,6 +117,25 @@ function cjkLeft(p) {
       }
       hscroll = hscroll || await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     }
+    /* M2 网络基础模块：课程目录页 + 每课的全部流程（spec 003） */
+    await p.evaluate(() => setMod('m2'));
+    await p.waitForTimeout(300);
+    const m2 = await p.evaluate(() => demos().map(x => x.id));
+    for (const s of skins) {
+      await p.evaluate(s => setSkin(s), s);
+      await p.evaluate(() => go({ k: 'mod' }));
+      await p.waitForTimeout(250);
+      if (lang === 'en' && s === allSkins[0]) (await cjkLeft(p)).forEach(x => cjk.add(`m2/mod: ${x}`));
+      for (const id of m2) {
+        await p.evaluate(id => go({ k: 'topo', d: id }), id);
+        await p.waitForTimeout(200);
+        await stepAll(p, 20);
+        if (lang === 'en' && s === allSkins[0]) (await cjkLeft(p)).forEach(x => cjk.add(`m2/${id}: ${x}`));
+        if (s === allSkins[0] && await p.evaluate(() => Engine.on())) (await checkLesson(p)).forEach(x => engineBad.push(`${lang} ${vp.width} m2/${id}: ${x}`));
+      }
+      hscroll = hscroll || await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    }
+    await p.evaluate(() => setMod('dev'));
     const ok = !errs.length && !hscroll && !cjk.size && !engineBad.length;
     fail = fail || !ok;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${lang} ${vp.width}px  skins=${skins.length} errors=${errs.length} hscroll=${hscroll} untranslated=${cjk.size} engine=${engineBad.length}`);

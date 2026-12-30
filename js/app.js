@@ -256,8 +256,171 @@ Object.assign(SRC,{
   natWiki:['华为百科：什么是 NAT','https://info.support.huawei.com/info-finder/encyclopedia/en/NAT.html'],
   ipsecWiki:['华为百科：什么是 IPsec','https://info.support.huawei.com/info-finder/encyclopedia/en/IPsec.html']});
 Object.assign(SRC_EN,{'华为百科：什么是 VLAN':'Huawei IP Encyclopedia: What is VLAN','华为百科：什么是 IP 路由':'Huawei IP Encyclopedia: What is IP routing','华为百科：什么是 NAT':'Huawei IP Encyclopedia: What is NAT','华为百科：什么是 IPsec':'Huawei IP Encyclopedia: What is IPsec'});
+KB.m2={tag:'模块',title:'网络基础',en:'Network Basics',sum:'M2 模块：数据通信网络的基础知识，包括分层与封装、以太网、IPv4/IPv6 地址、ARP、ICMP、TCP/UDP，以及运营商网络的分层、设备角色和设备的三个平面。',
+  pts:['A 组讲网络基础：一个报文如何封装、在链路上如何寻址、如何在网段之间转发。','B 组讲运营商网络：网络如何分层，CE、PE、P 等设备各承担什么角色，设备内部的控制、转发、管理平面如何分工。','每课先讲概念（定义、作用、原理），再分步演示报文交互；建议按 A1 → B2 的顺序学习。']};
+KB_EN.m2={title:'Network Basics',sum:'Module M2: the foundations of data communication networks: layering and encapsulation, Ethernet, IPv4/IPv6 addressing, ARP, ICMP, TCP/UDP, and the layers, device roles and three planes of carrier networks.',
+  pts:['Group A covers networking fundamentals: how a packet is encapsulated, addressed on a link and forwarded between subnets.','Group B covers carrier networks: how they are layered, which roles CE, PE and P devices play, and how the control, forwarding and management planes divide the work inside a device.','Each lesson starts with the concept (definition, purpose, principle) and then walks through the packet exchange step by step; study from A1 to B2 in order.']};
+TAG_EN['模块']='Module';
 Object.assign(SRC,{arpWiki:['华为百科：什么是 ARP','https://info.support.huawei.com/info-finder/encyclopedia/en/ARP.html']});
 SRC_EN['华为百科：什么是 ARP']='Huawei IP Encyclopedia: What is ARP';
+Object.assign(SRC,{mtuWiki:['华为百科：什么是 MTU','https://info.support.huawei.com/info-finder/encyclopedia/en/MTU.html']});
+Object.assign(SRC_EN,{'华为百科：什么是 MTU':'Huawei IP Encyclopedia: What is MTU'});
+KB.encap={tag:'概念',title:'分层与封装',en:'Layering & Encapsulation',sum:'网络通信按功能分层，每层为上一层提供服务。发送端自上而下逐层添加头部（封装），接收端自下而上逐层去掉头部（解封装）。',
+  pts:['TCP/IP 模型（RFC 1122）：应用层、传输层、网络层、链路层；链路层包含物理传输。','各层的数据单位：数据、段、报文（包）、帧、比特；寻址信息分别为端口号、IP 地址、MAC 地址。','以太网帧头 14 字节、帧尾 FCS 4 字节；帧长 64～1518 字节（不含 VLAN 标签）。','以太网默认 MTU 1500 字节；TCP MSS 通常为 1500 − 20 − 20 = 1460 字节。','主机处理全部各层；路由器转发时只处理到网络层，每段链路重新封装帧头。'],
+  src:[SRC.mtuWiki,['RFC 1122 · Requirements for Internet Hosts','https://www.rfc-editor.org/rfc/rfc1122']]};
+KB_EN.encap={title:'Layering & Encapsulation',sum:'Network communication is divided into layers by function, and each layer serves the one above it. The sender adds a header at each layer from top to bottom (encapsulation); the receiver removes them from bottom to top (decapsulation).',
+  pts:['TCP/IP model (RFC 1122): application, transport, network and link layers; the link layer includes physical transmission.','Data units: data, segment, packet, frame, bits; addressing: port number, IP address, MAC address.','An Ethernet header is 14 bytes and the FCS trailer 4 bytes; frames are 64–1518 bytes (without a VLAN tag).','Default Ethernet MTU is 1500 bytes; TCP MSS is usually 1500 − 20 − 20 = 1460 bytes.','Hosts process every layer; a router processes up to the network layer when forwarding and rebuilds the frame header on each link.']};
+KB.ethmac={tag:'概念',title:'以太网与 MAC 地址',en:'Ethernet & MAC Address',sum:'以太网是 IEEE 802.3 定义的局域网技术，以帧为单位在一段链路上传送数据。MAC 地址是 48 位的数据链路层地址，每个以太网接口各有一个。',
+  pts:['帧结构：目的 MAC、源 MAC、类型（14 字节帧头）+ 载荷 + FCS（4 字节帧尾）；帧长 64～1518 字节（不含 VLAN 标签）。','类型字段：0x0800 IPv4，0x0806 ARP，0x86DD IPv6。','MAC 地址前 24 位为厂商标识 OUI；第一个字节最低位为 1 表示组播，48 位全 1 为广播。','接口接收目的 MAC 为本接口、广播或已加入组播地址的帧；FCS 校验失败的帧直接丢弃。','路由器不转发广播帧，每个三层接口隔离一个广播域。'],
+  src:[SRC.mtuWiki,['RFC 9542 · IANA Considerations for IEEE 802 Parameters','https://www.rfc-editor.org/rfc/rfc9542']]};
+KB_EN.ethmac={title:'Ethernet & MAC Address',sum:'Ethernet is the LAN technology defined by IEEE 802.3; it carries data over one link in frames. A MAC address is a 48-bit data-link-layer address, one per Ethernet interface.',
+  pts:['Frame: destination MAC, source MAC, type (14-byte header) + payload + FCS (4-byte trailer); 64–1518 bytes without a VLAN tag.','Type field: 0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6.','The first 24 bits are the vendor OUI; the lowest bit of the first byte set to 1 means multicast, and all 48 bits set means broadcast.','An interface accepts frames addressed to its own MAC, the broadcast address or a joined multicast group; frames that fail the FCS check are discarded.','Routers do not forward broadcasts; each Layer 3 interface bounds a broadcast domain.']};
+/* A2 帧结构页：以太网帧各字段（Ethernet II 格式；字段长度和取值按 IEEE 802.3、RFC 9542） */
+Object.assign(KB,{
+'eth-dmac':{tag:'以太网帧',title:'目的 MAC 地址',en:'Destination MAC address',sum:'6 字节，标识帧的接收方。接收接口根据目的 MAC 决定是否接收该帧，交换机根据目的 MAC 决定从哪个端口转发。',
+  sec:[{h:'MAC 地址结构',p:['MAC 地址共 48 位，通常写成 12 位十六进制数，华为设备上的格式为 xxxx-xxxx-xxxx。前 24 位为组织唯一标识符（OUI），由 IEEE 分配给厂商；后 24 位由厂商自行分配，保证同一厂商的每个接口地址不同。','第一个字节的最低位（I/G 位）为 0 表示单播地址，为 1 表示组播地址；48 位全为 1（FFFF-FFFF-FFFF）是广播地址。第一个字节的次低位（U/L 位）为 1 表示本地管理地址，即不是厂商烧录的全局地址。']},
+    {h:'工作原理',p:['接口收到帧后比较目的 MAC：等于本接口 MAC、为广播地址或为本接口已加入的组播地址时接收，否则丢弃。','目的 MAC 只在一段链路内有效。报文经过路由器时，路由器为下一段链路重新封装帧头，目的 MAC 换成下一跳接口的 MAC 地址。']}],
+  pts:['单播帧只由一个接口接收；广播帧由同一广播域内的所有接口接收。','IPv4 组播对应的 MAC 地址以 0100-5E 开头，IPv6 组播对应的 MAC 地址以 3333 开头。']},
+'eth-smac':{tag:'以太网帧',title:'源 MAC 地址',en:'Source MAC address',sum:'6 字节，标识帧的发送接口，填写发送接口自身的 MAC 地址。源 MAC 必须是单播地址。',
+  sec:[{h:'工作原理',p:['交换机根据收到的帧的源 MAC 和入端口学习 MAC 地址表，记录「该 MAC 地址位于哪个端口」，之后发往该地址的帧只从这个端口转发。','接收方需要回复时，以收到的帧的源 MAC 作为回复帧的目的 MAC。']}],
+  pts:['源 MAC 与目的 MAC 一样只在一段链路内有效；路由器转发时把源 MAC 换成自己出接口的 MAC 地址。','MAC 地址的结构（OUI、I/G 位、U/L 位）与目的 MAC 相同。']},
+'eth-type':{tag:'以太网帧',title:'类型字段',en:'EtherType',sum:'2 字节，标识载荷属于哪个上层协议。接收端根据类型字段把载荷交给对应的协议处理。',
+  sec:[{h:'工作原理',p:['发送端按载荷的协议填写类型值，例如载荷是 IPv4 报文时填 0x0800。接收端校验通过并接收帧后，按类型值把载荷交给 IPv4、ARP 或 IPv6 模块。','该字段的值大于等于 0x0600 时表示类型（Ethernet II 格式）；小于等于 1500 时表示载荷长度（IEEE 802.3 格式）。IP 网络中使用的是 Ethernet II 格式。']}],
+  protoH:['常见类型值','Common values'],
+  proto:[['0x0800','IPv4'],['0x0806','ARP'],['0x86DD','IPv6'],['0x8100','VLAN 标签（IEEE 802.1Q）：类型字段位置先放 4 字节的 VLAN 标签，标签之后才是真正的类型字段'],['0x8847','MPLS 单播']],
+  pts:['类型字段相当于数据链路层与网络层之间的「协议号」，作用与 IP 头中的协议号、TCP/UDP 头中的端口号类似。']},
+'eth-pay':{tag:'以太网帧',title:'载荷',en:'Payload',sum:'承载上层协议的数据，例如一个完整的 IPv4 报文（IP 头 + TCP 头 + 应用数据）。长度为 46～1500 字节。',
+  sec:[{h:'工作原理',p:['以太网不解析载荷内容，只负责把它完整送到链路对端。载荷属于哪个协议由类型字段说明。','载荷不足 46 字节时，发送端在后面补充填充字节，使整个帧达到最短 64 字节；接收端的上层协议根据自己头部中的长度字段去掉填充。','载荷最大 1500 字节，这一数值就是以太网接口默认的 MTU。超过 MTU 的 IPv4 报文需要分片，或由发送端减小报文长度。']}],
+  pts:['帧的总长度 = 帧头 14 字节 + 载荷 + 帧尾 4 字节，因此为 64～1518 字节（不含 VLAN 标签）。','带一个 VLAN 标签时，帧头增加 4 字节，最长为 1522 字节。']},
+'eth-fcs':{tag:'以太网帧',title:'帧校验序列 FCS',en:'Frame Check Sequence (FCS)',sum:'4 字节，位于帧尾，是对帧内容计算得到的 CRC-32 校验值，用于检测帧在传输中是否出错。',
+  sec:[{h:'工作原理',p:['发送端对目的 MAC 到载荷末尾的全部内容做 CRC-32 计算，把结果写入 FCS。','接收端对收到的相同范围重新计算，结果与 FCS 不一致说明传输中有比特出错，接口直接丢弃该帧，不通知发送方。','以太网只检测错误，不纠正、不重传；数据丢失后由上层协议（例如 TCP）重传。']}],
+  pts:['FCS 校验在比较目的 MAC 之前完成，校验失败的帧不再继续处理。','设备统计 CRC 错误帧的数量；华为设备可用 display interface 查看接口的错误统计，用于判断链路质量。']}});
+Object.assign(KB_EN,{
+'eth-dmac':{title:'Destination MAC address',sum:'6 bytes, identifies the receiver of the frame. The receiving interface uses it to decide whether to accept the frame, and a switch uses it to choose the output port.',
+  sec:[{h:'MAC address structure',p:['A MAC address has 48 bits, usually written as 12 hexadecimal digits; Huawei devices show it as xxxx-xxxx-xxxx. The first 24 bits are the Organizationally Unique Identifier (OUI) assigned to the vendor by the IEEE; the last 24 bits are assigned by the vendor so that each of its interfaces has a different address.','The lowest bit of the first byte (I/G bit) is 0 for unicast and 1 for multicast; all 48 bits set to 1 (FFFF-FFFF-FFFF) is the broadcast address. The second-lowest bit (U/L bit) set to 1 marks a locally administered address rather than a globally unique one burned in by the vendor.']},
+    {h:'How it works',p:['A receiving interface compares the destination MAC: it accepts the frame if it equals the interface MAC, is the broadcast address or is a multicast address the interface has joined, and discards it otherwise.','The destination MAC is valid on one link only. When a packet passes a router, the router builds a new frame header for the next link, with the next hop\'s MAC as the destination.']}],
+  pts:['A unicast frame is accepted by one interface; a broadcast frame by every interface in the broadcast domain.','MAC addresses for IPv4 multicast start with 0100-5E; those for IPv6 multicast start with 3333.']},
+'eth-smac':{title:'Source MAC address',sum:'6 bytes, identifies the sending interface and holds that interface\'s own MAC address. The source MAC must be a unicast address.',
+  sec:[{h:'How it works',p:['A switch learns its MAC address table from the source MAC and ingress port of received frames, recording which port each MAC address is on; later frames to that address leave only through that port.','When the receiver replies, it uses the source MAC of the received frame as the destination MAC of the reply.']}],
+  pts:['Like the destination MAC, the source MAC is valid on one link only; a router replaces it with the MAC of its outgoing interface.','The structure (OUI, I/G bit, U/L bit) is the same as for the destination MAC.']},
+'eth-type':{title:'EtherType',sum:'2 bytes, identifies the upper-layer protocol of the payload. The receiver hands the payload to that protocol according to this field.',
+  sec:[{h:'How it works',p:['The sender fills in the value for the payload protocol, e.g. 0x0800 for an IPv4 packet. After the frame passes the checks and is accepted, the receiver passes the payload to the IPv4, ARP or IPv6 module according to the value.','A value of 0x0600 or more is a type (Ethernet II format); a value of 1500 or less is the payload length (IEEE 802.3 format). IP networks use the Ethernet II format.']}],
+  proto:[['0x0800','IPv4'],['0x0806','ARP'],['0x86DD','IPv6'],['0x8100','VLAN tag (IEEE 802.1Q): a 4-byte VLAN tag takes the type position, and the real type field follows the tag'],['0x8847','MPLS unicast']],
+  pts:['The EtherType acts as the "protocol number" between the data link and network layers, like the protocol field in the IP header or the port numbers in TCP/UDP.']},
+'eth-pay':{title:'Payload',sum:'Carries the upper-layer data, e.g. a complete IPv4 packet (IP header + TCP header + application data). Length: 46 to 1500 bytes.',
+  sec:[{h:'How it works',p:['Ethernet does not interpret the payload; it only delivers it intact to the other end of the link. The type field says which protocol it belongs to.','If the payload is shorter than 46 bytes, the sender adds padding so that the frame reaches the 64-byte minimum; the upper-layer protocol at the receiver removes the padding using the length field in its own header.','The payload is at most 1500 bytes, which is the default MTU of an Ethernet interface. An IPv4 packet larger than the MTU must be fragmented, or the sender must send smaller packets.']}],
+  pts:['Frame length = 14-byte header + payload + 4-byte trailer, so 64 to 1518 bytes (without a VLAN tag).','With one VLAN tag the header grows by 4 bytes and the maximum frame length is 1522 bytes.']},
+'eth-fcs':{title:'Frame Check Sequence (FCS)',sum:'4 bytes at the end of the frame: a CRC-32 value computed over the frame, used to detect transmission errors.',
+  sec:[{h:'How it works',p:['The sender computes a CRC-32 over everything from the destination MAC to the end of the payload and writes the result into the FCS.','The receiver recomputes it over the same range. A mismatch means bits were corrupted in transit, and the interface discards the frame without notifying the sender.','Ethernet only detects errors; it neither corrects nor retransmits. Lost data is retransmitted by upper-layer protocols such as TCP.']}],
+  pts:['The FCS check comes before the destination MAC comparison; a frame that fails is not processed further.','Devices count CRC-error frames; on Huawei devices display interface shows the error counters, which indicate link quality.']}});
+TAG_EN['以太网帧']='Ethernet frame';
+/* A3 地址图页：IPv4 地址的各部分（RFC 791、RFC 4632 CIDR、RFC 1918、RFC 3021） */
+Object.assign(KB,{
+'ip-dotted':{tag:'IPv4 地址',title:'点分十进制',en:'Dotted decimal',sum:'IPv4 地址长 32 位，按 8 位分为 4 个字节，每个字节写成 0～255 的十进制数，字节之间用点分隔，例如 10.1.1.10。',
+  sec:[{h:'工作原理',p:['每个字节的 8 位从高到低分别代表 128、64、32、16、8、4、2、1，为 1 的位相加即为该字节的十进制值。例如 00001010 中第 5 位和第 7 位为 1，8 + 2 = 10。','设备内部按 32 位二进制处理地址，点分十进制只是便于阅读和配置的写法。','IP 地址分配给接口，而不是分配给设备。路由器的每个三层接口各有自己的地址；主机通常只有一个接口地址。']}],
+  protoH:['特殊地址段','Special address blocks'],
+  proto:[['10.0.0.0/8、172.16.0.0/12、192.168.0.0/16','私有地址（RFC 1918），可在内部网络中重复使用，不在互联网上路由。'],['127.0.0.0/8','环回地址，发往该地址的报文不离开本机。'],['224.0.0.0/4','组播地址，标识一组接收者，不分配给单个接口。'],['255.255.255.255','受限广播地址，只在本网段内传播。']],
+  pts:['MAC 地址只在一段链路内有效；IP 地址在整条路径上保持不变。']},
+'ip-mask':{tag:'IPv4 地址',title:'掩码与前缀长度',en:'Mask and prefix length',sum:'掩码是与地址等长的 32 位数，前面连续若干位为 1，其余位为 0。为 1 的位对应网络部分，为 0 的位对应主机部分。前缀长度是掩码中 1 的个数，例如 /24 即 255.255.255.0。',
+  sec:[{h:'工作原理',p:['IP 地址与掩码按位进行与运算，主机部分被清零，得到网络地址。主机用它判断目的地址是否与自己在同一网段，路由器用前缀长度进行最长匹配。','「地址/前缀长度」的写法来自 CIDR（无类域间路由，RFC 4632）。CIDR 取消了 A、B、C 类地址的固定边界，前缀长度可以是 0～32 之间的任意值。','在华为设备上配置接口地址时，掩码可写成前缀长度或点分十进制，例如 ip address 10.1.1.1 24 与 ip address 10.1.1.1 255.255.255.0 等价。']}],
+  protoH:['常见掩码','Common masks'],
+  proto:[['/8','255.0.0.0'],['/16','255.255.0.0'],['/24','255.255.255.0'],['/30','255.255.255.252'],['/32','255.255.255.255']],
+  pts:['掩码中的 1 必须连续，不能与 0 交错。','前缀长度越长，网段越小，包含的地址越少。']},
+'ip-net':{tag:'IPv4 地址',title:'网络部分',en:'Network part',sum:'地址中与掩码为 1 的位相对应的部分，标识地址所在的网段。同一网段内所有接口的网络部分相同。',
+  sec:[{h:'工作原理',p:['把主机部分清零得到网络地址，再加上前缀长度就是网段，例如 10.1.1.0/24。路由表按网段记录目的地，路由器不需要为每台主机单独保存表项。','主机发送报文前，比较目的地址与本机地址的网络部分：相同则直接发送给目的主机，不同则发送给默认网关。','路由器查路由表时，取与目的地址匹配且前缀最长的表项转发报文（最长匹配原则）。']}],
+  pts:['同一网段的接口必须连接在同一个二层网络中，彼此可直接通信。','网络规划时，不同链路使用的网段不能重叠。']},
+'ip-host':{tag:'IPv4 地址',title:'主机部分',en:'Host part',sum:'地址中与掩码为 0 的位相对应的部分，标识网段内的某个接口。主机部分有 n 位时，该网段共有 2ⁿ 个地址。',
+  sec:[{h:'工作原理',p:['主机部分全 0 的地址是网络地址，用于表示网段本身；主机部分全 1 的地址是该网段的广播地址（例如 10.1.1.255）。这两个地址不分配给接口，因此可用地址为 2ⁿ − 2 个。','前缀长度决定主机部分的位数：/24 有 8 位（254 个可用地址），/30 有 2 位（2 个可用地址），/32 没有主机部分，只表示一个地址。','点到点链路是例外：RFC 3021 允许使用 /31，两个地址都可分配给链路两端。']}],
+  pts:['用户网段常用 /24，路由器互联链路常用 /30 或 /31，LoopBack 接口常用 /32。']}});
+Object.assign(KB_EN,{
+'ip-dotted':{title:'Dotted decimal',sum:'An IPv4 address is 32 bits long, split into 4 octets of 8 bits. Each octet is written as a decimal number from 0 to 255, separated by dots, e.g. 10.1.1.10.',
+  sec:[{h:'How it works',p:['From high to low, the 8 bits of an octet stand for 128, 64, 32, 16, 8, 4, 2 and 1; adding the bits set to 1 gives the decimal value. In 00001010 the bits for 8 and 2 are set, so the value is 10.','Devices handle addresses as 32-bit binary numbers; dotted decimal is only a notation for reading and configuration.','IP addresses are assigned to interfaces, not devices. Each Layer 3 interface of a router has its own address; a host usually has one interface address.']}],
+  proto:[['10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16','Private addresses (RFC 1918): reusable inside private networks and not routed on the Internet.'],['127.0.0.0/8','Loopback addresses: packets to them never leave the host.'],['224.0.0.0/4','Multicast addresses: identify a group of receivers and are not assigned to a single interface.'],['255.255.255.255','Limited broadcast: stays within the local subnet.']],
+  pts:['A MAC address is valid only on one link; an IP address stays the same along the whole path.']},
+'ip-mask':{title:'Mask and prefix length',sum:'The mask is a 32-bit number of the same length as the address: a run of 1 bits followed by 0 bits. The 1 bits mark the network part and the 0 bits the host part. The prefix length is the number of 1 bits, e.g. /24 is 255.255.255.0.',
+  sec:[{h:'How it works',p:['ANDing the address with the mask bit by bit clears the host part and gives the network address. Hosts use it to decide whether a destination is on their subnet; routers use prefix lengths for longest-match lookup.','The address/prefix-length notation comes from CIDR (Classless Inter-Domain Routing, RFC 4632), which removed the fixed class A, B and C boundaries; the prefix length can be any value from 0 to 32.','On Huawei devices an interface mask can be given as a prefix length or in dotted decimal: ip address 10.1.1.1 24 is equivalent to ip address 10.1.1.1 255.255.255.0.']}],
+  proto:[['/8','255.0.0.0'],['/16','255.255.0.0'],['/24','255.255.255.0'],['/30','255.255.255.252'],['/32','255.255.255.255']],
+  pts:['The 1 bits of a mask must be contiguous and cannot alternate with 0 bits.','The longer the prefix, the smaller the subnet and the fewer addresses it contains.']},
+'ip-net':{title:'Network part',sum:'The part of the address under the 1 bits of the mask; it identifies the subnet. All interfaces on the same subnet share the same network part.',
+  sec:[{h:'How it works',p:['Clearing the host part gives the network address; with the prefix length it names the subnet, e.g. 10.1.1.0/24. Routing tables record destinations by subnet, so routers do not need an entry for every host.','Before sending, a host compares the network part of the destination with its own: if they match it sends directly to the destination host, otherwise to the default gateway.','When a router looks up its routing table, it forwards by the matching entry with the longest prefix (longest match).']}],
+  pts:['Interfaces on the same subnet must be on the same Layer 2 network and can reach each other directly.','When planning a network, the subnets of different links must not overlap.']},
+'ip-host':{title:'Host part',sum:'The part of the address under the 0 bits of the mask; it identifies an interface within the subnet. With n host bits the subnet has 2ⁿ addresses.',
+  sec:[{h:'How it works',p:['The address with all host bits 0 is the network address, which names the subnet itself; the address with all host bits 1 is the subnet broadcast address (e.g. 10.1.1.255). Neither is assigned to an interface, so 2ⁿ − 2 addresses are usable.','The prefix length sets the number of host bits: /24 has 8 (254 usable addresses), /30 has 2 (2 usable), and /32 has none and denotes a single address.','Point-to-point links are an exception: RFC 3021 allows /31, with both addresses assigned to the two ends.']}],
+  pts:['User subnets commonly use /24, router links /30 or /31, and LoopBack interfaces /32.']}});
+TAG_EN['IPv4 地址']='IPv4 address';
+/* A4 报文结构页：ARP 报文各字段（RFC 826；以太网上解析 IPv4 时的取值） */
+Object.assign(KB,{
+'arp-fixed':{tag:'ARP 报文',title:'硬件类型与协议类型',en:'Hardware and protocol types',sum:'ARP 报文的前 6 个字节说明要解析的是哪一种地址：硬件类型 1 表示以太网，协议类型 0x0800 表示 IPv4，硬件地址长度为 6 字节，协议地址长度为 4 字节。',
+  sec:[{h:'工作原理',p:['ARP 的报文格式是通用的，可用于不同链路类型和网络层协议的组合。这四个字段告诉接收方后面地址字段的类型和长度。','在以太网上解析 IPv4 地址时，这四个字段的取值固定，整个 ARP 报文共 28 字节。','ARP 报文直接封装在以太网帧中，帧的类型字段为 0x0806。ARP 不经过 IP 层，因此只在一个广播域内有效，路由器不会把 ARP 报文转发到其他网段。']}],
+  pts:['ARP 由 RFC 826 定义，只用于 IPv4；IPv6 网络中由邻居发现协议（ND）完成地址解析。']},
+'arp-op':{tag:'ARP 报文',title:'操作码',en:'Opcode',sum:'2 字节，说明报文的类型：1 表示 ARP 请求，2 表示 ARP 应答。',
+  sec:[{h:'工作原理',p:['请求以广播发送，以太网帧的目的 MAC 为 FFFF-FFFF-FFFF，同一广播域内的所有设备都会收到。只有目标 IP 为本接口地址的设备回复应答。','应答以单播发送，以太网帧的目的 MAC 为请求方的 MAC 地址，其他设备不会收到。','免费 ARP（Gratuitous ARP）是一种特殊的请求：发送方 IP 与目标 IP 都填自己的地址。设备用它检测 IP 地址冲突，或在接口 MAC 地址变化后通知同网段的其他设备更新表项。']}],
+  pts:['一次地址解析通常只需一个请求和一个应答。']},
+'arp-sender':{tag:'ARP 报文',title:'发送方 MAC 与 IP',en:'Sender MAC and IP',sum:'发送方填写自己接口的 MAC 地址和 IP 地址，各 6 字节和 4 字节。',
+  sec:[{h:'工作原理',p:['接收方根据发送方字段生成或刷新 ARP 表项。目标设备收到请求后，先记录请求方的 IP 与 MAC 的对应关系，再回复应答，因此它以后向请求方发送报文时不需要再发请求。','按 RFC 826 的处理规则，其他收到广播请求的设备如果已有该发送方的表项，就用报文中的地址刷新；没有表项则不新建。','应答中的发送方字段就是解析结果：应答方填入自己的 IP 和 MAC，请求方据此生成表项。']}],
+  pts:['ARP 表项有老化时间，到期后需要重新解析，以适应设备更换或地址变化。']},
+'arp-target':{tag:'ARP 报文',title:'目标 MAC 与 IP',en:'Target MAC and IP',sum:'目标 IP 是要解析的地址。请求中目标 MAC 尚未知道，填全 0；应答中目标字段填请求方的 IP 和 MAC。',
+  sec:[{h:'工作原理',p:['设备收到请求后比较目标 IP 与本接口地址：一致才回复应答，不一致则不回复。','主机解析的是下一跳的地址：目的主机在本网段时，目标 IP 是目的主机的地址；目的主机在其他网段时，目标 IP 是默认网关的地址，而不是最终目的地址。']}],
+  pts:['同一网段内只有一个设备拥有该目标 IP，因此只有一个设备回复；如果出现两个回复，说明存在 IP 地址冲突。']}});
+Object.assign(KB_EN,{
+'arp-fixed':{title:'Hardware and protocol types',sum:'The first 6 bytes of an ARP packet say which kind of address is being resolved: hardware type 1 is Ethernet, protocol type 0x0800 is IPv4, the hardware address length is 6 bytes and the protocol address length is 4 bytes.',
+  sec:[{h:'How it works',p:['The ARP packet format is generic and can serve different combinations of link types and network-layer protocols. These four fields tell the receiver the type and length of the address fields that follow.','When resolving IPv4 addresses on Ethernet, these four fields are fixed and the whole ARP packet is 28 bytes.','ARP packets are carried directly in Ethernet frames with type 0x0806. ARP does not pass through the IP layer, so it works only within one broadcast domain and routers do not forward ARP packets to other subnets.']}],
+  pts:['ARP is defined in RFC 826 and is used only for IPv4; in IPv6 networks address resolution is done by Neighbor Discovery (ND).']},
+'arp-op':{title:'Opcode',sum:'2 bytes giving the packet type: 1 for an ARP request, 2 for an ARP reply.',
+  sec:[{h:'How it works',p:['A request is broadcast: the Ethernet destination MAC is FFFF-FFFF-FFFF and every device in the broadcast domain receives it. Only the device whose interface owns the target IP replies.','A reply is unicast: the Ethernet destination MAC is the requester\'s MAC, so other devices do not receive it.','A gratuitous ARP is a special request in which the sender IP and target IP are both the sender\'s own address. Devices use it to detect IP address conflicts, or to tell other devices on the subnet to update their entries after an interface MAC changes.']}],
+  pts:['One resolution normally takes a single request and a single reply.']},
+'arp-sender':{title:'Sender MAC and IP',sum:'The sender fills in the MAC address (6 bytes) and IP address (4 bytes) of its own interface.',
+  sec:[{h:'How it works',p:['Receivers create or refresh ARP entries from the sender fields. The target device first records the requester\'s IP-to-MAC mapping and then replies, so it does not need its own request when it later sends to the requester.','Under the RFC 826 processing rules, other devices that receive the broadcast request refresh an existing entry for the sender with the addresses in the packet, but do not create a new one.','In a reply, the sender fields are the result: the replier fills in its own IP and MAC, and the requester creates its entry from them.']}],
+  pts:['ARP entries age out; when they expire the address is resolved again, which accommodates device replacement or address changes.']},
+'arp-target':{title:'Target MAC and IP',sum:'The target IP is the address to resolve. In a request the target MAC is not yet known and is all zeros; in a reply the target fields hold the requester\'s IP and MAC.',
+  sec:[{h:'How it works',p:['A device that receives a request compares the target IP with its interface address and replies only if they match.','A host resolves the next hop: when the destination is on the local subnet, the target IP is the destination host; when it is on another subnet, the target IP is the default gateway, not the final destination.']}],
+  pts:['Only one device on a subnet owns the target IP, so only one device replies; two replies indicate an IP address conflict.']}});
+TAG_EN['ARP 报文']='ARP packet';
+/* A1 协议栈各层（点击协议栈中的层时显示） */
+Object.assign(KB,{
+'layer-app':{tag:'协议分层',title:'应用层',en:'Application layer',sum:'为应用程序提供网络服务，定义应用之间交换的报文格式、交互顺序和各字段含义。应用层协议运行在通信两端的主机上，路由器转发报文时不处理应用层数据。数据单位为数据（报文）。',
+  sec:[{h:'工作原理',p:['应用层协议多采用客户端/服务器模式：客户端发送请求，服务器返回响应。例如浏览器向 Web 服务器发送 HTTP 请求，服务器返回网页内容。','应用程序把待发送的数据交给传输层，并选定使用 TCP 或 UDP 以及目的端口号；接收端的传输层根据端口号把数据交给对应的应用程序。']}],
+  proto:[['HTTP / HTTPS','超文本传输协议，用于网页访问，默认使用 TCP 80；HTTPS 在 TLS 加密之上运行 HTTP，默认使用 TCP 443。'],['DNS','域名系统，把域名解析为 IP 地址，查询通常使用 UDP 53。'],['SSH','安全外壳协议，提供加密的远程登录，常用于登录网络设备的命令行，使用 TCP 22。'],['SNMP','简单网络管理协议，网管系统用它读取设备状态、接收告警，使用 UDP 161（查询）和 UDP 162（Trap）。'],['BGP','边界网关协议，在路由器之间交换路由信息，运行在 TCP 179 之上，按在协议栈中的位置属于应用层。']],
+  pts:['常见协议：HTTP（网页）、DNS（域名解析）、SSH（远程登录）、SNMP（网络管理）。','应用层协议由传输层端口号标识，例如 HTTP 使用 TCP 80，DNS 使用 UDP 53。','应用层数据的格式由应用协议定义，下层协议不解析其内容。']},
+'layer-tr':{tag:'协议分层',title:'传输层',en:'Transport layer',sum:'在两台主机的进程之间提供端到端的数据传输。传输层用端口号区分同一主机上的不同应用，并按应用需要提供可靠或不可靠的传输服务。数据单位为段（TCP）或数据报（UDP）。',
+  sec:[{h:'工作原理',p:['发送时，传输层在应用数据前加上传输层头部，头部中的源端口号和目的端口号标识通信两端的进程；接收端根据目的端口号把数据交给对应的应用程序。','TCP 先通过三次握手建立连接。发送数据时按字节编号（序号），接收端返回确认号，超时未确认的数据会被重传。TCP 用接收窗口进行流量控制，用拥塞窗口进行拥塞控制。','UDP 不建立连接，加上 8 字节头部后直接发送，不确认、不重传，适用于查询类和实时类业务。']}],
+  proto:[['TCP','传输控制协议（RFC 9293），面向连接、可靠、按序交付，头部最短 20 字节。HTTP、SSH、BGP 使用 TCP。'],['UDP','用户数据报协议（RFC 768），无连接，头部固定 8 字节。DNS、SNMP、TFTP 使用 UDP。']],
+  pts:['源端口号和目的端口号用于区分同一主机上的不同进程。','TCP 面向连接，通过序号、确认和重传保证可靠传输，并进行流量控制和拥塞控制。','UDP 无连接，不保证可靠，开销小、时延低。','TCP 头和 UDP 头只由通信两端的主机处理，路由器转发时不读取。']},
+'layer-net':{tag:'协议分层',title:'网络层',en:'Network layer',sum:'负责把报文从源主机送到目的主机，可跨越多个网段。网络层用 IP 地址标识接口，路由器根据目的 IP 地址逐跳选择路径。数据单位为报文（包）。',
+  sec:[{h:'工作原理',p:['发送时，网络层在传输层数据前加上 IP 头，写入源 IP 地址、目的 IP 地址、TTL 和协议号。协议号标识上层协议，例如 6 表示 TCP，17 表示 UDP。','路由器收到报文后，用目的 IP 地址查路由表，按最长匹配原则选出出接口和下一跳，将 TTL 减 1 后从出接口发出。每台路由器独立做出转发决策，这一过程称为逐跳转发。','IP 是无连接、尽力而为的协议，不保证报文送达，也不保证顺序，可靠性由传输层的 TCP 负责。IPv4 报文长度超过出接口 MTU 且未设置 DF 位时，路由器可以将其分片。']}],
+  proto:[['IPv4','网际协议第 4 版（RFC 791），地址长度 32 位，头部最短 20 字节。'],['IPv6','网际协议第 6 版（RFC 8200），地址长度 128 位，基本头部固定 40 字节，中间路由器不分片。'],['ICMP','互联网控制报文协议（RFC 792），用于报告差错和诊断，ping 使用 ICMP 回显请求和回显应答。'],['OSPF、IS-IS','内部网关协议，在路由器之间交换链路状态信息，计算出路由并写入路由表。OSPF 直接封装在 IP 中（协议号 89），IS-IS 直接封装在数据链路层帧中。']],
+  pts:['IP 地址标识网络中的接口，源、目的 IP 地址在整条路径上保持不变。','IP 提供无连接、尽力而为的转发：路由器根据目的 IP 查路由表，逐跳转发。','TTL 每经过一台路由器减 1，减为 0 时报文被丢弃，用于防止环路。','路由器转发报文时处理到网络层为止。']},
+'layer-link':{tag:'协议分层',title:'数据链路层',en:'Data link layer',sum:'在直接相连的两个节点之间传送帧。数据链路层负责成帧、按物理地址寻址和差错检测，帧头只在一段链路内有效。数据单位为帧。',
+  sec:[{h:'工作原理',p:['发送时，数据链路层在 IP 报文前加上帧头（目的 MAC 地址、源 MAC 地址、类型），在末尾加上帧尾 FCS，组成以太网帧。','主机或路由器发送 IP 报文前需要知道下一跳的 MAC 地址；IPv4 网络通过 ARP，根据下一跳 IP 地址获取其 MAC 地址。','接收端检查目的 MAC 地址：是本接口地址、广播地址或已加入的组播地址才接收，否则丢弃；再用 FCS 校验，出错的帧被丢弃。']}],
+  proto:[['以太网（Ethernet）','IEEE 802.3 定义，运营商网络中最常用的链路层协议，用 48 位 MAC 地址寻址。'],['ARP','地址解析协议（RFC 826），根据 IPv4 地址获取 MAC 地址，直接封装在以太网帧中（类型 0x0806）。'],['VLAN（IEEE 802.1Q）','在以太网帧头中插入 4 字节标签，在同一条物理链路上区分多条逻辑链路，路由器常用它配置子接口。'],['PPP','点到点协议（RFC 1661），用于点到点链路，帧中不需要 MAC 地址。']],
+  pts:['以太网用 48 位 MAC 地址标识接口，类型字段标识上层协议（0x0800 为 IPv4，0x0806 为 ARP）。','帧尾的 FCS 用于检测传输错误，出错的帧被丢弃，数据链路层不重传。','帧头只在一段链路内有效，每经过一台路由器重新封装。','以太网默认 MTU 为 1500 字节，即一个帧可承载的 IP 报文最大长度。']},
+'layer-phy':{tag:'协议分层',title:'物理层',en:'Physical layer',sum:'将帧转换为电信号或光信号，在传输介质上传送比特流。物理层规定接口的机械、电气和光学特性，以及传输速率和编码方式。数据单位为比特。',
+  sec:[{h:'工作原理',p:['发送端按规定的编码方式把帧中的比特转换为线路信号（电平或光脉冲），接收端从信号中恢复出比特，再交给数据链路层。','物理层不解析帧的内容，只负责比特的发送和接收。接口的物理状态（Up / Down）由物理层检测：线缆断开或光信号丢失时，接口物理状态变为 Down。']}],
+  protoH:['常见标准','Common standards'],
+  proto:[['双绞线以太网（如 1000BASE-T）','使用 RJ45 电接口和双绞线，最大传输距离 100 米。'],['光纤以太网（如 10GBASE-LR、100GBASE-LR4）','通过光模块连接单模光纤，最大传输距离 10 千米。'],['光模块（SFP+、QSFP28 等）','插在设备接口上，完成电信号与光信号的转换；不同速率和距离使用不同类型的光模块。']],
+  pts:['规定接口、线缆、速率和编码方式。','常见介质为双绞线和光纤；常见以太网速率有 GE、10GE、100GE 等。']}});
+Object.assign(KB_EN,{
+'layer-app':{title:'Application layer',sum:'Provides network services to applications and defines the message formats, exchange order and field meanings between them. Application protocols run on the two end hosts; routers do not process application data when forwarding. Data unit: data (message).',
+  sec:[{h:'How it works',p:['Most application protocols use a client/server model: the client sends a request and the server returns a response. For example, a browser sends an HTTP request to a web server, which returns the page.','The application hands the data to the transport layer and chooses TCP or UDP and the destination port; at the receiver, the transport layer delivers the data to the matching application by port number.']}],
+  proto:[['HTTP / HTTPS','Hypertext Transfer Protocol for web access, TCP 80 by default; HTTPS runs HTTP over TLS encryption, TCP 443 by default.'],['DNS','Domain Name System, resolves names to IP addresses; queries usually use UDP 53.'],['SSH','Secure Shell, encrypted remote login, commonly used to reach a device CLI; TCP 22.'],['SNMP','Simple Network Management Protocol, used by NMS to read device status and receive alarms; UDP 161 (queries) and UDP 162 (traps).'],['BGP','Border Gateway Protocol, exchanges routes between routers over TCP 179; by its position in the stack it is an application-layer protocol.']],
+  pts:['Common protocols: HTTP (web), DNS (name resolution), SSH (remote login), SNMP (network management).','Application protocols are identified by transport-layer port numbers, e.g. HTTP on TCP 80 and DNS on UDP 53.','The format of application data is defined by the application protocol; lower layers do not interpret it.']},
+'layer-tr':{title:'Transport layer',sum:'Provides end-to-end data transfer between processes on two hosts. It distinguishes applications on the same host by port number and offers reliable or unreliable delivery as the application needs. Data unit: segment (TCP) or datagram (UDP).',
+  sec:[{h:'How it works',p:['When sending, the transport layer adds its header in front of the application data; the source and destination ports identify the processes at both ends, and the receiver delivers the data to the application by destination port.','TCP first sets up a connection with a three-way handshake. Data bytes are numbered (sequence numbers), the receiver returns acknowledgment numbers, and unacknowledged data is retransmitted after a timeout. TCP uses the receive window for flow control and the congestion window for congestion control.','UDP sets up no connection: it adds an 8-byte header and sends, with no acknowledgment or retransmission. It suits query and real-time traffic.']}],
+  proto:[['TCP','Transmission Control Protocol (RFC 9293): connection-oriented, reliable, in-order; header at least 20 bytes. Used by HTTP, SSH and BGP.'],['UDP','User Datagram Protocol (RFC 768): connectionless, fixed 8-byte header. Used by DNS, SNMP and TFTP.']],
+  pts:['Source and destination port numbers distinguish processes on the same host.','TCP is connection-oriented and provides reliable delivery through sequence numbers, acknowledgments and retransmission, with flow and congestion control.','UDP is connectionless and unreliable, with low overhead and delay.','TCP and UDP headers are processed only by the two end hosts; routers do not read them when forwarding.']},
+'layer-net':{title:'Network layer',sum:'Delivers packets from the source host to the destination host across multiple subnets. It identifies interfaces by IP address, and routers choose the path hop by hop from the destination IP address. Data unit: packet.',
+  sec:[{h:'How it works',p:['When sending, the network layer adds an IP header in front of the transport data, with the source and destination IP addresses, TTL and protocol number. The protocol number identifies the upper layer, e.g. 6 for TCP and 17 for UDP.','A router looks up the destination IP address in its routing table, selects the outgoing interface and next hop by longest match, decrements the TTL by 1 and sends the packet out. Each router decides independently; this is hop-by-hop forwarding.','IP is connectionless and best-effort: delivery and order are not guaranteed, and reliability is left to TCP. An IPv4 packet longer than the outgoing interface MTU can be fragmented by a router if the DF bit is not set.']}],
+  proto:[['IPv4','Internet Protocol version 4 (RFC 791): 32-bit addresses, header at least 20 bytes.'],['IPv6','Internet Protocol version 6 (RFC 8200): 128-bit addresses, fixed 40-byte base header, no fragmentation by intermediate routers.'],['ICMP','Internet Control Message Protocol (RFC 792): error reporting and diagnostics; ping uses ICMP echo request and echo reply.'],['OSPF, IS-IS','Interior gateway protocols that exchange link-state information between routers and compute routes for the routing table. OSPF is carried directly in IP (protocol 89); IS-IS is carried directly in data link frames.']],
+  pts:['IP addresses identify interfaces; the source and destination IP addresses stay the same along the path.','IP provides connectionless, best-effort forwarding: routers look up the destination IP in their routing tables and forward hop by hop.','The TTL is decremented at each router and the packet is discarded at 0, preventing loops.','A router processes up to the network layer when forwarding.']},
+'layer-link':{title:'Data link layer',sum:'Carries frames between directly connected nodes. It handles framing, physical addressing and error detection; the frame header is valid on one link only. Data unit: frame.',
+  sec:[{h:'How it works',p:['When sending, the data link layer adds a frame header (destination MAC, source MAC, type) in front of the IP packet and an FCS trailer at the end, forming an Ethernet frame.','Before sending an IP packet, a host or router needs the MAC address of the next hop; in IPv4 networks ARP obtains it from the next-hop IP address.','The receiver checks the destination MAC: the frame is accepted only if it is the interface address, the broadcast address or a joined multicast address; then the FCS is checked and errored frames are discarded.']}],
+  proto:[['Ethernet','Defined in IEEE 802.3; the most common link-layer protocol in carrier networks, addressing by 48-bit MAC.'],['ARP','Address Resolution Protocol (RFC 826): obtains the MAC address for an IPv4 address; carried directly in Ethernet frames (type 0x0806).'],['VLAN (IEEE 802.1Q)','Inserts a 4-byte tag into the Ethernet header to separate several logical links on one physical link; routers commonly use it for sub-interfaces.'],['PPP','Point-to-Point Protocol (RFC 1661) for point-to-point links; its frames need no MAC addresses.']],
+  pts:['Ethernet identifies interfaces by 48-bit MAC addresses; the type field identifies the upper-layer protocol (0x0800 IPv4, 0x0806 ARP).','The FCS trailer detects transmission errors; errored frames are discarded and not retransmitted at this layer.','The frame header is valid on one link only and is rebuilt at each router.','The default Ethernet MTU is 1500 bytes, the largest IP packet a frame can carry.']},
+'layer-phy':{title:'Physical layer',sum:'Converts frames into electrical or optical signals and transmits the bit stream over the medium. It specifies the mechanical, electrical and optical properties of interfaces, as well as rates and encoding. Data unit: bits.',
+  sec:[{h:'How it works',p:['The sender converts the bits of a frame into line signals (voltage levels or light pulses) using a defined encoding; the receiver recovers the bits from the signal and passes them to the data link layer.','The physical layer does not interpret frames; it only sends and receives bits. It detects the physical state of an interface (Up / Down): when a cable is unplugged or the optical signal is lost, the physical state goes Down.']}],
+  proto:[['Twisted-pair Ethernet (e.g. 1000BASE-T)','RJ45 electrical interfaces over twisted pair, up to 100 m.'],['Fiber Ethernet (e.g. 10GBASE-LR, 100GBASE-LR4)','Optical modules over single-mode fiber, up to 10 km.'],['Optical modules (SFP+, QSFP28, etc.)','Plug into device ports and convert between electrical and optical signals; different rates and reaches use different module types.']],
+  pts:['Specifies interfaces, cabling, rates and encoding.','Common media are twisted pair and fiber; common Ethernet rates include GE, 10GE and 100GE.']}});
+TAG_EN['协议分层']='Protocol layer';
 KB.arp={tag:'概念',title:'ARP 地址解析',en:'Address Resolution Protocol',sum:'地址解析协议，用于根据已知的 IPv4 地址获取同一网段内对应设备的 MAC 地址。以太网帧必须填写目的 MAC，因此与同网段设备首次通信前需要先进行 ARP 解析。',
   pts:['ARP 请求以广播发送（目的 MAC 全 F），同网段设备均能收到；只有目标设备回复应答，应答以单播发送。','ARP 报文 42 字节：14 字节以太网头 + 28 字节 ARP 信息；以太网类型 0x0806。','动态表项通过 ARP 报文学习，具有老化时间；静态表项由管理员手工配置。','访问其他网段时，主机解析的是默认网关的 MAC 地址，而非远端目的主机的 MAC 地址。'],
   cfg:['display arp'],run:false,src:[SRC.arpWiki,['RFC 826 · ARP','https://www.rfc-editor.org/rfc/rfc826']]};
@@ -327,22 +490,26 @@ let RT=0;
 function render(v,{fit=true,animate=true}={}){
   /* 同一个视图重画（切语言、命令行 commit）时，正在播放的机框、单板流程保持在原来的步骤 */
   const kx=Engine.on()&&Engine.ext()&&view.k===v.k&&view.n===v.n?{f:Engine.flow(),c:Engine.cur()}:null;
+  if(MOD==='m2'&&v.k!=='topo')v={k:'mod'};if(MOD!=='m2'&&v.k==='mod')v={k:'chassis'};
   if(v.k==='topo'){if(!demos().length)v={k:'chassis'};else if(!demos().some(d=>d.id===v.d))v={k:'topo',d:demos()[0].id}}const tok=++RT;
   const doit=()=>{if(tok!==RT)return;view=v;scene.innerHTML='';fx.innerHTML='';if(!(v.k==='topo'&&demoOf(v).lesson)){Engine.unmount();Engine.lessonId=null}scene.classList.toggle('xray',xray&&v.k==='chassis');
-    ({chassis:drawChassis,board:drawBoard,sub:drawSub,port:drawPort,topo:drawTopo})[v.k](v);
+    ({chassis:drawChassis,board:drawBoard,sub:drawSub,port:drawPort,topo:drawTopo,mod:drawMod})[v.k](v);
     drawCallouts(v);crumbs();flowButtons();if(fit)fitView();
     if(Engine.on()){Engine.start(keepStep?keepStep[0]:0);if(keepStep)Engine.jump(keepStep[1]);keepStep=null}
     else if(kx&&extLesson()){startFlow(kx.f);Engine.jump(kx.c)}
-    document.getElementById('hint').textContent=(LANG==='en'?{chassis:'Scroll or pinch to zoom · drag to pan · click a board, subcard or port to dive in',board:'The board is laid flat so you can see inside · click a chip to learn about it, click a subcard to go deeper',sub:'Click a port to see its interface · yellow is fiber, white is the optical module',port:'Click any block to learn about it · change the interface in the CLI and this view follows after commit',topo:'Press an animation button at top left · click any box to learn about it'}:{chassis:'滚轮或双指缩放 · 拖动平移 · 点击单板、子卡或端口深入查看',board:'单板平放展示，方便观察内部 · 点击芯片看讲解，点击子卡继续深入',sub:'点击端口查看接口 · 黄色的是光纤，白色的是光模块',port:'点击各个方块查看讲解 · 在命令行实验里修改接口，commit 后这里会同步变化',topo:'点左上角的动画按钮播放 · 点击任意方块查看讲解'})[v.k];
+    document.getElementById('hint').textContent=v.k==='mod'?L('点击课程卡片开始学习 · 卡片上显示已看过的知识点','Click a lesson card to start · each card shows the concepts you have opened'):(LANG==='en'?{chassis:'Scroll or pinch to zoom · drag to pan · click a board, subcard or port to dive in',board:'The board is laid flat so you can see inside · click a chip to learn about it, click a subcard to go deeper',sub:'Click a port to see its interface · yellow is fiber, white is the optical module',port:'Click any block to learn about it · change the interface in the CLI and this view follows after commit',topo:'Press an animation button at top left · click any box to learn about it'}:{chassis:'滚轮或双指缩放 · 拖动平移 · 点击单板、子卡或端口深入查看',board:'单板平放展示，方便观察内部 · 点击芯片看讲解，点击子卡继续深入',sub:'点击端口查看接口 · 黄色的是光纤，白色的是光模块',port:'点击各个方块查看讲解 · 在命令行实验里修改接口，commit 后这里会同步变化',topo:'点左上角的动画按钮播放 · 点击任意方块查看讲解'})[v.k];
     document.getElementById('xray').hidden=v.k!=='chassis';
     if(sel){const e=scene.querySelector(`[data-id="${CSS.escape(sel)}"]`);if(e)e.classList.add('sel')}
     requestAnimationFrame(()=>scene.classList.remove('fade'))};
   if(animate&&scene.childNodes.length){scene.classList.add('fade');setTimeout(doit,200)}else doit();
 }
-function viewKB(v){if(v.k==='chassis')return[dv().kb];if(v.k==='topo')return[demoOf(v).kb];if(v.k==='board')return[skb(slotOf(v.n))];if(v.k==='sub')return[PICS[v.p].kb];return['iface',v.name]}
+function viewKB(v){if(v.k==='mod')return['m2'];if(v.k==='chassis')return[dv().kb];if(v.k==='topo')return[demoOf(v).kb];if(v.k==='board')return[skb(slotOf(v.n))];if(v.k==='sub')return[PICS[v.p].kb];return['iface',v.name]}
 const slotOf=n=>dv().slots.find(s=>s.n===n);
 
-function crumbs(){const c=document.getElementById('crumbs');c.innerHTML='';c.hidden=view.k==='topo';c.setAttribute('aria-label',L('当前位置','You are here'));const nm=DEV==='router'?sysname:dv().model;const items=[[L(`机框 ${nm}`,`Chassis ${nm}`),{k:'chassis'}]];
+function crumbs(){const c=document.getElementById('crumbs');c.innerHTML='';
+  if(MOD==='m2'){c.hidden=false;c.setAttribute('aria-label',L('当前位置','You are here'));const items=[[L('网络基础 · 课程目录','Network Basics · lessons'),{k:'mod'}]];if(view.k==='topo'){const d=demoOf(view);items.push([d.code+' '+L(d.zh,d.en),view])}
+    items.forEach(([t,v],idx)=>{if(idx){const i=document.createElement('i');i.textContent='›';c.appendChild(i)}const b=document.createElement('button');b.textContent=t;if(idx<items.length-1)b.onclick=()=>{sel=null;go(v)};c.appendChild(b)});devBar();demoBar();return}
+  c.hidden=view.k==='topo';c.setAttribute('aria-label',L('当前位置','You are here'));const nm=DEV==='router'?sysname:dv().model;const items=[[L(`机框 ${nm}`,`Chassis ${nm}`),{k:'chassis'}]];
   if(view.k!=='chassis'&&view.k!=='topo'){const n=view.n??IF[view.name]?.slot;if(n){items.push([L(`${n} 号槽 · ${slotOf(n).type}`,`Slot ${n} · ${slotOf(n).type}`),{k:'board',n}])}}
   if(view.k==='sub'||(view.k==='port'&&IF[view.name]?.kind==='phy')){const i=IF[view.name];const n=view.n??i.slot,p=view.p??i.pic;items.push([L(`${p} 号子卡`,`Subcard ${p}`),{k:'sub',n,p}])}
   if(view.k==='port')items.push([view.name,view]);
@@ -541,16 +708,16 @@ function drawPort({name}){
 }
 
 const DEMOS={
-  router:[{id:'route',zh:'IP 寻址与路由',en:'IP & routing',kb:'rtable',lesson:'route'},{id:'arp',zh:'ARP（M2 原型）',en:'ARP (M2 prototype)',kb:'arp',lesson:'arp'}],
+  router:[{id:'route',zh:'IP 寻址与路由',en:'IP & routing',kb:'rtable',lesson:'route'}],
   switch:[{id:'mac',zh:'MAC 表与 VLAN',en:'MAC table & VLAN',kb:'mactable',lesson:'swmac'},{id:'trunk',zh:'Trunk 口',en:'Trunk ports',kb:'trunkport',lesson:'swtrunk'}],
   fw:[{id:'policy',zh:'安全策略与源 NAT',en:'Policy & source NAT',kb:'zone',lesson:'fwpolicy'},{id:'natsrv',zh:'NAT Server',en:'NAT Server',kb:'natserver',lesson:'fwnatsrv'},{id:'ipsec',zh:'IPsec VPN',en:'IPsec VPN',kb:'ipsec',lesson:'fwipsec'}]};
-const demos=()=>DEMOS[DEV]||[],demoOf=v=>demos().find(d=>d.id===v.d)||demos()[0];
+const demos=()=>MOD==='m2'?M2.filter(l=>l.lesson&&LESSONS[l.lesson]):(DEMOS[DEV]||[]),demoOf=v=>demos().find(d=>d.id===v.d)||demos()[0];
 /* 原理演示都写成课程数据（demo.lesson，js/lessons/*.js），由 Engine 画和播（spec 002） */
 let keepStep=null;
 function drawTopo(v){const d=demoOf(v);keepStep=Engine.on()&&Engine.lessonId===d.lesson?[Engine.flow(),Engine.cur()]:null;Engine.mount(d.lesson);Engine.lessonId=d.lesson}
 function topoFlows(){const d=demoOf(view);return (LESSONS[d.lesson]?.flows||[]).map(f=>({name:L(f.t[0],f.t[1]),color:DATA}))}
 const demosEl=document.getElementById('demos');
-function demoBar(){demosEl.innerHTML='';demosEl.hidden=view.k!=='topo'||demos().length<2;if(demosEl.hidden)return;demos().forEach(d=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('aria-pressed',String(d.id===view.d));b.onclick=()=>{sel=null;go({k:'topo',d:d.id})};demosEl.appendChild(b)})}
+function demoBar(){demosEl.innerHTML='';demosEl.hidden=MOD==='m2'||view.k!=='topo'||demos().length<2;if(demosEl.hidden)return;demos().forEach(d=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('aria-pressed',String(d.id===view.d));b.onclick=()=>{sel=null;go({k:'topo',d:d.id})};demosEl.appendChild(b)})}
 
 /* ============ 引线标注（解剖图谱等风格显示） ============ */
 const CALLOUTS={
@@ -605,12 +772,15 @@ svg.addEventListener('pointerleave',()=>tip.hidden=true);
 function onPick(e){if(moved>6)return;const hit=document.elementFromPoint(e.clientX,e.clientY);const t=hit&&hit.closest?hit.closest('[data-kb]'):null;
   scene.querySelectorAll('.sel').forEach(n=>n.classList.remove('sel'));
   if(hit&&hit.closest&&hit.closest('.e-pkt')){Cards.ping('card-pkt');return}
-  if(!t){sel=null;if(Engine.on()){Engine.notes();return}const [k,a]=viewKB(view);showInfo(k,a);return}
+  if(!t){sel=null;if(Engine.on()){Engine.pick(null);Engine.notes();return}const [k,a]=viewKB(view);showInfo(k,a);return}
   if(t.dataset.go){const [kind,a,b]=t.dataset.go.split(':');const parts=t.dataset.go.slice(kind.length+1);sel=null;
     if(kind==='board'){const g=t;const v=P(0,140,0);g.style.transform=`translate(${v[0]}px,${v[1]}px)`;setTimeout(()=>go({k:'board',n:+a}),260);showInfo(t.dataset.kb);return}
+    if(kind==='lesson'){go({k:'topo',d:a});return}
     if(kind==='sub'){go({k:'sub',n:+a,p:+b});return}
     if(kind==='port'){go({k:'port',name:parts});return}}
-  sel=t.dataset.id;t.classList.add('sel');showInfo(t.dataset.kb)}
+  if(Engine.on()){const nd=t.closest('.e-nd');Engine.pick(nd?nd.dataset.id.replace(/^n:/,''):null)}
+  sel=t.dataset.id;t.classList.add('sel');showInfo(t.dataset.kb);
+  {const ci=document.getElementById('card-info');if(ci&&ci.classList.contains('folded'))Cards.fold(ci,false)}}
 document.getElementById('zin').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1.3,r.left+r.width/2,r.top+r.height/2)};
 document.getElementById('zout').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1/1.3,r.left+r.width/2,r.top+r.height/2)};
 document.getElementById('zfit').onclick=fitView;
@@ -623,6 +793,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let infoKey=null;
 function showInfo(key,arg){infoKey=[key,arg];markSeen(key==='iface'?'physif':key);const k=key==='iface'?ifKB(arg):kbOf(key);if(!k)return;
   let h=(Engine.on()?`<button class="btn back" id="backstep">${L('← 回到本步讲解','← Back to this step')}</button>`:'')+`<div class="eyebrow">${esc(k.tag)}</div><h2>${esc(k.title)}</h2><div class="en">${esc(k.en)}</div><p class="sum">${esc(k.sum)}</p>`;
+  if(k.sec)h+=k.sec.map(x=>`<h3>${esc(x.h)}</h3>${x.p.map(t=>`<p class="para">${esc(t)}</p>`).join('')}`).join('');
+  if(k.proto)h+=`<h3>${k.protoH?L(...k.protoH):L('常见协议','Common protocols')}</h3><ul class="proto">${k.proto.map(([n,d])=>`<li><b>${esc(n)}</b>${L('：',': ')}${esc(d)}</li>`).join('')}</ul>`;
   if(k.rows)h+=`<dl class="kv">${k.rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${b}</dd>`).join('')}</dl>`;
   if(k.pts&&k.pts.length)h+=`<h3>${L('要点','Key points')}</h3><ul>${k.pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`;
   if(k.cfg)h+=`<div class="cfgbar"><h3>${L('配置示例','Config example')}</h3>${k.run===false?'':`<button class="btn" id="runcfg">${L('在命令行中运行','Run in CLI')}</button>`}</div><pre class="cfg">${k.cfg.map(esc).join('\n')}</pre>${k.note?`<div class="note">${esc(k.note)}</div>`:''}`;
@@ -661,10 +833,11 @@ function extFlows(x){const D0=LESSONS[x[0]];const LL=typeof D0==='function'?D0(x
 function startFlow(i){if(Engine.on()){Engine.start(i);return}const x=extLesson();if(!x)return;
   if(view.k==='chassis')scene.classList.add('xray');Engine.mount(x[0],i,x[1]);Engine.lessonId=x[0];Engine.arg=x[1];Engine.start(i);Cards.title();Cards.rows();
   requestAnimationFrame(()=>{fitView();Engine.redraw()})}
+Engine.onScene=()=>fitView();  // 切到场景不同的流程后重新适配视图
 Engine.onClose=()=>{const v=view;Engine.unmount();Engine.lessonId=null;go(v)};
 function currentFlows(){const x=extLesson();if(x)return extFlows(x);return view.k==='topo'?topoFlows():[]}
 const flowsEl=document.getElementById('flows');
-function flowButtons(){flowsEl.innerHTML='';currentFlows().forEach((f,i)=>{const b=document.createElement('button');b.innerHTML=`<span class="num" style="--fc:${f.color}">${i+1}</span>${esc(f.name)}`;b.onclick=()=>startFlow(i);flowsEl.appendChild(b)})}
+function flowButtons(){flowsEl.innerHTML='';currentFlows().forEach((f,i)=>{const b=document.createElement('button');b.innerHTML=`<span class="num" style="--fc:${f.color}">${i+1}</span><span class="nm">${esc(f.name)}</span>`;b.title=`${i+1}. ${f.name}`;b.setAttribute('aria-label',`${i+1}. ${f.name}`);b.onclick=()=>startFlow(i);flowsEl.appendChild(b)})}
 /* 屏幕上 1 像素对应多少场景单位：外部场景（机框图、单板图）里的报文块、轨迹按它缩放，保持屏幕上大小不变（engine.js 用） */
 function upx(){const vb=svg.viewBox.baseVal,r=svg.getBoundingClientRect();return (vb&&vb.width&&r.width?vb.width/r.width:1)/vt.k}
 
@@ -769,7 +942,7 @@ function updXP(pop){const n=[...seen].filter(k=>KB[k]).length,t=Object.keys(KB).
 /* ============ 设备切换 ============ */
 const devbarEl=document.getElementById('devbar');
 /* 导航三层（spec 002 5.2）：设备标签页 → 结构 | 原理 → 面包屑或流程编号 */
-function devBar(){devbarEl.innerHTML='';const tabs=document.createElement('div');tabs.className='devtabs';tabs.setAttribute('role','tablist');
+function devBar(){devbarEl.innerHTML='';devbarEl.hidden=MOD==='m2';if(MOD==='m2')return;const tabs=document.createElement('div');tabs.className='devtabs';tabs.setAttribute('role','tablist');
   Object.entries(DEVS).forEach(([id,d])=>{const b=document.createElement('button');b.textContent=L(d.zh,d.en);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===DEV));b.onclick=()=>setDev(id);tabs.appendChild(b)});
   devbarEl.appendChild(tabs);
   if(demos().length){const seg=document.createElement('div');seg.className='seg';seg.setAttribute('role','group');seg.setAttribute('aria-label',L('模式','Mode'));
@@ -777,11 +950,46 @@ function devBar(){devbarEl.innerHTML='';const tabs=document.createElement('div')
     devbarEl.appendChild(seg)}}
 function setDev(id){if(!DEVS[id])return;DEV=id;store.set('dc-dev',id);sel=null;go({k:'chassis'})}
 
+/* ============ 模块（spec 003 第 2 节）：顶部模块栏是学习路径，M2 有自己的课程目录页 ============ */
+/* M2 课程清单：有 lesson 的已经上线，batch 表示在第几批开发 */
+const M2=[
+  {g:'A',id:'encap',code:'A1',zh:'分层与封装',en:'Layering & encapsulation',kb:'encap',lesson:'encap'},
+  {g:'A',id:'eth',code:'A2',zh:'以太网与 MAC',en:'Ethernet & MAC',kb:'ethmac',lesson:'eth'},
+  {g:'A',id:'ipv4',code:'A3',zh:'IPv4 地址与子网',en:'IPv4 addressing & subnets',kb:'ipaddr',lesson:'ipv4'},
+  {g:'A',id:'arp',code:'A4',zh:'ARP 地址解析',en:'ARP address resolution',kb:'arp',lesson:'arp'},
+  {g:'A',code:'A5',zh:'ICMP：ping 与 traceroute',en:'ICMP: ping & traceroute',batch:2},
+  {g:'A',code:'A6',zh:'TCP 与 UDP',en:'TCP & UDP',batch:2},
+  {g:'A',code:'A7',zh:'IPv6 地址与 ND',en:'IPv6 addressing & ND',batch:2},
+  {g:'B',code:'B1',zh:'网络分层与设备角色',en:'Network layers & device roles',batch:3},
+  {g:'B',code:'B2',zh:'三个平面与 RIB/FIB',en:'Three planes & RIB/FIB',batch:3}];
+let MOD=store.get('dc-mod')==='m2'?'m2':'dev';
+const modEls=()=>[...document.querySelectorAll('#modules button')];
+function modBtns(){modEls().forEach((b,i)=>{const m=['dev','m2'][i];if(!m)return;b.disabled=false;b.classList.toggle('on',m===MOD);b.setAttribute('aria-pressed',String(m===MOD));b.onclick=()=>setMod(m)})}
+function setMod(m){if(m===MOD&&!(m==='m2'&&view.k==='topo'))return;MOD=m;store.set('dc-mod',m);sel=null;modBtns();go({k:m==='m2'?'mod':'chassis'})}
+/* 每课的进度：这课用到的讲解条目里，已经看过几个（沿用「已探索」记录，不新增存储） */
+function lessonKBs(l){const D=LESSONS[l.lesson];if(!D)return[];return [...new Set([D.kb,...D.flows.flatMap(f=>f.kb||[]),...((D.scene&&D.scene.nodes)||[]).map(n=>n.kb)])].filter(k=>KB[k])}
+function drawMod(){const r=svg.getBoundingClientRect(),one=r.width<640,CW=one?320:340,CH=62,GAP=12,COLX=one?[0,0]:[0,CW+40];
+  el('text',{x:0,y:22,class:'m-title'},scene).textContent=L('网络基础','Network Basics');
+  el('text',{x:0,y:46,class:'d-s'},scene).textContent=L('按顺序学习：后一课会用到前一课的报文和表项。','Study in order: each lesson builds on the packets and tables before it.');
+  let yB=0;
+  [['A',L('A　网络基础','A · Networking fundamentals')],['B',L('B　运营商网络与设备','B · Carrier networks & devices')]].forEach(([g,title],gi)=>{
+    const x0=COLX[gi];let y=one&&gi===1?yB+24:72;
+    el('text',{x:x0,y:y+14,class:'m-group'},scene).textContent=title;y+=28;
+    M2.filter(l=>l.g===g).forEach(l=>{const on=!!(l.lesson&&LESSONS[l.lesson]);
+      const b=grp(scene,{kb:on?l.kb:'m2',id:'ls:'+l.code,go:on?'lesson:'+l.id:null,tip:l.code+' '+L(l.zh,l.en),cls:'m-card'+(on?'':' off')});
+      el('rect',{x:x0,y,width:CW,height:CH,rx:10,class:'d-box'+(on?' l1':' ghost')},b);
+      el('text',{x:x0+16,y:y+26,class:'m-name'},b).textContent=l.code+'  '+L(l.zh,l.en);
+      let sub;if(on){const ks=lessonKBs(l),n=ks.filter(k=>seen.has(k)).length;sub=L(`${LESSONS[l.lesson].flows.length} 个流程 · 已看 ${n}/${ks.length} 个知识点`,`${LESSONS[l.lesson].flows.length} flows · ${n}/${ks.length} concepts opened`);
+        const bw=CW-32;el('rect',{x:x0+16,y:y+CH-12,width:bw,height:3,rx:1.5,class:'m-bar'},b);if(n)el('rect',{x:x0+16,y:y+CH-12,width:bw*n/ks.length,height:3,rx:1.5,class:'m-bar on'},b)}
+      else sub=L(`第 ${l.batch} 批开发中`,`Coming in batch ${l.batch}`);
+      el('text',{x:x0+16,y:y+44,class:'d-s'},b).textContent=sub;y+=CH+GAP});
+    yB=y})}
+
 /* ============ 语言切换 ============ */
 const STATIC_TXT=[ // [选择器, 属性, 中文, English]
   ['.brand b','textContent','数通设备实验室','DataCom Lab'],['.brand span','textContent','DataCom Lab','数通设备实验室'],
   ['#modules','aria-label','课程','Lessons'],['#modules button:nth-child(1)','textContent','设备结构与基础配置','Device Basics'],
-  ['#modules button:nth-child(2)','innerHTML','基础组网<small>下一步</small>','Basic Networking<small>next</small>'],
+  ['#modules button:nth-child(2)','textContent','网络基础','Network Basics'],
   ['#xp','title','点过的部件和概念会被记录','Parts and concepts you open are counted'],['#xp span','textContent','已探索','Explored'],
   ['#skins','aria-label','页面风格','Page style'],
   ['#zin','title','放大','Zoom in'],['#zin','aria-label','放大','Zoom in'],['#zout','title','缩小','Zoom out'],['#zout','aria-label','缩小','Zoom out'],
@@ -793,7 +1001,7 @@ const langBtn=document.getElementById('langbtn');
 function applyStatic(){document.documentElement.lang=L('zh-CN','en');document.title=L('数通设备实验室','DataCom Lab');
   STATIC_TXT.forEach(([sel,prop,zh,en])=>{const e=document.querySelector(sel);if(!e)return;const v=L(zh,en);if(prop==='textContent'||prop==='innerHTML')e[prop]=v;else e.setAttribute(prop,v)});
   langBtn.textContent=L('EN','中文');langBtn.title=L('Switch to English','切换到中文');langBtn.setAttribute('aria-label',langBtn.title)}
-function setLang(l){LANG=l==='en'?'en':'zh';store.set('dc-lang',LANG);applyStatic();buildSkinMenu();setSkin(document.documentElement.dataset.skin);
+function setLang(l){LANG=l==='en'?'en':'zh';store.set('dc-lang',LANG);applyStatic();if(window.splitterLabel)splitterLabel();buildSkinMenu();setSkin(document.documentElement.dataset.skin);
   Engine.lang();Cards.title();const keepVT={...vt};render(view,{fit:false,animate:false});vt=keepVT;applyVT();if(infoKey&&!Engine.on())showInfo(infoKey[0],infoKey[1]);welcome()}
 langBtn.onclick=e=>{e.stopPropagation();setLang(LANG==='en'?'zh':'en')};
 /* 启动放在 DOMContentLoaded：课程数据文件在 app.js 之后加载（ADR 0004） */
@@ -804,4 +1012,19 @@ document.querySelectorAll('#cards>.card').forEach(c=>{if(!c.querySelector('.fold
 Cards.title();
 setSkin(store.get('dc-skin')||'notebook');
 if(store.get('dc-cli')==='1')Cards.cli(true);
-render({k:'chassis'},{animate:false});showInfo(dv().kb);});
+modBtns();render({k:MOD==='m2'?'mod':'chassis'},{animate:false});{const [k,a]=viewKB(view);showInfo(k,a)}});
+/* 舞台与右栏之间的分隔条：拖动调整右栏宽度，记在 localStorage dc-cardsw；双击恢复默认（2026-12-30 用户要求） */
+(()=>{const app=document.getElementById('app'),cards=document.getElementById('cards');const sp=document.createElement('div');sp.className='splitter';sp.id='splitter';
+  sp.setAttribute('role','separator');sp.setAttribute('aria-orientation','vertical');sp.tabIndex=0;cards.prepend(sp);
+  const lab=()=>{const t=L('拖动调整舞台和讲解栏的宽度，双击恢复默认','Drag to resize the stage and the side panel; double-click to reset');sp.title=t;sp.setAttribute('aria-label',t)};lab();window.splitterLabel=lab;
+  const clampW=w=>Math.round(Math.max(300,Math.min(app.clientWidth-420,w)));
+  const setW=(w,save)=>{if(w==null){app.style.removeProperty('--cardsw');if(save)store.set('dc-cardsw','')}else{w=clampW(w);app.style.setProperty('--cardsw',w+'px');if(save)store.set('dc-cardsw',String(w))}};
+  const done=()=>{if(Engine.on())Engine.redraw();fitView()};
+  const saved=+store.get('dc-cardsw');if(saved)setW(saved);
+  sp.addEventListener('pointerdown',e=>{e.preventDefault();sp.setPointerCapture(e.pointerId);app.classList.add('dragging');
+    const right=app.getBoundingClientRect().right-(parseFloat(getComputedStyle(cards).paddingRight)||0);
+    const mv=ev=>setW(right-ev.clientX-4,false),up=ev=>{sp.removeEventListener('pointermove',mv);sp.removeEventListener('pointerup',up);app.classList.remove('dragging');setW(right-ev.clientX-4,true);done()};
+    sp.addEventListener('pointermove',mv);sp.addEventListener('pointerup',up)});
+  sp.addEventListener('dblclick',()=>{setW(null,true);setTimeout(done,320)});
+  sp.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();setW(cards.offsetWidth+(e.key==='ArrowLeft'?24:-24),true);done()});
+})();
