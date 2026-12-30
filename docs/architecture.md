@@ -20,7 +20,7 @@
 | `js/layers.js` | 协议字典 `LAYERS`：每种报文层的中英文名、颜色变量、字段列表和来源（RFC） |
 | `js/engine.js` | 学习引擎 `Engine`：按课程数据画拓扑、分步播放、报文卡片、讲解与表项卡片、课程内命令行；全局只暴露 `Engine` 和 `LESSONS` |
 | `js/app.js` | 设备结构拆解、知识库、风格、语言、缩放平移、演示入口（`DEMOS`、`extLesson`）、设备命令行（见下） |
-| `js/lessons/*.js` | 课程数据，每个文件往 `LESSONS` 里登记一课，只有数据不写绘图代码。现在有 `route.js`（IP 寻址与路由表，路由器的原理演示）；M2 网络基础模块的 `encap.js`（A1 分层与封装）、`eth.js`（A2 以太网与 MAC）、`ipv4.js`（A3 IPv4 地址与子网，复用 route.js 的场景和 3 个流程，必须在它之后加载）、`arp.js`（A4 ARP）；`router-inside.js`（路由器机框、接口板内部的 4 个流程）、`switch.js`（MAC 表与 VLAN、Trunk 口、交换机机框）和 `firewall.js`（安全策略与源 NAT、NAT Server、IPsec VPN，以及交换机 / 防火墙共用的机框课程 `dchassis`） |
+| `js/lessons/*.js` | 课程数据，每个文件往 `LESSONS` 里登记一课，只有数据不写绘图代码。现在有 `route.js`（IP 寻址与路由表，路由器的原理演示）；M2 网络基础模块的 `encap.js`（A1 分层与封装）、`eth.js`（A2 以太网与 MAC）、`ipv4.js`（A3 IPv4 地址与子网，复用 route.js 的场景和 3 个流程，必须在它之后加载）、`arp.js`（A4 ARP）、`icmp.js`（A5 ICMP）、`tcpudp.js`（A6 TCP 与 UDP，时序图场景）、`ipv6.js`（A7 IPv6 地址与 ND）；共用画法 `diagram.js`（`DG`：把报文头按位宽画成字段格子、点字段才出现的细节框，供「认识 X」页使用，必须在用到它的课程之前加载）；`router-inside.js`（路由器机框、接口板内部的 4 个流程）、`switch.js`（MAC 表与 VLAN、Trunk 口、交换机机框）和 `firewall.js`（安全策略与源 NAT、NAT Server、IPsec VPN，以及交换机 / 防火墙共用的机框课程 `dchassis`） |
 | `tools/build-single.js` | 打包在线预览的单文件 |
 
 ### 2.2 `js/app.js` 区块
