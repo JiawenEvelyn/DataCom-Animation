@@ -18,6 +18,31 @@ const IPSRV={src:ip('10.1.1.10','PC','PC'),dst:ip('172.16.1.5','服务器','Serv
 const COLS=['IP','MAC','Type','Interface'];
 const R1COLS=['IP ADDRESS','MAC ADDRESS','INTERFACE'];
 
+/* ---------- 流程 0 的舞台：ARP 报文结构图（2026-12-30：按 A1 的规则，不用拓扑） ----------
+   上方是以太网帧头（类型 0x0806），下方是 28 字节的 ARP 报文，按行排列；点字段后右侧（手机在下方）显示细节框 */
+function arpScene(){const D=['ARP 报文','ARP packet'];
+  const F=(id,kb,x,y,w,vy,t,s)=>({id,kb,x,y,w,h:70,vx:110,vy,vw:200,vh:60,dn:D,t,s});
+  const B=n=>[n+' 字节',n+(n>1?' bytes':' byte')];
+  const nodes=[
+    {id:'eth',kb:'eth-type',x:560,y:95,w:780,h:60,vx:215,vy:40,vw:410,vh:56,dn:D,t:['以太网帧头','Ethernet header'],s:[['目的 MAC · 源 MAC · 类型 0x0806（ARP）','Dest. MAC · Source MAC · Type 0x0806 (ARP)']]},
+    F('ht','arp-fixed',250,245,140,150,['硬件类型','Hardware type'],[B(2),['1（以太网）','1 (Ethernet)']]),
+    F('pt','arp-fixed',396,245,140,216,['协议类型','Protocol type'],[B(2),['0x0800（IPv4）','0x0800 (IPv4)']]),
+    F('hl','arp-fixed',537,245,130,282,['硬件地址长度','HW length'],[B(1),'6']),
+    F('pl','arp-fixed',673,245,130,348,['协议地址长度','Proto. length'],[B(1),'4']),
+    F('op','arp-op',842,245,196,414,['操作码','Opcode'],[B(2),['1 请求 · 2 应答','1 request · 2 reply']]),
+    F('sm','arp-sender',390,345,420,480,['发送方 MAC','Sender MAC'],[B(6),MAC.pc]),
+    F('si','arp-sender',773,345,334,546,['发送方 IP','Sender IP'],[B(4),'10.1.1.10']),
+    F('tm','arp-target',390,445,420,612,['目标 MAC','Target MAC'],[B(6),['0000-0000-0000（请求中未知）','0000-0000-0000 (unknown in a request)']]),
+    F('ti','arp-target',773,445,334,678,['目标 IP','Target IP'],[B(4),['10.1.1.20（要解析的地址）','10.1.1.20 (address to resolve)']])];
+  const det=(id,kb,y,vy,when,t,s)=>({id,kb,x:1140,y,w:300,h:84,vx:330,vy,vw:210,vh:76,cls:'det',dn:D,when,t,s});
+  nodes.push(det('dF','arp-fixed',245,216,['ht','pt','hl','pl'],['以太网上解析 IPv4','IPv4 over Ethernet'],[['四个字段取值固定','Fixed values'],['ARP 报文共 28 字节','ARP packet: 28 bytes']]),
+    det('dO','arp-op',245,414,['op'],['1 = 请求，2 = 应答','1 = request, 2 = reply'],[['请求：广播发送','Request: broadcast'],['应答：单播返回','Reply: unicast']]),
+    det('dS','arp-sender',345,513,['sm','si'],['发送方：自己的地址','Sender: own addresses'],[['接收方据此生成或刷新表项','Receivers learn or refresh entries'],['应答中即为解析结果','In a reply: the result']]),
+    det('dT','arp-target',445,645,['tm','ti'],['目标 IP：要解析的地址','Target IP: address to resolve'],[['请求中目标 MAC 填全 0','Target MAC all zeros in a request'],['目标 IP 是本机才回复','Reply only if the target IP is own']]));
+  const links=[['op','dO',['op']],['pl','dF',['ht','pt','hl','pl']],['si','dS',['sm','si']],['ti','dT',['tm','ti']]].map(([a,b,when])=>({a,b,when,pa:'',pb:'',ha:'',hb:'',net:'',cls:'det'}));
+  const areas=[{t:['ARP 报文（28 字节）','ARP packet (28 bytes)'],kb:'arp',x:165,y:180,w:790,h:310,v:[0,85,220,631]}];
+  return {pad:40,areas,nodes,links}}
+
 LESSONS.arp={
   id:'arp',kb:'arp',t:['ARP 地址解析','ARP address resolution'],
   src:[[['华为百科：什么是 ARP','Huawei IP Encyclopedia: What is ARP'],'https://info.support.huawei.com/info-finder/encyclopedia/en/ARP.html'],
@@ -39,24 +64,14 @@ LESSONS.arp={
     pc2:{arp:{t:['PC2 ARP 缓存','PC2 ARP cache'],cols:COLS,rows:[{id:'k1',c:['10.1.1.10',MAC.pc,'dynamic','eth0']}]}},
     r1:{arp:{t:['R1 ARP 表 display arp（节选）','R1: display arp (excerpt)'],cols:R1COLS,rows:[{id:'k0',c:['10.1.1.10',MAC.pc,'GE1/0/0']},{id:'s1',c:['172.16.1.5',MAC.srv,'GE1/0/1']}]}}},
   flows:[
-  /* ---------- 流程 0：认识 ARP（每课先讲概念，spec 003 第 4 节） ---------- */
-  {id:'intro',t:['认识 ARP','About ARP'],kb:['arp'],start:'pc',
-   init:[{row:['pc.arp','del','p2']},{row:['pc.arp','del','g1']},{row:['pc2.arp','del','k1']},{row:['r1.arp','del','k0']}],
-   foot:['ARP 的作用是根据已知的 IPv4 地址获取对应的 MAC 地址。后续流程将逐步展示请求与应答的报文交互。','ARP obtains the MAC address that corresponds to a known IPv4 address. The following flow shows the request and reply exchange step by step.'],
+  /* ---------- 流程 0：认识 ARP（2026-12-30：一页讲完，舞台是 ARP 报文结构图，点字段看细节和讲解） ---------- */
+  {id:'intro',t:['认识 ARP','About ARP'],kb:['arp'],page:true,scene:arpScene(),
+   /* 点字段：右侧报文卡片显示 PC 解析 10.1.1.20 的 ARP 请求 */
+   pick:Object.fromEntries(['ht','pt','hl','pl','op','sm','si','tm','ti','eth'].map(k=>[k,[{add:['arp',REQ]},{add:['eth',ETH_ARP(BCAST,mac('pc'))]}]])),
    steps:[
-    {dev:'pc',hl:['pc','pc2','r1'],ops:[],
-     t:['定义：ARP（Address Resolution Protocol，地址解析协议）用于将同一网段内设备的 IP 地址解析为对应的 MAC 地址。','Definition: ARP (Address Resolution Protocol) resolves the IP address of a device on the same subnet to its MAC address.'],
-     pts:[['IP 地址是网络层的逻辑地址，用于标识报文的目的主机；MAC 地址是数据链路层的物理地址，用于在一段链路上标识接收报文的网卡。','An IP address is a network-layer logical address that identifies the destination host; a MAC address is a data-link-layer physical address that identifies the receiving NIC on a link.'],
-          ['ARP 由 RFC 826 定义，用于 IPv4 网络。IPv6 网络中由邻居发现协议（ND）完成地址解析。','ARP is defined in RFC 826 and is used in IPv4 networks. In IPv6 networks, address resolution is performed by Neighbor Discovery (ND).']]},
-    {dev:'pc',hl:['pc'],ops:[{add:['data',ICMP]},{add:['ipv4',IPV4]},{add:['eth',{dmac:V('????-????-????','未知','unknown'),smac:mac('pc'),type:V('0x0800','IPv4','IPv4')}]}],
-     t:['作用：PC 向 PC2 发送 ping 报文时，IP 头中的目的地址 10.1.1.20 已经确定，但以太网头中的目的 MAC 地址未知，数据帧无法封装完成。','Purpose: when the PC sends a ping to PC2, the destination address 10.1.1.20 in the IP header is known, but the destination MAC in the Ethernet header is not, so the frame cannot be completed.'],
-     pts:[['以太网接口只接收目的 MAC 为本接口 MAC 或广播地址的帧，因此发送前必须获得对端的 MAC 地址。','An Ethernet interface accepts only frames whose destination MAC is its own MAC or the broadcast address, so the sender must obtain the peer\'s MAC address before sending.'],
-          ['此时报文仅在 PC 内部完成了封装准备，尚未发送。','At this point the packet has only been prepared inside the PC and has not been sent.']]},
-    {dev:'pc',hl:['pc','sw','pc2','r1'],ops:[{row:['pc.arp','add','p2']},{set:['eth.dmac',mac('pc2')]}],
-     tb:{'pc.arp':{pick:'p2',legend:['「★」：解析结果存入 ARP 缓存，后续发往 PC2 的报文直接查询该表项。','"★": the resolved entry is stored in the ARP cache; later packets to PC2 look up this entry directly.']}},
-     t:['原理：PC 以广播方式发送 ARP 请求，询问 10.1.1.20 对应的 MAC 地址；PC2 识别出目标 IP 为本机地址，以单播方式回复 ARP 应答。PC 将结果写入 ARP 缓存。','How it works: the PC broadcasts an ARP request asking for the MAC address of 10.1.1.20; PC2 recognizes the target IP as its own and returns a unicast ARP reply. The PC writes the result into its ARP cache.'],
-     pts:[['ARP 的工作过程可归纳为三点：请求以广播发送，应答以单播返回，结果写入缓存并按老化时间更新。','The ARP process has three parts: the request is broadcast, the reply is unicast, and the result is cached and refreshed according to an aging timer.'],
-          ['获得解析结果后，以太网头的目的 MAC 地址由未知更新为 PC2 的 MAC 地址，数据帧可以发送。','With the result, the Ethernet destination MAC changes from unknown to PC2\'s MAC address and the frame can be sent.']]}]},
+    {dev:'eth',hl:[],ops:[],
+     t:['ARP（Address Resolution Protocol，地址解析协议，RFC 826）根据已知的 IPv4 地址获取同一网段内对应接口的 MAC 地址。发送以太网帧必须填写目的 MAC，而发送方通常只知道对端的 IP 地址，因此需要先解析。请求以广播发送，目标设备以单播回复应答，解析结果存入 ARP 表，在老化时间内重复使用。','ARP (Address Resolution Protocol, RFC 826) obtains the MAC address of the interface that owns a known IPv4 address on the same subnet. An Ethernet frame needs a destination MAC, while the sender usually knows only the peer\'s IP address, so the address must be resolved first. The request is broadcast, the target replies by unicast, and the result is stored in the ARP table and reused until it ages out.'],
+     tip:['点击 ARP 报文中的某个字段，图中显示该字段的细节，右侧显示它的作用和工作原理。','Click a field of the ARP packet to see its details in the diagram and how it works on the right.']}]},
 
   /* ---------- 流程 1：同网段解析（原型，6 步） ---------- */
   {id:'same',t:['同网段地址解析','Address resolution on the same subnet'],kb:['arp'],start:'pc',

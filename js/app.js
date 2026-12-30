@@ -314,6 +314,68 @@ Object.assign(KB_EN,{
   sec:[{h:'How it works',p:['The sender computes a CRC-32 over everything from the destination MAC to the end of the payload and writes the result into the FCS.','The receiver recomputes it over the same range. A mismatch means bits were corrupted in transit, and the interface discards the frame without notifying the sender.','Ethernet only detects errors; it neither corrects nor retransmits. Lost data is retransmitted by upper-layer protocols such as TCP.']}],
   pts:['The FCS check comes before the destination MAC comparison; a frame that fails is not processed further.','Devices count CRC-error frames; on Huawei devices display interface shows the error counters, which indicate link quality.']}});
 TAG_EN['以太网帧']='Ethernet frame';
+/* A3 地址图页：IPv4 地址的各部分（RFC 791、RFC 4632 CIDR、RFC 1918、RFC 3021） */
+Object.assign(KB,{
+'ip-dotted':{tag:'IPv4 地址',title:'点分十进制',en:'Dotted decimal',sum:'IPv4 地址长 32 位，按 8 位分为 4 个字节，每个字节写成 0～255 的十进制数，字节之间用点分隔，例如 10.1.1.10。',
+  sec:[{h:'工作原理',p:['每个字节的 8 位从高到低分别代表 128、64、32、16、8、4、2、1，为 1 的位相加即为该字节的十进制值。例如 00001010 中第 5 位和第 7 位为 1，8 + 2 = 10。','设备内部按 32 位二进制处理地址，点分十进制只是便于阅读和配置的写法。','IP 地址分配给接口，而不是分配给设备。路由器的每个三层接口各有自己的地址；主机通常只有一个接口地址。']}],
+  protoH:['特殊地址段','Special address blocks'],
+  proto:[['10.0.0.0/8、172.16.0.0/12、192.168.0.0/16','私有地址（RFC 1918），可在内部网络中重复使用，不在互联网上路由。'],['127.0.0.0/8','环回地址，发往该地址的报文不离开本机。'],['224.0.0.0/4','组播地址，标识一组接收者，不分配给单个接口。'],['255.255.255.255','受限广播地址，只在本网段内传播。']],
+  pts:['MAC 地址只在一段链路内有效；IP 地址在整条路径上保持不变。']},
+'ip-mask':{tag:'IPv4 地址',title:'掩码与前缀长度',en:'Mask and prefix length',sum:'掩码是与地址等长的 32 位数，前面连续若干位为 1，其余位为 0。为 1 的位对应网络部分，为 0 的位对应主机部分。前缀长度是掩码中 1 的个数，例如 /24 即 255.255.255.0。',
+  sec:[{h:'工作原理',p:['IP 地址与掩码按位进行与运算，主机部分被清零，得到网络地址。主机用它判断目的地址是否与自己在同一网段，路由器用前缀长度进行最长匹配。','「地址/前缀长度」的写法来自 CIDR（无类域间路由，RFC 4632）。CIDR 取消了 A、B、C 类地址的固定边界，前缀长度可以是 0～32 之间的任意值。','在华为设备上配置接口地址时，掩码可写成前缀长度或点分十进制，例如 ip address 10.1.1.1 24 与 ip address 10.1.1.1 255.255.255.0 等价。']}],
+  protoH:['常见掩码','Common masks'],
+  proto:[['/8','255.0.0.0'],['/16','255.255.0.0'],['/24','255.255.255.0'],['/30','255.255.255.252'],['/32','255.255.255.255']],
+  pts:['掩码中的 1 必须连续，不能与 0 交错。','前缀长度越长，网段越小，包含的地址越少。']},
+'ip-net':{tag:'IPv4 地址',title:'网络部分',en:'Network part',sum:'地址中与掩码为 1 的位相对应的部分，标识地址所在的网段。同一网段内所有接口的网络部分相同。',
+  sec:[{h:'工作原理',p:['把主机部分清零得到网络地址，再加上前缀长度就是网段，例如 10.1.1.0/24。路由表按网段记录目的地，路由器不需要为每台主机单独保存表项。','主机发送报文前，比较目的地址与本机地址的网络部分：相同则直接发送给目的主机，不同则发送给默认网关。','路由器查路由表时，取与目的地址匹配且前缀最长的表项转发报文（最长匹配原则）。']}],
+  pts:['同一网段的接口必须连接在同一个二层网络中，彼此可直接通信。','网络规划时，不同链路使用的网段不能重叠。']},
+'ip-host':{tag:'IPv4 地址',title:'主机部分',en:'Host part',sum:'地址中与掩码为 0 的位相对应的部分，标识网段内的某个接口。主机部分有 n 位时，该网段共有 2ⁿ 个地址。',
+  sec:[{h:'工作原理',p:['主机部分全 0 的地址是网络地址，用于表示网段本身；主机部分全 1 的地址是该网段的广播地址（例如 10.1.1.255）。这两个地址不分配给接口，因此可用地址为 2ⁿ − 2 个。','前缀长度决定主机部分的位数：/24 有 8 位（254 个可用地址），/30 有 2 位（2 个可用地址），/32 没有主机部分，只表示一个地址。','点到点链路是例外：RFC 3021 允许使用 /31，两个地址都可分配给链路两端。']}],
+  pts:['用户网段常用 /24，路由器互联链路常用 /30 或 /31，LoopBack 接口常用 /32。']}});
+Object.assign(KB_EN,{
+'ip-dotted':{title:'Dotted decimal',sum:'An IPv4 address is 32 bits long, split into 4 octets of 8 bits. Each octet is written as a decimal number from 0 to 255, separated by dots, e.g. 10.1.1.10.',
+  sec:[{h:'How it works',p:['From high to low, the 8 bits of an octet stand for 128, 64, 32, 16, 8, 4, 2 and 1; adding the bits set to 1 gives the decimal value. In 00001010 the bits for 8 and 2 are set, so the value is 10.','Devices handle addresses as 32-bit binary numbers; dotted decimal is only a notation for reading and configuration.','IP addresses are assigned to interfaces, not devices. Each Layer 3 interface of a router has its own address; a host usually has one interface address.']}],
+  proto:[['10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16','Private addresses (RFC 1918): reusable inside private networks and not routed on the Internet.'],['127.0.0.0/8','Loopback addresses: packets to them never leave the host.'],['224.0.0.0/4','Multicast addresses: identify a group of receivers and are not assigned to a single interface.'],['255.255.255.255','Limited broadcast: stays within the local subnet.']],
+  pts:['A MAC address is valid only on one link; an IP address stays the same along the whole path.']},
+'ip-mask':{title:'Mask and prefix length',sum:'The mask is a 32-bit number of the same length as the address: a run of 1 bits followed by 0 bits. The 1 bits mark the network part and the 0 bits the host part. The prefix length is the number of 1 bits, e.g. /24 is 255.255.255.0.',
+  sec:[{h:'How it works',p:['ANDing the address with the mask bit by bit clears the host part and gives the network address. Hosts use it to decide whether a destination is on their subnet; routers use prefix lengths for longest-match lookup.','The address/prefix-length notation comes from CIDR (Classless Inter-Domain Routing, RFC 4632), which removed the fixed class A, B and C boundaries; the prefix length can be any value from 0 to 32.','On Huawei devices an interface mask can be given as a prefix length or in dotted decimal: ip address 10.1.1.1 24 is equivalent to ip address 10.1.1.1 255.255.255.0.']}],
+  proto:[['/8','255.0.0.0'],['/16','255.255.0.0'],['/24','255.255.255.0'],['/30','255.255.255.252'],['/32','255.255.255.255']],
+  pts:['The 1 bits of a mask must be contiguous and cannot alternate with 0 bits.','The longer the prefix, the smaller the subnet and the fewer addresses it contains.']},
+'ip-net':{title:'Network part',sum:'The part of the address under the 1 bits of the mask; it identifies the subnet. All interfaces on the same subnet share the same network part.',
+  sec:[{h:'How it works',p:['Clearing the host part gives the network address; with the prefix length it names the subnet, e.g. 10.1.1.0/24. Routing tables record destinations by subnet, so routers do not need an entry for every host.','Before sending, a host compares the network part of the destination with its own: if they match it sends directly to the destination host, otherwise to the default gateway.','When a router looks up its routing table, it forwards by the matching entry with the longest prefix (longest match).']}],
+  pts:['Interfaces on the same subnet must be on the same Layer 2 network and can reach each other directly.','When planning a network, the subnets of different links must not overlap.']},
+'ip-host':{title:'Host part',sum:'The part of the address under the 0 bits of the mask; it identifies an interface within the subnet. With n host bits the subnet has 2ⁿ addresses.',
+  sec:[{h:'How it works',p:['The address with all host bits 0 is the network address, which names the subnet itself; the address with all host bits 1 is the subnet broadcast address (e.g. 10.1.1.255). Neither is assigned to an interface, so 2ⁿ − 2 addresses are usable.','The prefix length sets the number of host bits: /24 has 8 (254 usable addresses), /30 has 2 (2 usable), and /32 has none and denotes a single address.','Point-to-point links are an exception: RFC 3021 allows /31, with both addresses assigned to the two ends.']}],
+  pts:['User subnets commonly use /24, router links /30 or /31, and LoopBack interfaces /32.']}});
+TAG_EN['IPv4 地址']='IPv4 address';
+/* A4 报文结构页：ARP 报文各字段（RFC 826；以太网上解析 IPv4 时的取值） */
+Object.assign(KB,{
+'arp-fixed':{tag:'ARP 报文',title:'硬件类型与协议类型',en:'Hardware and protocol types',sum:'ARP 报文的前 6 个字节说明要解析的是哪一种地址：硬件类型 1 表示以太网，协议类型 0x0800 表示 IPv4，硬件地址长度为 6 字节，协议地址长度为 4 字节。',
+  sec:[{h:'工作原理',p:['ARP 的报文格式是通用的，可用于不同链路类型和网络层协议的组合。这四个字段告诉接收方后面地址字段的类型和长度。','在以太网上解析 IPv4 地址时，这四个字段的取值固定，整个 ARP 报文共 28 字节。','ARP 报文直接封装在以太网帧中，帧的类型字段为 0x0806。ARP 不经过 IP 层，因此只在一个广播域内有效，路由器不会把 ARP 报文转发到其他网段。']}],
+  pts:['ARP 由 RFC 826 定义，只用于 IPv4；IPv6 网络中由邻居发现协议（ND）完成地址解析。']},
+'arp-op':{tag:'ARP 报文',title:'操作码',en:'Opcode',sum:'2 字节，说明报文的类型：1 表示 ARP 请求，2 表示 ARP 应答。',
+  sec:[{h:'工作原理',p:['请求以广播发送，以太网帧的目的 MAC 为 FFFF-FFFF-FFFF，同一广播域内的所有设备都会收到。只有目标 IP 为本接口地址的设备回复应答。','应答以单播发送，以太网帧的目的 MAC 为请求方的 MAC 地址，其他设备不会收到。','免费 ARP（Gratuitous ARP）是一种特殊的请求：发送方 IP 与目标 IP 都填自己的地址。设备用它检测 IP 地址冲突，或在接口 MAC 地址变化后通知同网段的其他设备更新表项。']}],
+  pts:['一次地址解析通常只需一个请求和一个应答。']},
+'arp-sender':{tag:'ARP 报文',title:'发送方 MAC 与 IP',en:'Sender MAC and IP',sum:'发送方填写自己接口的 MAC 地址和 IP 地址，各 6 字节和 4 字节。',
+  sec:[{h:'工作原理',p:['接收方根据发送方字段生成或刷新 ARP 表项。目标设备收到请求后，先记录请求方的 IP 与 MAC 的对应关系，再回复应答，因此它以后向请求方发送报文时不需要再发请求。','按 RFC 826 的处理规则，其他收到广播请求的设备如果已有该发送方的表项，就用报文中的地址刷新；没有表项则不新建。','应答中的发送方字段就是解析结果：应答方填入自己的 IP 和 MAC，请求方据此生成表项。']}],
+  pts:['ARP 表项有老化时间，到期后需要重新解析，以适应设备更换或地址变化。']},
+'arp-target':{tag:'ARP 报文',title:'目标 MAC 与 IP',en:'Target MAC and IP',sum:'目标 IP 是要解析的地址。请求中目标 MAC 尚未知道，填全 0；应答中目标字段填请求方的 IP 和 MAC。',
+  sec:[{h:'工作原理',p:['设备收到请求后比较目标 IP 与本接口地址：一致才回复应答，不一致则不回复。','主机解析的是下一跳的地址：目的主机在本网段时，目标 IP 是目的主机的地址；目的主机在其他网段时，目标 IP 是默认网关的地址，而不是最终目的地址。']}],
+  pts:['同一网段内只有一个设备拥有该目标 IP，因此只有一个设备回复；如果出现两个回复，说明存在 IP 地址冲突。']}});
+Object.assign(KB_EN,{
+'arp-fixed':{title:'Hardware and protocol types',sum:'The first 6 bytes of an ARP packet say which kind of address is being resolved: hardware type 1 is Ethernet, protocol type 0x0800 is IPv4, the hardware address length is 6 bytes and the protocol address length is 4 bytes.',
+  sec:[{h:'How it works',p:['The ARP packet format is generic and can serve different combinations of link types and network-layer protocols. These four fields tell the receiver the type and length of the address fields that follow.','When resolving IPv4 addresses on Ethernet, these four fields are fixed and the whole ARP packet is 28 bytes.','ARP packets are carried directly in Ethernet frames with type 0x0806. ARP does not pass through the IP layer, so it works only within one broadcast domain and routers do not forward ARP packets to other subnets.']}],
+  pts:['ARP is defined in RFC 826 and is used only for IPv4; in IPv6 networks address resolution is done by Neighbor Discovery (ND).']},
+'arp-op':{title:'Opcode',sum:'2 bytes giving the packet type: 1 for an ARP request, 2 for an ARP reply.',
+  sec:[{h:'How it works',p:['A request is broadcast: the Ethernet destination MAC is FFFF-FFFF-FFFF and every device in the broadcast domain receives it. Only the device whose interface owns the target IP replies.','A reply is unicast: the Ethernet destination MAC is the requester\'s MAC, so other devices do not receive it.','A gratuitous ARP is a special request in which the sender IP and target IP are both the sender\'s own address. Devices use it to detect IP address conflicts, or to tell other devices on the subnet to update their entries after an interface MAC changes.']}],
+  pts:['One resolution normally takes a single request and a single reply.']},
+'arp-sender':{title:'Sender MAC and IP',sum:'The sender fills in the MAC address (6 bytes) and IP address (4 bytes) of its own interface.',
+  sec:[{h:'How it works',p:['Receivers create or refresh ARP entries from the sender fields. The target device first records the requester\'s IP-to-MAC mapping and then replies, so it does not need its own request when it later sends to the requester.','Under the RFC 826 processing rules, other devices that receive the broadcast request refresh an existing entry for the sender with the addresses in the packet, but do not create a new one.','In a reply, the sender fields are the result: the replier fills in its own IP and MAC, and the requester creates its entry from them.']}],
+  pts:['ARP entries age out; when they expire the address is resolved again, which accommodates device replacement or address changes.']},
+'arp-target':{title:'Target MAC and IP',sum:'The target IP is the address to resolve. In a request the target MAC is not yet known and is all zeros; in a reply the target fields hold the requester\'s IP and MAC.',
+  sec:[{h:'How it works',p:['A device that receives a request compares the target IP with its interface address and replies only if they match.','A host resolves the next hop: when the destination is on the local subnet, the target IP is the destination host; when it is on another subnet, the target IP is the default gateway, not the final destination.']}],
+  pts:['Only one device on a subnet owns the target IP, so only one device replies; two replies indicate an IP address conflict.']}});
+TAG_EN['ARP 报文']='ARP packet';
 /* A1 协议栈各层（点击协议栈中的层时显示） */
 Object.assign(KB,{
 'layer-app':{tag:'协议分层',title:'应用层',en:'Application layer',sum:'为应用程序提供网络服务，定义应用之间交换的报文格式、交互顺序和各字段含义。应用层协议运行在通信两端的主机上，路由器转发报文时不处理应用层数据。数据单位为数据（报文）。',
