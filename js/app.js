@@ -275,6 +275,45 @@ KB.ethmac={tag:'概念',title:'以太网与 MAC 地址',en:'Ethernet & MAC Addre
   src:[SRC.mtuWiki,['RFC 9542 · IANA Considerations for IEEE 802 Parameters','https://www.rfc-editor.org/rfc/rfc9542']]};
 KB_EN.ethmac={title:'Ethernet & MAC Address',sum:'Ethernet is the LAN technology defined by IEEE 802.3; it carries data over one link in frames. A MAC address is a 48-bit data-link-layer address, one per Ethernet interface.',
   pts:['Frame: destination MAC, source MAC, type (14-byte header) + payload + FCS (4-byte trailer); 64–1518 bytes without a VLAN tag.','Type field: 0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6.','The first 24 bits are the vendor OUI; the lowest bit of the first byte set to 1 means multicast, and all 48 bits set means broadcast.','An interface accepts frames addressed to its own MAC, the broadcast address or a joined multicast group; frames that fail the FCS check are discarded.','Routers do not forward broadcasts; each Layer 3 interface bounds a broadcast domain.']};
+/* A2 帧结构页：以太网帧各字段（Ethernet II 格式；字段长度和取值按 IEEE 802.3、RFC 9542） */
+Object.assign(KB,{
+'eth-dmac':{tag:'以太网帧',title:'目的 MAC 地址',en:'Destination MAC address',sum:'6 字节，标识帧的接收方。接收接口根据目的 MAC 决定是否接收该帧，交换机根据目的 MAC 决定从哪个端口转发。',
+  sec:[{h:'MAC 地址结构',p:['MAC 地址共 48 位，通常写成 12 位十六进制数，华为设备上的格式为 xxxx-xxxx-xxxx。前 24 位为组织唯一标识符（OUI），由 IEEE 分配给厂商；后 24 位由厂商自行分配，保证同一厂商的每个接口地址不同。','第一个字节的最低位（I/G 位）为 0 表示单播地址，为 1 表示组播地址；48 位全为 1（FFFF-FFFF-FFFF）是广播地址。第一个字节的次低位（U/L 位）为 1 表示本地管理地址，即不是厂商烧录的全局地址。']},
+    {h:'工作原理',p:['接口收到帧后比较目的 MAC：等于本接口 MAC、为广播地址或为本接口已加入的组播地址时接收，否则丢弃。','目的 MAC 只在一段链路内有效。报文经过路由器时，路由器为下一段链路重新封装帧头，目的 MAC 换成下一跳接口的 MAC 地址。']}],
+  pts:['单播帧只由一个接口接收；广播帧由同一广播域内的所有接口接收。','IPv4 组播对应的 MAC 地址以 0100-5E 开头，IPv6 组播对应的 MAC 地址以 3333 开头。']},
+'eth-smac':{tag:'以太网帧',title:'源 MAC 地址',en:'Source MAC address',sum:'6 字节，标识帧的发送接口，填写发送接口自身的 MAC 地址。源 MAC 必须是单播地址。',
+  sec:[{h:'工作原理',p:['交换机根据收到的帧的源 MAC 和入端口学习 MAC 地址表，记录「该 MAC 地址位于哪个端口」，之后发往该地址的帧只从这个端口转发。','接收方需要回复时，以收到的帧的源 MAC 作为回复帧的目的 MAC。']}],
+  pts:['源 MAC 与目的 MAC 一样只在一段链路内有效；路由器转发时把源 MAC 换成自己出接口的 MAC 地址。','MAC 地址的结构（OUI、I/G 位、U/L 位）与目的 MAC 相同。']},
+'eth-type':{tag:'以太网帧',title:'类型字段',en:'EtherType',sum:'2 字节，标识载荷属于哪个上层协议。接收端根据类型字段把载荷交给对应的协议处理。',
+  sec:[{h:'工作原理',p:['发送端按载荷的协议填写类型值，例如载荷是 IPv4 报文时填 0x0800。接收端校验通过并接收帧后，按类型值把载荷交给 IPv4、ARP 或 IPv6 模块。','该字段的值大于等于 0x0600 时表示类型（Ethernet II 格式）；小于等于 1500 时表示载荷长度（IEEE 802.3 格式）。IP 网络中使用的是 Ethernet II 格式。']}],
+  protoH:['常见类型值','Common values'],
+  proto:[['0x0800','IPv4'],['0x0806','ARP'],['0x86DD','IPv6'],['0x8100','VLAN 标签（IEEE 802.1Q）：类型字段位置先放 4 字节的 VLAN 标签，标签之后才是真正的类型字段'],['0x8847','MPLS 单播']],
+  pts:['类型字段相当于数据链路层与网络层之间的「协议号」，作用与 IP 头中的协议号、TCP/UDP 头中的端口号类似。']},
+'eth-pay':{tag:'以太网帧',title:'载荷',en:'Payload',sum:'承载上层协议的数据，例如一个完整的 IPv4 报文（IP 头 + TCP 头 + 应用数据）。长度为 46～1500 字节。',
+  sec:[{h:'工作原理',p:['以太网不解析载荷内容，只负责把它完整送到链路对端。载荷属于哪个协议由类型字段说明。','载荷不足 46 字节时，发送端在后面补充填充字节，使整个帧达到最短 64 字节；接收端的上层协议根据自己头部中的长度字段去掉填充。','载荷最大 1500 字节，这一数值就是以太网接口默认的 MTU。超过 MTU 的 IPv4 报文需要分片，或由发送端减小报文长度。']}],
+  pts:['帧的总长度 = 帧头 14 字节 + 载荷 + 帧尾 4 字节，因此为 64～1518 字节（不含 VLAN 标签）。','带一个 VLAN 标签时，帧头增加 4 字节，最长为 1522 字节。']},
+'eth-fcs':{tag:'以太网帧',title:'帧校验序列 FCS',en:'Frame Check Sequence (FCS)',sum:'4 字节，位于帧尾，是对帧内容计算得到的 CRC-32 校验值，用于检测帧在传输中是否出错。',
+  sec:[{h:'工作原理',p:['发送端对目的 MAC 到载荷末尾的全部内容做 CRC-32 计算，把结果写入 FCS。','接收端对收到的相同范围重新计算，结果与 FCS 不一致说明传输中有比特出错，接口直接丢弃该帧，不通知发送方。','以太网只检测错误，不纠正、不重传；数据丢失后由上层协议（例如 TCP）重传。']}],
+  pts:['FCS 校验在比较目的 MAC 之前完成，校验失败的帧不再继续处理。','设备统计 CRC 错误帧的数量；华为设备可用 display interface 查看接口的错误统计，用于判断链路质量。']}});
+Object.assign(KB_EN,{
+'eth-dmac':{title:'Destination MAC address',sum:'6 bytes, identifies the receiver of the frame. The receiving interface uses it to decide whether to accept the frame, and a switch uses it to choose the output port.',
+  sec:[{h:'MAC address structure',p:['A MAC address has 48 bits, usually written as 12 hexadecimal digits; Huawei devices show it as xxxx-xxxx-xxxx. The first 24 bits are the Organizationally Unique Identifier (OUI) assigned to the vendor by the IEEE; the last 24 bits are assigned by the vendor so that each of its interfaces has a different address.','The lowest bit of the first byte (I/G bit) is 0 for unicast and 1 for multicast; all 48 bits set to 1 (FFFF-FFFF-FFFF) is the broadcast address. The second-lowest bit (U/L bit) set to 1 marks a locally administered address rather than a globally unique one burned in by the vendor.']},
+    {h:'How it works',p:['A receiving interface compares the destination MAC: it accepts the frame if it equals the interface MAC, is the broadcast address or is a multicast address the interface has joined, and discards it otherwise.','The destination MAC is valid on one link only. When a packet passes a router, the router builds a new frame header for the next link, with the next hop\'s MAC as the destination.']}],
+  pts:['A unicast frame is accepted by one interface; a broadcast frame by every interface in the broadcast domain.','MAC addresses for IPv4 multicast start with 0100-5E; those for IPv6 multicast start with 3333.']},
+'eth-smac':{title:'Source MAC address',sum:'6 bytes, identifies the sending interface and holds that interface\'s own MAC address. The source MAC must be a unicast address.',
+  sec:[{h:'How it works',p:['A switch learns its MAC address table from the source MAC and ingress port of received frames, recording which port each MAC address is on; later frames to that address leave only through that port.','When the receiver replies, it uses the source MAC of the received frame as the destination MAC of the reply.']}],
+  pts:['Like the destination MAC, the source MAC is valid on one link only; a router replaces it with the MAC of its outgoing interface.','The structure (OUI, I/G bit, U/L bit) is the same as for the destination MAC.']},
+'eth-type':{title:'EtherType',sum:'2 bytes, identifies the upper-layer protocol of the payload. The receiver hands the payload to that protocol according to this field.',
+  sec:[{h:'How it works',p:['The sender fills in the value for the payload protocol, e.g. 0x0800 for an IPv4 packet. After the frame passes the checks and is accepted, the receiver passes the payload to the IPv4, ARP or IPv6 module according to the value.','A value of 0x0600 or more is a type (Ethernet II format); a value of 1500 or less is the payload length (IEEE 802.3 format). IP networks use the Ethernet II format.']}],
+  proto:[['0x0800','IPv4'],['0x0806','ARP'],['0x86DD','IPv6'],['0x8100','VLAN tag (IEEE 802.1Q): a 4-byte VLAN tag takes the type position, and the real type field follows the tag'],['0x8847','MPLS unicast']],
+  pts:['The EtherType acts as the "protocol number" between the data link and network layers, like the protocol field in the IP header or the port numbers in TCP/UDP.']},
+'eth-pay':{title:'Payload',sum:'Carries the upper-layer data, e.g. a complete IPv4 packet (IP header + TCP header + application data). Length: 46 to 1500 bytes.',
+  sec:[{h:'How it works',p:['Ethernet does not interpret the payload; it only delivers it intact to the other end of the link. The type field says which protocol it belongs to.','If the payload is shorter than 46 bytes, the sender adds padding so that the frame reaches the 64-byte minimum; the upper-layer protocol at the receiver removes the padding using the length field in its own header.','The payload is at most 1500 bytes, which is the default MTU of an Ethernet interface. An IPv4 packet larger than the MTU must be fragmented, or the sender must send smaller packets.']}],
+  pts:['Frame length = 14-byte header + payload + 4-byte trailer, so 64 to 1518 bytes (without a VLAN tag).','With one VLAN tag the header grows by 4 bytes and the maximum frame length is 1522 bytes.']},
+'eth-fcs':{title:'Frame Check Sequence (FCS)',sum:'4 bytes at the end of the frame: a CRC-32 value computed over the frame, used to detect transmission errors.',
+  sec:[{h:'How it works',p:['The sender computes a CRC-32 over everything from the destination MAC to the end of the payload and writes the result into the FCS.','The receiver recomputes it over the same range. A mismatch means bits were corrupted in transit, and the interface discards the frame without notifying the sender.','Ethernet only detects errors; it neither corrects nor retransmits. Lost data is retransmitted by upper-layer protocols such as TCP.']}],
+  pts:['The FCS check comes before the destination MAC comparison; a frame that fails is not processed further.','Devices count CRC-error frames; on Huawei devices display interface shows the error counters, which indicate link quality.']}});
+TAG_EN['以太网帧']='Ethernet frame';
 /* A1 协议栈各层（点击协议栈中的层时显示） */
 Object.assign(KB,{
 'layer-app':{tag:'协议分层',title:'应用层',en:'Application layer',sum:'为应用程序提供网络服务，定义应用之间交换的报文格式、交互顺序和各字段含义。应用层协议运行在通信两端的主机上，路由器转发报文时不处理应用层数据。数据单位为数据（报文）。',

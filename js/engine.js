@@ -55,7 +55,7 @@ function stateAt(n){const F=LS.flows[fi];const st={pkt:[],at:F.start||null,drop:
   info.del=info.del.filter(d=>!st.pkt.some(l=>l.k===d.k));return {st,info}}
 let pickId=null;
 /* 概念页上点节点：返回 true 表示引擎处理了（app.js 随后照常显示该节点的讲解） */
-function pick(id){if(!isPage())return false;const F=LS.flows[fi];const nid=id&&F.pick&&F.pick[id]?id:null;if(nid===pickId)return true;pickId=nid;showStatic(cur);return true}
+function pick(id){if(!isPage())return false;const F=LS.flows[fi];const nd=id&&SC().nodes.find(n=>n.id===id);if(nd&&nd.when)return true;/* 点的是展开出来的细节框：保持当前展开 */const nid=id&&F.pick&&F.pick[id]?id:null;if(nid===pickId)return true;pickId=nid;showStatic(cur);return true}
 
 /* ---------- 舞台 ---------- */
 const BW=150,BH=78,SH=32;
@@ -112,6 +112,10 @@ function drawScene(scene){if(EXT){const fx=$('fx');fx.querySelectorAll('.e-ext')
 function markScene(n,moving){const s=LS.flows[fi].steps[n],scene=$('scene');
   if(EXT){scene.querySelectorAll('.flash').forEach(e=>e.classList.remove('flash'));(s.hl||[]).forEach(id=>devEl(id)?.classList.add('flash'));return}
   scene.querySelectorAll('.e-nd').forEach(g=>g.classList.toggle('hl',(s.hl||[]).includes(g.dataset.id.slice(2))));
+  /* 按条件显示的节点和链路：when = 概念页点了这些节点之一时才显示；from = 从第 from 步起显示 */
+  const off=o=>(o.when&&!o.when.includes(pickId))||(o.from!=null&&n<o.from);
+  scene.querySelectorAll('.e-nd').forEach(g=>{const o=SC().nodes.find(x=>x.id===g.dataset.id.slice(2));g.classList.toggle('e-off',!!o&&off(o))});
+  scene.querySelectorAll('.e-lnk').forEach(e=>{const l=SC().links[+e.dataset.l];if(l.when||l.from!=null)e.classList.toggle('e-off',off(l))});
   const mv=moving?(Array.isArray(moving[0])?moving:[moving]):[];
   scene.querySelectorAll('.e-lnk').forEach(e=>{const l=SC().links[+e.dataset.l];e.classList.toggle('on',mv.some(m=>(m[0]===l.a&&m[1]===l.b)||(m[0]===l.b&&m[1]===l.a)))})}
 /* 报文轨迹：走过的链路留下彩色轨迹，本步的最深并带流动虚线，之前的变淡（spec 002 5.1）。

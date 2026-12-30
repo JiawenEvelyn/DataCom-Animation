@@ -177,6 +177,7 @@ pre.cfg .c{color:#7f939d}
 /* 原理演示课程里的设备框：VLAN 颜色、区域虚线框、被丢弃报文的 ✕ */
 .d-box.v10{stroke:var(--accent);stroke-width:2} .d-box.v20{stroke:var(--ctrl);stroke-width:2}
 .d-box.zone{fill:none;stroke-dasharray:8 6;stroke:var(--muted)}
+.d-box.det{stroke-dasharray:6 4} .d-box.bad{stroke:var(--bad);stroke-width:2} .e-lnk.det{stroke-dasharray:4 4}
 .t-drop{fill:var(--bad);font-size:34px;font-weight:700;font-family:var(--f-ui)}
 .d-box.v30{stroke:var(--hl);stroke-width:2}
 .demos button{font-size:12px;padding:4px 10px;border-radius:999px}
@@ -526,6 +527,7 @@ pre.cfg .c{color:#7f939d}
 @media (prefers-reduced-motion: reduce){.e-flow,.e-halo{animation:none}}
 .e-nd .d-box{transition:stroke .2s}
 .e-nd.hl .d-box{stroke:var(--hl);stroke-width:3}
+.e-off{display:none}
 #scene .e-nd .d-t{font-size:17px;font-weight:600}
 #scene .e-nd ~ text.d-m,#scene .e-nd .d-m{font-size:14px}
 .e-seg{stroke:var(--surface);stroke-width:1.5}
