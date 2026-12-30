@@ -17,7 +17,7 @@ const FRAME=(d,s,f)=>[{add:['data',DATA]},{add:['tcp',TCP]},{add:['ipv4',IP]},{a
 /* ---------- 舞台：以协议栈为中心（2026-12-29 用户评审：分层知识用分层图讲，不用 PC—R1—服务器 拓扑） ----------
    流程 0～2：一台设备的协议栈（5 层竖排），报文块画在层的右侧（pk:'r'），沿层上下移动；
    流程 3：PC、R1、服务器三列协议栈，R1 只有下三层。 */
-const LAYER_T={app:[['应用层','Application'],'HTTP、DNS'],tr:[['传输层','Transport'],'TCP、UDP'],net:[['网络层','Network'],'IPv4、IPv6'],
+const LAYER_T={app:[['应用层','Application'],['HTTP、DNS','HTTP, DNS']],tr:[['传输层','Transport'],['TCP、UDP','TCP, UDP']],net:[['网络层','Network'],['IPv4、IPv6','IPv4, IPv6']],
   link:[['数据链路层','Data link'],'Ethernet'],phy:[['物理层','Physical'],['光纤、网线','Fiber, copper']]};
 const ORDER=['app','tr','net','link','phy'];
 /* 一台设备的协议栈：dev 设备名，med 底部传输介质的说明（可省略） */

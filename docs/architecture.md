@@ -30,7 +30,7 @@
 | 语言 | `LANG`、`L(zh,en)` 短文案 |
 | 等轴测投影 | `P(x,y,z)` 把三维坐标投到屏幕；`box`、`fRect`、`tText` 等 2.5D 绘图工具 |
 | 设备模型 | 路由器槽位 `SLOTS`、子卡 `PICS`、接口表 `IF`；多设备档案 `DEVS`、当前设备 `DEV` |
-| 知识库 | `KB`（中文讲解条目）、`KB_EN`（英文）、`SRC`/`SRC_EN`（来源）、`kbOf(key)` 合并取用 |
+| 知识库 | `KB`（中文讲解条目）、`KB_EN`（英文）、`SRC`/`SRC_EN`（来源）、`kbOf(key)` 合并取用。条目字段：`sum` 概述、`sec:[{h,p:[…]}]` 分节段落（如「工作原理」）、`proto:[[名称,说明]]` 常见协议（标题可用 `protoH` 改）、`pts` 要点、`cfg` 配置示例 |
 | 视图 | `view` 当前视图：`chassis` / `board` / `sub` / `port` / `topo`；`render(v)` 重绘，`go(v)` 切换并显示讲解；`RT` 渲染令牌防止旧动画回调 |
 | 原理演示 | `DEMOS[设备]` 登记演示 `{id, zh, en, kb, lesson}`，交给 `Engine` 按 `LESSONS[lesson]` 播放；「结构」模式的流程由 `extLesson()` 选课程（路由器机框 / 接口板、交换机和防火墙机框） |
 | 引线标注 | `CALLOUTS`，部分风格显示编号引线 |
